@@ -5,6 +5,8 @@
   les noms sous les valeurs, et sous **Noms personnalisés** chaque entité (1 à 6, dans leur ordre à l'écran) prend un
   nom de votre choix, ou un tiret (-) pour aucun. Un champ vide garde le nom de Home Assistant. Une valeur sans nom se
   place au milieu de sa cellule.
+- Une marge de 1 mm au bord de l'écran au lieu de 5 : le minimum pour que tout reste sur la dalle pendant que l'écran
+  décale la veille contre le marquage. Plus de place pour l'heure, les entités et le bandeau.
 
 ## 0.2.1
 - L'heure s'affiche sur deux cartes à rabat, comme l'horloge à cartes de Tessera : les heures et les minutes chacune

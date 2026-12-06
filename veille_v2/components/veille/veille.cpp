@@ -252,7 +252,7 @@ class PageSaver : public tessera::Saver {
   static Metrics metrics_of(int width, int height) {
     Metrics m;
     m.width = width, m.height = height;
-    m.margin = ui::mm(5), m.gap = ui::mm(3), m.small = ui::mm(2), m.one = ui::mm(1), m.key = ui::mm(10);
+    m.margin = ui::mm(1), m.gap = ui::mm(3), m.small = ui::mm(2), m.one = ui::mm(1), m.key = ui::mm(10);
     m.bar = std::max(ui::px(4), ui::mm(1));
     m.wide_cell = ui::mm(24);
     m.digits = ui::line_height(Font::DIGITS), m.digits_large = ui::line_height(Font::DIGITS_LARGE);

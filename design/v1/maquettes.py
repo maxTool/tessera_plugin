@@ -94,7 +94,7 @@ def sizes(scale, compact=False):
 
 
 BOARDS = {
-    '4b': dict(name='Waveshare ESP32-S3-Touch-LCD-4B', W=480, H=480, dpi=170, pictures=True, margin=5,
+    '4b': dict(name='Waveshare ESP32-S3-Touch-LCD-4B', W=480, H=480, dpi=170, pictures=True, margin=1,
                sizes=dict(sizes(1.0), DIGITS_LARGE=150)),
 }
 FILES = dict(DIGITS_LARGE='Roboto-500.ttf', DIGITS='Roboto-500.ttf', VALUE='Roboto-500.ttf',

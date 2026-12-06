@@ -16,7 +16,8 @@ D'après `docs/FIRMWARE_API.md` (« A screensaver ») du dépôt tessera-plugins
 - Pas d'animation : `on_tick` repeint une fois par seconde ce qui a changé (heure, progression).
 - Touches d'au moins 10 mm, tapées dans le noir : `ui::mm(10)` = **67 px** sur la 4B (170 dpi ; la dalle carrée de
   4" fait environ 72 mm de côté, pas 86).
-- L'écran décale le tout d'1 mm par minute : tout reste dans la marge de 5 mm (33 px).
+- L'écran décale le tout d'1 mm au plus chaque minute : la marge au bord de la dalle est de 1 mm (7 px), le minimum
+  pour que rien ne sorte de l'écran (5 mm, 33 px, avant la 0.2.2 de veille_v2).
 - Une étape à part entière ne lit qu'une entité : le capteur Home Assistant porte les entités et la musique (titre,
   artiste, état, durée, position, lecteur), et reprend l'image du lecteur comme sa propre `picture` pour la pochette.
   La progression avance chaque seconde à l'écran (`position_now()` de `veille_logic.h`) ; seule la touche
@@ -25,7 +26,7 @@ D'après `docs/FIRMWARE_API.md` (« A screensaver ») du dépôt tessera-plugins
 ## v1 : page unique, trois pistes, trois états (480x480)
 
 Valeurs de la Waveshare ESP32-S3-Touch-LCD-4B (look standard, LOOK_SCALE 1) : DIGITS_LARGE 150 px, DIGITS 64, VALUE
-38, HEADLINE 27, BODY_LARGE 21, TITLE 18 (gras), BODY 16, ICON 42, ICON_SMALL 26. Marge 33 px (5 mm), écart 20 px
+38, HEADLINE 27, BODY_LARGE 21, TITLE 18 (gras), BODY 16, ICON 42, ICON_SMALL 26. Marge 7 px (1 mm), écart 20 px
 (3 mm), petit écart 13 px (2 mm). Couleurs sombres de `theme.h` : vitre #000, CARD #1A1A1A, RAISED #282828, TRACK
 #2A2A2A, INK #DADADA, MUTED #999, SUBTLE #8A8A8A, ACCENT #0A93D2, ALERT #F44336, GOOD #4CAF50.
 

@@ -20,7 +20,7 @@ constexpr int MAX_ITEMS = 6;
 // The C++ of the saver fills it from the screen (Metrics::of_screen in veille.cpp); the tests fill it with the 4B's.
 struct Metrics {
   int width = 0, height = 0;  // the glass
-  int margin = 0;             // ui::mm(5): the edge of the glass
+  int margin = 0;             // ui::mm(1): the edge of the glass, the most the screen moves the saver (burn-in)
   int gap = 0;                // ui::mm(3): between the header and the rest, the radius of the band
   int small = 0;              // ui::mm(2): between two cells, inside the band
   int one = 0;                // ui::mm(1)

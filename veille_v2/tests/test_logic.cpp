@@ -29,7 +29,7 @@ static bool same(Rect r, int x, int y, int w, int h) {
 static Metrics waveshare4b() {
   Metrics m;
   m.width = m.height = 480;
-  m.margin = 33, m.gap = 20, m.small = 13, m.one = 7, m.key = 67, m.bar = 7, m.wide_cell = 161;
+  m.margin = 7, m.gap = 20, m.small = 13, m.one = 7, m.key = 67, m.bar = 7, m.wide_cell = 161;
   m.digits = 76, m.digits_large = 177, m.value = 46, m.headline = 33, m.title = 22, m.body_large = 26, m.body = 19,
   m.icon = 43, m.icon_small = 27;
   m.times = 39;
@@ -54,59 +54,61 @@ static const bool ALL_KEYS[KEYS] = {true, true, true, true, true};
 static void test_playing_4b() {
   const Page p = layout(waveshare4b(), 6, true, ALL_KEYS);
   CHECK(p.music && p.header);
-  // design/v2/cotes.md: two cards of 87x90 from 33,33, 13 px apart, the dot of 10 px between them; the weekday and the
-  // date right-aligned at y 52 and 78 (their labels take the right half, so they never lie over the cards).
+  // design/v2/cotes.md, a margin of ui::mm(1): two cards of 87x90 from 7,7, 13 px apart, the dot of 10 px between them;
+  // the weekday and the date right-aligned at y 26 and 52 (their labels take the right half, never over the cards).
   CHECK(!p.large && p.card_pad == 7);
-  CHECK(same(p.cards[0], 33, 33, 87, 90));
-  CHECK(same(p.cards[1], 133, 33, 87, 90));
-  CHECK(same(p.dot, 121, 73, 10, 10));
-  CHECK(same(p.suffix, 140, 97, 73, 19));  // inside the minutes' card, at its foot
-  CHECK(same(p.weekday, 240, 52, 207, 26));
-  CHECK(same(p.date, 240, 78, 207, 26));
-  CHECK(same(p.band, 33, 242, 414, 205));
-  CHECK(same(p.cover, 46, 255, 67, 67));
-  CHECK(same(p.badge_icon, 126, 248, 27, 27));
-  CHECK(same(p.badge, 160, 252, 274, 19));
-  CHECK(same(p.title, 126, 273, 308, 22));  // cotes.md 271, 2 px lower so the mark's line ends over it
-  CHECK(same(p.elapsed, 46, 335, 39, 19));
-  CHECK(same(p.total, 395, 335, 39, 19));
-  CHECK(same(p.bar, 98, 341, 284, 7));
+  CHECK(same(p.cards[0], 7, 7, 87, 90));
+  CHECK(same(p.cards[1], 107, 7, 87, 90));
+  CHECK(same(p.dot, 95, 47, 10, 10));
+  CHECK(same(p.suffix, 114, 71, 73, 19));  // inside the minutes' card, at its foot
+  CHECK(same(p.weekday, 240, 26, 233, 26));
+  CHECK(same(p.date, 240, 52, 233, 26));
+  CHECK(same(p.band, 7, 268, 466, 205));
+  CHECK(same(p.cover, 20, 281, 67, 67));
+  CHECK(same(p.badge_icon, 100, 274, 27, 27));
+  CHECK(same(p.badge, 134, 278, 326, 19));
+  CHECK(same(p.title, 100, 299, 360, 22));  // 2 px lower than cotes.md, so the mark's line ends over it
+  CHECK(same(p.elapsed, 20, 361, 39, 19));
+  CHECK(same(p.total, 421, 361, 39, 19));
+  CHECK(same(p.bar, 72, 367, 336, 7));
   const int xs[KEYS] = {46, 126, 206, 286, 366};
   for (int i = 0; i < KEYS; ++i) {
     CHECK(p.key_shown[i]);
-    CHECK(same(p.keys[i], xs[i], 367, 67, 67));
+    CHECK(same(p.keys[i], xs[i], 393, 67, 67));
   }
-  // Six entities, three a row, as cotes.md: 129x47 at 33, 175, 317 and 122, 182.
-  CHECK(p.shown == 6 && p.cols == 3 && p.rows == 2);
-  CHECK(p.kind == CellKind::COMPACT);
-  // Two rows of three compact cells, 7 px apart, between the cards and the band.
+  // Six entities: two rows of three compact cells, 7 px apart, between the cards and the band.
+  CHECK(p.cols == 3 && p.rows == 2);
   CHECK(p.shown == 6 && p.kind == CellKind::COMPACT);
-  CHECK(same(cell_rect(p, 0), 33, 130, 133, 49));
-  CHECK(same(cell_rect(p, 2), 313, 130, 133, 49));
-  CHECK(same(cell_rect(p, 4), 173, 186, 133, 49));
-  CHECK(same(cell_rect(p, 5), 313, 186, 133, 49));
-  CHECK(cell_rect(p, 5).y + 49 + 7 == p.band.y);
+  CHECK(same(cell_rect(p, 0), 7, 104, 150, 75));
+  CHECK(same(cell_rect(p, 2), 321, 104, 150, 75));
+  CHECK(same(cell_rect(p, 4), 164, 186, 150, 75));
+  CHECK(same(cell_rect(p, 5), 321, 186, 150, 75));
+  CHECK(cell_rect(p, 5).y + 75 + 7 == p.band.y);
 }
 
 static void test_without_music_4b() {
   const Page p = layout(waveshare4b(), 6, false, ALL_KEYS);
   CHECK(!p.music);
-  // The cards in DIGITS_LARGE, 197x203, 20 px apart, filling the width; the date under them.
+  // The cards in DIGITS_LARGE, 197x203, 20 px apart, in the middle of the width; the date under them.
   CHECK(p.large && p.card_pad == 13);
-  CHECK(same(p.cards[0], 33, 33, 197, 203));
-  CHECK(same(p.cards[1], 250, 33, 197, 203));
-  CHECK(same(p.dot, 235, 129, 10, 10));
-  CHECK(same(p.date, 33, 249, 414, 26));
+  CHECK(same(p.cards[0], 33, 7, 197, 203));
+  CHECK(same(p.cards[1], 250, 7, 197, 203));
+  CHECK(same(p.dot, 235, 103, 10, 10));
+  CHECK(same(p.date, 7, 223, 466, 26));
   CHECK(p.shown == 6 && p.cols == 3 && p.rows == 2);
   CHECK(p.kind == CellKind::COMPACT);
-  CHECK(same(cell_rect(p, 0), 33, 288, 129, 73));
-  CHECK(same(cell_rect(p, 3), 33, 374, 129, 73));
-  CHECK(same(cell_rect(p, 5), 317, 374, 129, 73));
-  // Digits a pixel wider than measured: DIGITS_LARGE still, held tighter.
+  CHECK(same(cell_rect(p, 0), 7, 262, 146, 99));
+  CHECK(same(cell_rect(p, 3), 7, 374, 146, 99));
+  CHECK(same(cell_rect(p, 5), 325, 374, 146, 99));
+  // Digits a pixel wider than measured: the same cards, one more pixel each.
   Metrics wider = waveshare4b();
   wider.pair_large = 172;
+  const Page wide = layout(wider, 6, false, ALL_KEYS);
+  CHECK(wide.large && wide.card_pad == 13 && wide.cards[1].x + wide.cards[1].w <= 473);
+  // Much wider digits: DIGITS_LARGE still, held tighter, inside the margin.
+  wider.pair_large = 200;
   const Page tight = layout(wider, 6, false, ALL_KEYS);
-  CHECK(tight.large && tight.card_pad == 7 && tight.cards[1].x + tight.cards[1].w <= 447);
+  CHECK(tight.large && tight.card_pad == 7 && tight.cards[0].x >= 7 && tight.cards[1].x + tight.cards[1].w <= 473);
   // Four entities: two columns of wide cells.
   const Page four = layout(waveshare4b(), 4, false, ALL_KEYS);
   CHECK(four.cols == 2 && four.rows == 2 && four.kind == CellKind::WIDE);
@@ -121,7 +123,7 @@ static void test_fewer_entities_4b() {
   // Five: the last row of two in the middle.
   const Page five = layout(waveshare4b(), 5, true, ALL_KEYS);
   CHECK(five.shown == 5);
-  CHECK(same(cell_rect(five, 3), 33 + (133 + 7) / 2, 186, 133, 49));
+  CHECK(same(cell_rect(five, 3), 7 + (150 + 7) / 2, 186, 150, 75));
   // More than six: six.
   CHECK(layout(waveshare4b(), 9, true, ALL_KEYS).shown == 6);
 }

@@ -5,6 +5,8 @@
   values, and under **Custom names** each entity (1 to 6, in their order on the glass) takes a name of your own, or a
   dash (-) for none. An empty field keeps the name in Home Assistant. A value without a name stands in the middle of
   its cell.
+- A margin of 1 mm at the edge of the glass instead of 5: the least that keeps everything on the glass while the
+  screen moves the screensaver against burn-in. More room for the time, the entities and the band.
 
 ## 0.2.1
 - The time stands on two flip cards, as Tessera's flip clock: the hours and the minutes each on a card, a hinge
