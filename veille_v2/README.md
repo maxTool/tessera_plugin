@@ -5,6 +5,10 @@
 
 One screensaver page for Tessera, **Veille: page**, a step of its own in the screensaver:
 
+![While Spotify plays: the time, the weather, five entities and the band of the music](preview/page_lecture.png) ![Without music: the time in large digits, the weather beside the date and six entities](preview/page_sans_musique.png)
+
+*On a Waveshare ESP32-S3-Touch-LCD-4B (480x480): while Spotify plays, and without music.*
+
 - **The weather**, always, on one line beside the time: an icon in the colour of its state, the temperature and short
   words. The weather entity carrying the label (or the first of Home Assistant) gives it.
 - **The time and the date**, at the top: the time on two flip cards, in the colour of the option **Clock colour**

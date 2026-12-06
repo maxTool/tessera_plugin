@@ -5,6 +5,10 @@
 
 Une page de veille pour Tessera, **Veille : page**, une étape à part entière de la veille :
 
+![Pendant la lecture de Spotify : l'heure, la météo, cinq entités et le bandeau musique](preview/page_lecture.png) ![Sans musique : l'heure en grand, la météo à côté de la date et six entités](preview/page_sans_musique.png)
+
+*Sur une Waveshare ESP32-S3-Touch-LCD-4B (480x480) : pendant la lecture de Spotify, et sans musique.*
+
 - **La météo**, toujours, sur une ligne à côté de l'heure : une icône dans la couleur de son état, la température et
   quelques mots. L'entité météo qui porte l'étiquette (ou la première de Home Assistant) la donne.
 - **L'heure et la date**, en haut : l'heure sur deux cartes à rabat, dans la couleur de l'option **Couleur de l'heure**
