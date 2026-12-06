@@ -1,0 +1,40 @@
+{
+  "_meta": { "name": "Français" },
+  "screen": {
+    "panel_empty": "Aucune entité à afficher. Dans Home Assistant, ajoutez l'étiquette Tessera veille aux entités voulues.",
+    "panel_waiting": "En attente de Home Assistant..."
+  },
+  "app": {
+    "name": "Veille",
+    "summary": "N'importe quelles entités Home Assistant en veille, et le titre Spotify avec ses commandes.",
+    "panel_name": "Veille : entités",
+    "panel_example": "L'heure, la date et jusqu'à huit entités choisies dans Home Assistant",
+    "clock": "Heure",
+    "clock_hint": "Affiche l'heure de l'écran.",
+    "date": "Date",
+    "date_hint": "Affiche le jour sous l'heure.",
+    "columns": "Colonnes",
+    "columns_hint": "Nombre d'entités côte à côte. Auto s'adapte à l'écran.",
+    "columns_auto": "Auto",
+    "columns_1": "1",
+    "columns_2": "2",
+    "columns_3": "3",
+    "columns_4": "4",
+    "style": "Style",
+    "style_hint": "Chaque entité sur une carte sombre, ou directement sur le fond noir.",
+    "style_cards": "Cartes",
+    "style_plain": "Épuré",
+    "colours": "Couleurs",
+    "colours_hint": "Icône en couleur d'accent quand l'entité est allumée ou ouverte, en rouge pour une alerte.",
+    "spotify_name": "Veille : Spotify",
+    "spotify_example": "La pochette, le titre, la progression et les touches précédent, lecture, suivant et volume",
+    "keys": "Touches",
+    "keys_hint": "Précédent, lecture/pause, suivant et volume en veille. Un appui ailleurs réveille l'écran.",
+    "volume": "Touches de volume",
+    "volume_hint": "Volume - et + aux extrémités. Maintenir Volume - pour couper le son. Masquées si l'écran est trop étroit.",
+    "progress": "Progression",
+    "progress_hint": "Une barre et les durées du titre. Masquée pour une radio, sans durée.",
+    "album": "Album",
+    "album_hint": "L'album sous l'artiste."
+  }
+}

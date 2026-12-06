@@ -1,0 +1,67 @@
+# What tools/preview.py of tessera-plugins shows (docs/PREVIEW.md, "Screensavers"). The first ones make the store
+# picture. The panel gets what sensor.tessera_veille (homeassistant/packages/tessera_veille.yaml) sends; the music face
+# gets the music step's contract, the cover from the file below, never from the internet.
+savers:
+  - saver: panel
+    name: Six entities in cards
+    data:
+      state: "6"
+      name: Tessera veille
+      entity: sensor.tessera_veille
+      attributes:
+        labels: [Salon, Humidité, Porte d'entrée, Lumière cuisine, Consommation, Météo]
+        values: ["21,5 °C", "54 %", Fermée, Allumé, "1043 W", "Nuageux, 12°"]
+        icons: [thermometer, water-percent, door-closed, lightbulb, flash, weather-cloudy]
+        tones: ["", "", "", "on", "", ""]
+  - saver: spotify
+    name: Spotify playing
+    data:
+      entity: media_player.spotify_maxime
+      name: Spotify
+      title: "Evening Drive"
+      artist: "Nova Coast"
+      album: "Coastlines"
+      state: playing
+      features: 1083
+      duration: 214
+      position: 81
+      position_at: 0
+    picture: preview/cover.png
+  - saver: panel
+    name: Eight entities plain, an alert
+    options: { style: plain }
+    data:
+      state: "8"
+      name: Tessera veille
+      entity: sensor.tessera_veille
+      attributes:
+        labels: [Salon, Chambre, Fenêtre bureau, Détecteur fumée, Garage, Alarme, Maxime, Spotify]
+        values: ["21,5 °C", "19 °C", Ouverte, Détecté, Fermé, Désactivée, Domicile, Evening Drive]
+        icons: [thermometer, thermometer, window-open, smoke-detector, garage, shield-off, home-account, spotify]
+        tones: ["", "", "on", "alert", "", "", "on", "on"]
+  - saver: panel
+    name: Two entities, no date
+    options: { date: false }
+    data:
+      state: "2"
+      name: Tessera veille
+      entity: sensor.tessera_veille
+      attributes:
+        labels: [Extérieur, Production solaire]
+        values: ["8,2 °C", "2,4 kW"]
+        icons: [thermometer, solar-power]
+        tones: ["", ""]
+  - saver: panel
+    name: Nothing labelled yet
+    data: { state: "0", name: Tessera veille, entity: sensor.tessera_veille, attributes: { labels: [], values: [], icons: [], tones: [] } }
+  - saver: spotify
+    name: Paused radio without volume
+    options: { volume: false }
+    data:
+      entity: media_player.radio
+      name: Radio
+      title: "The Long Road Home Through the Valley of the Quiet Rivers"
+      artist: "Morning Radio"
+      state: paused
+      features: 16385
+    picture: preview/cover.png

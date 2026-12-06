@@ -1,0 +1,78 @@
+# Veille: two screensavers for Tessera. A panel of any Home Assistant entities you pick (by a label in Home Assistant),
+# with the time and the date; and a face of the music for Spotify (or any player): the cover, the title, where the
+# track stands, and keys for previous, play and pause, next and the volume, without waking the screen.
+# Every field: docs/MANIFEST.md of tessera-plugins. Words are keys into translations/en.json, part "app".
+id: veille
+version: 0.1.0
+api: "0.14"
+icon: monitor
+maintainer: maxTool
+license: MIT
+stage: beta
+topics: [home, media]
+requires:
+  esphome: 2026.6.2
+boards: any
+flash_kb: 14
+
+permissions:
+  # The music face's keys: play and pause (and the mute, held on volume down) go through wish(), which sends Home
+  # Assistant's own actions for them; previous, next and the volume steps go as actions.
+  home_assistant_actions: [media_player.media_play_pause, media_player.volume_mute, media_player.media_previous_track,
+                           media_player.media_next_track, media_player.volume_up, media_player.volume_down]
+
+savers:
+  # A step of its own: the panel. Its entity is the sensor of homeassistant/packages/tessera_veille.yaml, whose
+  # attributes carry up to 8 entities as four lists of the same length (their names, values, icons and tones).
+  # A saver reads one entity only (docs/FIRMWARE_API.md, "What a saver cannot do"): this sensor gathers the others.
+  - id: panel
+    name: panel_name
+    icon: home
+    step: own
+    # The header (two labels) and 8 cells of a block and three labels each, plus the copied lists.
+    memory: 4200
+    domains: [sensor]
+    attributes: [labels, values, icons, tones]
+    when: always
+    example: panel_example
+    options:
+      - { id: clock, kind: toggle, label: clock, hint: clock_hint, default: true }
+      - { id: date, kind: toggle, label: date, hint: date_hint, default: true }
+      - id: columns
+        kind: choice
+        label: columns
+        hint: columns_hint
+        default: auto
+        choices:
+          - { value: auto, label: columns_auto }
+          - { value: "1", label: columns_1 }
+          - { value: "2", label: columns_2 }
+          - { value: "3", label: columns_3 }
+          - { value: "4", label: columns_4 }
+      - id: style
+        kind: choice
+        label: style
+        hint: style_hint
+        default: cards
+        choices:
+          - { value: cards, label: style_cards }
+          - { value: plain, label: style_plain }
+      - { id: colours, kind: toggle, label: colours, hint: colours_hint, default: true }
+
+  # A face of the music step: a person picks it under Face in the drawer of Music playing. It shows only on a screen
+  # with pictures, as the music step does.
+  - id: spotify
+    name: spotify_name
+    icon: spotify
+    step: media
+    # The cover, six labels, the progress bar (two blocks) and five keys with their icons.
+    memory: 2600
+    pictures: 1
+    taps: true
+    example: spotify_example
+    options:
+      - { id: keys, kind: toggle, label: keys, hint: keys_hint, default: true }
+      - { id: volume, kind: toggle, label: volume, hint: volume_hint, default: true }
+      - { id: progress, kind: toggle, label: progress, hint: progress_hint, default: true }
+      - { id: album, kind: toggle, label: album, hint: album_hint, default: true }
+      - { id: clock, kind: toggle, label: clock, hint: clock_hint, default: true }

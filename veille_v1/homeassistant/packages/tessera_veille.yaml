@@ -1,0 +1,53 @@
+# Tessera Veille : le capteur que l'écran de veille « Veille : entités » affiche.
+#
+# Un écran de veille de plugin ne lit qu'UNE entité (API des plugins Tessera). Ce capteur rassemble donc les entités
+# choisies (étiquette « Tessera veille », ou la liste de custom_templates/tessera_veille.jinja) dans quatre attributs
+# de même longueur, que le plugin dessine en grille :
+#   labels : leurs noms        values : leurs valeurs (« 21,5 °C », « Ouvert », « Allumé »)
+#   icons  : leurs icônes      tones  : « on » (actif), « alert » (alerte) ou rien
+#
+# Installation :
+#   1. Copier ce fichier dans <config>/packages/ et custom_templates/tessera_veille.jinja dans <config>/custom_templates/.
+#   2. configuration.yaml doit charger les packages :
+#        homeassistant:
+#          packages: !include_dir_named packages
+#   3. Redémarrer Home Assistant (la première fois), ensuite « Recharger les entités de modèle » suffit.
+#   4. Créer l'étiquette « Tessera veille » et la poser sur les entités à afficher (8 au plus).
+#
+# L'état du capteur est le nombre d'entités affichées.
+template:
+  - sensor:
+      - name: "Tessera veille"
+        unique_id: tessera_veille
+        icon: mdi:monitor
+        state: >
+          {% from 'tessera_veille.jinja' import veille_ids %}
+          {{ veille_ids() | from_json | count }}
+        attributes:
+          labels: >
+            {% from 'tessera_veille.jinja' import veille_items %}
+            {{ veille_items() | from_json | map(attribute='n') | list }}
+          values: >
+            {% from 'tessera_veille.jinja' import veille_items %}
+            {{ veille_items() | from_json | map(attribute='v') | list }}
+          icons: >
+            {% from 'tessera_veille.jinja' import veille_items %}
+            {{ veille_items() | from_json | map(attribute='i') | list }}
+          tones: >
+            {% from 'tessera_veille.jinja' import veille_items %}
+            {{ veille_items() | from_json | map(attribute='t') | list }}
+
+# Le capteur suit les changements des entités affichées. Une étiquette posée ou retirée est prise en compte au
+# prochain changement de l'une d'elles ; pour l'appliquer tout de suite, cette automatisation le met à jour chaque
+# minute (facultatif : la supprimer si inutile).
+automation:
+  - id: tessera_veille_rafraichir
+    alias: "Tessera veille : rafraîchir la liste"
+    mode: single
+    triggers:
+      - trigger: time_pattern
+        minutes: "/1"
+    actions:
+      - action: homeassistant.update_entity
+        target:
+          entity_id: sensor.tessera_veille

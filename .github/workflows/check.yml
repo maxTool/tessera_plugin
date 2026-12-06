@@ -1,0 +1,39 @@
+# Every push and pull request, and every Monday: the unit tests of the logic (tests/test_logic.cpp, with the
+# sanitizers) and the check of the tessera-plugins repository (tools/check.py), for each version folder.
+name: check
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  schedule:
+    - cron: "41 4 * * 1"
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        plugin: [veille_v1]
+    name: check (${{ matrix.plugin }})
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: repo }
+      - uses: actions/checkout@v4
+        with: { repository: MaxGramser/tessera-plugins, path: tessera-plugins }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13" }
+      - run: python -m pip install pyyaml
+      - name: unit tests
+        working-directory: repo/${{ matrix.plugin }}
+        run: |
+          c++ -std=c++17 -Wall -Wextra -Werror -fsanitize=address,undefined -I components tests/test_logic.cpp -o "$RUNNER_TEMP/test_logic"
+          "$RUNNER_TEMP/test_logic"
+      - name: tessera-plugins check
+        run: python tessera-plugins/tools/check.py "repo/${{ matrix.plugin }}"

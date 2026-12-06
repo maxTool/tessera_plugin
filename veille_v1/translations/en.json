@@ -1,0 +1,40 @@
+{
+  "_meta": { "name": "English" },
+  "screen": {
+    "panel_empty": "No entity to show yet. In Home Assistant, give the label Tessera veille to the entities you want here.",
+    "panel_waiting": "Waiting for Home Assistant..."
+  },
+  "app": {
+    "name": "Veille",
+    "summary": "Any Home Assistant entities on the screensaver, and Spotify's track with keys that work in standby.",
+    "panel_name": "Veille: entities",
+    "panel_example": "The time, the date and up to eight entities you pick in Home Assistant",
+    "clock": "Time",
+    "clock_hint": "Shows the time of the screen's clock.",
+    "date": "Date",
+    "date_hint": "Shows the day under the time.",
+    "columns": "Columns",
+    "columns_hint": "How many entities stand side by side. Auto fits the glass.",
+    "columns_auto": "Auto",
+    "columns_1": "1",
+    "columns_2": "2",
+    "columns_3": "3",
+    "columns_4": "4",
+    "style": "Style",
+    "style_hint": "Each entity on a dark card, or on the black glass alone.",
+    "style_cards": "Cards",
+    "style_plain": "Plain",
+    "colours": "Colours",
+    "colours_hint": "The icon in the accent colour while the entity is on or open, in red for an alarm.",
+    "spotify_name": "Veille: Spotify",
+    "spotify_example": "The cover, the title, where the track stands, and keys for previous, play, next and the volume",
+    "keys": "Keys",
+    "keys_hint": "Previous, play and pause, next and the volume on the screensaver. A tap anywhere else wakes the screen.",
+    "volume": "Volume keys",
+    "volume_hint": "Volume down and up at the ends of the row. Hold volume down to mute. Left out where the glass is too narrow.",
+    "progress": "Progress",
+    "progress_hint": "A bar and the times of the track. Hidden for a radio, which has no length.",
+    "album": "Album",
+    "album_hint": "The album under the artist."
+  }
+}
