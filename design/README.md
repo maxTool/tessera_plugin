@@ -88,3 +88,36 @@ descendre en TITLE (18 px) et ne se lisent plus de loin ; mieux vaut faire passe
 (états « sans musique ») ou en faire une seconde étape de veille.
 
 La piste A est conçue pour la 4B seulement ; les autres écrans Tessera ne sont pas visés.
+
+## v2 : l'heure en cartes à rabat (480x480)
+
+La piste A « Bandeau » de la v1, avec l'heure dans le style du plugin d'exemple `flip_clock` de Tessera : deux cartes
+CARD (heures, minutes) aux coins arrondis de 2 mm, les chiffres centrés, une charnière noire (PAGE) de 2 px en travers à
+mi-hauteur, et un point entre les cartes, allumé les secondes paires (repeint par `on_tick`, sans animation).
+
+| Fichier | Contenu |
+|---|---|
+| `v2/planche_flip.png` | Les trois états (lecture, pause, sans musique), heure en ambre. |
+| `v2/nuancier_heure.png` | Le haut de la page sans musique dans chacune des six couleurs de l'option. |
+| `v2/cotes_flip.png`, `v2/cotes.md` | Grilles cotées (x2) et toutes les zones, en lecture et sans musique. |
+| `v2/maquettes.py` | Script qui régénère la v2 (reprend les primitives de `v1/maquettes.py`). |
+
+- **Avec musique** : cartes en DIGITS (64 px), 86x90 px chacune, écart 13 px, en haut à gauche ; jour et date à
+  droite. Les cellules des entités perdent 6 px de haut (41 px au lieu de 47).
+- **Sans musique** : cartes en DIGITS_LARGE (150 px), 196x203 px chacune, écart 20 px, centrées ; la date dessous ;
+  les 6 entités en 3x2.
+
+### Option « Couleur de l'heure »
+
+Une option `clock_colour` de type `choice` dans le manifeste (menus du plugin, dans les réglages de l'étape de veille).
+Tessera interdit les couleurs en dur : chaque choix est un rôle du thème, la même couleur la nuit et le jour. Les
+chiffres et le point des secondes prennent la couleur ; les cartes restent CARD.
+
+| Valeur | Libellé | Rôle |
+|---|---|---|
+| `amber` (défaut) | Ambre | `theme::MARK_AMBER` |
+| `white` | Blanc | `theme::INK` |
+| `blue` | Bleu | `theme::ACCENT` |
+| `green` | Vert | `theme::MARK_GREEN` |
+| `purple` | Violet | `theme::MARK_PURPLE` |
+| `red` | Rouge (nuit) | `Tone::ALERT` (`ui::set_tone`) |
