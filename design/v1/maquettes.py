@@ -84,9 +84,38 @@ ENT = [('Nuageux', '12 °C', 'weather-partly-cloudy', ''), ('Salon', '21,5 °C',
 SONG = dict(name='Spotify', title='Evening Drive', artist='Nova Coast', album='Coastlines', pos=81, dur=214)
 STATES = [('lecture', 'playing'), ('pause', 'paused'), ('sans_musique', None)]
 
-M, GAP, SMALL = mm(5), mm(3), mm(2)       # marge, écart, petit écart
-KEY = mm(10)                               # touche ronde minimale : 67 px
-BAR = max(4, mm(1))                        # épaisseur de la barre de progression
+# ---- L'écran cible --------------------------------------------------------------------------------------
+# Tailles des polices : packages/looks/standard.yaml ou compact.yaml multipliées par LOOK_SCALE (DPI / 170 ou / 143) ;
+# DIGITS_LARGE d'après docs/FIRMWARE_API.md (73 px sur un CYD, environ 150 sur un 4", 270 sur un 10").
+def sizes(scale, compact=False):
+    base = dict(DIGITS=40, VALUE=22, HEADLINE=18, TITLE=11, BODY_LARGE=14, BODY=11, ICON=28, ICON_SMALL=18) \
+        if compact else dict(DIGITS=64, VALUE=38, HEADLINE=27, TITLE=18, BODY_LARGE=21, BODY=16, ICON=42, ICON_SMALL=26)
+    return {k: max(8, round(v * scale)) for k, v in base.items()}
+
+
+BOARDS = {
+    '4b': dict(name='Waveshare ESP32-S3-Touch-LCD-4B', W=480, H=480, dpi=170, pictures=True, margin=5,
+               sizes=dict(sizes(1.0), DIGITS_LARGE=150)),
+}
+FILES = dict(DIGITS_LARGE='Roboto-500.ttf', DIGITS='Roboto-500.ttf', VALUE='Roboto-500.ttf',
+             HEADLINE='Roboto-500.ttf', TITLE='Roboto-700.ttf', BODY_LARGE='Roboto-400.ttf', BODY='Roboto-400.ttf',
+             ICON='materialdesignicons-webfont.ttf', ICON_SMALL='materialdesignicons-webfont.ttf')
+PICTURES = True
+
+
+def use(board):
+    """Passe tout le script sur un écran : taille de la vitre, densité, polices, marges, touches."""
+    global W, H, DPI, SPEC, F, M, GAP, SMALL, KEY, BAR, PICTURES
+    b = BOARDS[board]
+    W, H, DPI, PICTURES = b['W'], b['H'], b['dpi'], b['pictures']
+    SPEC = {k: (FILES[k], s) for k, s in b['sizes'].items()}
+    F = {k: ImageFont.truetype(os.path.join(FONTS, f), s) for k, (f, s) in SPEC.items()}
+    M, GAP, SMALL = mm(b['margin']), mm(3), mm(2)   # marge, écart, petit écart
+    KEY = mm(10)                                       # touche ronde minimale
+    BAR = max(4, mm(1))                                # épaisseur de la barre de progression
+
+
+use('4b')
 
 
 def tone_icon(tone, normal=MUTED):
@@ -162,7 +191,8 @@ def fit(text, width, fonts):
 
 
 # ---- Parties communes ------------------------------------------------------------------------------------------------
-def header(g, y=M):
+def header(g, y=None):
+    y = M if y is None else y
     """L'heure en DIGITS à gauche, le jour et la date sur deux lignes à droite."""
     g.label(M, y, TIME, 'DIGITS', INK, name='heure')
     two = 2 * lh('BODY_LARGE')
@@ -172,10 +202,11 @@ def header(g, y=M):
     return y + lh('DIGITS')
 
 
-def big_clock(g, y=M - mm(2)):
+def big_clock(g, y=None):
+    y = M - mm(2) if y is None else y
     """L'heure en DIGITS_LARGE centrée et la date dessous : la page sans musique."""
     g.label(M, y, TIME, 'DIGITS_LARGE', INK, w=W - 2 * M, align='center', name='heure')
-    y += lh('DIGITS_LARGE') - mm(3)
+    y += lh('DIGITS_LARGE') - round(0.12 * SPEC['DIGITS_LARGE'][1])   # sous la ligne de base des chiffres
     g.label(M, y, DATE, 'BODY_LARGE', MUTED, w=W - 2 * M, align='center', name='date')
     return y + lh('BODY_LARGE')
 
@@ -219,12 +250,14 @@ def chip(g, x, y, w, h, e, i, card=True, big=False):
     w_ = x + w - pad - tx
     fonts = ['VALUE', 'HEADLINE'] if big and h - 2 * pad >= lh('VALUE') + lh('BODY') else ['HEADLINE', 'TITLE']
     vf = fit(value, w_, fonts)
-    top = y + (h - lh(vf) - lh('BODY')) // 2
+    nf = 'BODY_LARGE' if big and vf == 'VALUE' else 'BODY'
+    top = y + (h - lh(vf) - lh(nf)) // 2
     g.label(tx, top, value, vf, ALERT if tone == 'alert' else INK, w=w_)
-    g.label(tx, top + lh(vf), label, 'BODY', MUTED, w=w_)
+    g.label(tx, top + lh(vf), label, nf, MUTED, w=w_)
 
 
-def grid(g, items, x, y, w, h, cols, gap=SMALL, big=False, card=True):
+def grid(g, items, x, y, w, h, cols, gap=None, big=False, card=True):
+    gap = SMALL if gap is None else gap
     rows = (len(items) + cols - 1) // cols
     cw, ch = (w - (cols - 1) * gap) // cols, (h - (rows - 1) * gap) // rows
     for i, e in enumerate(items):
@@ -420,36 +453,39 @@ def piste_c(state):
 # =====================================================================================================================
 # Cotes et planches
 # =====================================================================================================================
-def annotate(g, title):
-    """La maquette en x2, chaque zone tracée : magenta les zones, cyan les zones tactiles."""
-    big = g.im.resize((W * 2, H * 2), Image.NEAREST).convert('RGB')
+def annotate(g, title, k=2):
+    """La maquette agrandie `k` fois, chaque zone tracée : magenta les zones, cyan les zones tactiles."""
+    big = g.im.resize((W * k, H * k), Image.NEAREST).convert('RGB')
     d = ImageDraw.Draw(big, 'RGBA')
     small = ImageFont.truetype(os.path.join(FONTS, 'Roboto-500.ttf'), 13)
     for name, x, y, w, h, detail, tap in g.zones:
         c = (0, 220, 255, 255) if tap else (255, 0, 200, 200)
-        d.rectangle([2 * x, 2 * y, 2 * (x + w) - 1, 2 * (y + h) - 1], outline=c, width=2 if tap else 1)
+        d.rectangle([k * x, k * y, k * (x + w) - 1, k * (y + h) - 1], outline=c, width=2 if tap else 1)
         if tap or name.startswith(('entité', 'bandeau', 'carte', 'pochette', 'heure')):
             txt = '%s %dx%d @%d,%d' % (name, w, h, x, y)
-            d.rectangle([2 * x + 2, 2 * y + 2, 2 * x + 6 + small.getlength(txt), 2 * y + 19], fill=(0, 0, 0, 190))
-            d.text((2 * x + 4, 2 * y + 3), txt, font=small, fill=c)
-    # Les marges de 5 mm, et le mm de dérive dedans.
-    d.rectangle([2 * M, 2 * M, 2 * (W - M) - 1, 2 * (H - M) - 1], outline=(255, 200, 0, 160), width=1)
-    d.text((2 * M, 2 * M - 18), title + '  ·  marge %d px (5 mm), écart %d / %d px' % (M, GAP, SMALL), font=small,
-           fill=(255, 200, 0, 255))
+            d.rectangle([k * x + 2, k * y + 2, k * x + 6 + small.getlength(txt), k * y + 19], fill=(0, 0, 0, 190))
+            d.text((k * x + 4, k * y + 3), txt, font=small, fill=c)
+    # La marge, où l'écran décale la page d'1 mm par minute.
+    d.rectangle([k * M, k * M, k * (W - M) - 1, k * (H - M) - 1], outline=(255, 200, 0, 160), width=1)
+    d.text((k * M, max(2, k * M - 18)), title + '  ·  marge %d px, écart %d / %d px, touche %d px' % (M, GAP, SMALL, KEY),
+           font=small, fill=(255, 200, 0, 255))
     return big
 
 
-def planche(cells, name, cols, scale=1):
+def planche(cells, name, cols, scale=1.0):
+    """Les images côte à côte (toutes de la même taille), mises à l'échelle `scale`, chacune avec sa légende."""
+    cap_font = ImageFont.truetype(os.path.join(FONTS, 'Roboto-700.ttf'), 18)
+    sub_font = ImageFont.truetype(os.path.join(FONTS, 'Roboto-400.ttf'), 16)
     pad, cap = 24, 56
-    w, h = W * scale, H * scale
+    w, h = round(cells[0][0].width * scale), round(cells[0][0].height * scale)
     nrows = (len(cells) + cols - 1) // cols
     sheet = Image.new('RGB', (pad + cols * (w + pad), pad + nrows * (h + cap + pad)), (0x30, 0x30, 0x30))
     d = ImageDraw.Draw(sheet)
     for i, (im, title, sub) in enumerate(cells):
         x, y = pad + (i % cols) * (w + pad), pad + (i // cols) * (h + cap + pad)
-        d.text((x, y), title, font=F['TITLE'], fill=(0xF0, 0xF0, 0xF0))
-        d.text((x, y + 24), sub, font=F['BODY'], fill=(0xB0, 0xB0, 0xB0))
-        sheet.paste(im, (x, y + cap))
+        d.text((x, y), title, font=cap_font, fill=(0xF0, 0xF0, 0xF0))
+        d.text((x, y + 24), sub, font=sub_font, fill=(0xB0, 0xB0, 0xB0))
+        sheet.paste(im if scale == 1 else im.resize((w, h), Image.LANCZOS), (x, y + cap))
     sheet.save(os.path.join(OUT, name + '.png'))
 
 
@@ -459,29 +495,50 @@ PISTES = [
     ('c_mosaique', 'C · Mosaïque', piste_c, 'tout en cartes ; météo à part ; musique au rang du bas'),
 ]
 STATE_TITLE = {'lecture': 'en lecture', 'pause': 'en pause', 'sans_musique': 'sans musique'}
+# La piste retenue, sur la 4B seulement : (écran, fonction, préfixe des fichiers, échelle des planches, des cotes).
+RETENUE = [('4b', piste_a, 'page_a_bandeau', 1, 2)]
 
 
 def main():
     os.makedirs(OUT, exist_ok=True)
-    md = ['# Grilles cotées (480x480, Waveshare 4B)', '',
-          'Généré par `maquettes.py`. Pixels de la vitre, origine en haut à gauche ; x, y le coin haut gauche, w x h la '
-          'taille. 1 mm = %.2f px (170 dpi) ; marge `ui::mm(5)` = %d px, écart `ui::mm(3)` = %d px, petit écart '
-          '`ui::mm(2)` = %d px, touche `ui::mm(10)` = %d px. Hauteurs de ligne : %s.' % (
-              DPI / 25.4, M, GAP, SMALL, KEY, ', '.join('%s %d' % (f, lh(f)) for f in SPEC)), '']
-    compare, cotes = [], []
+    # Les trois pistes sur la 4B : la planche qui a servi au choix.
+    use('4b')
+    compare = []
     for key, title, fn, sub in PISTES:
         for st, state in STATES:
-            g = fn(state).save('page_%s_%s' % (key, st))
+            g = fn(state)
+            if key != 'a_bandeau':
+                g.save('page_%s_%s' % (key, st))
             compare.append((g.im, '%s · %s' % (title, STATE_TITLE[st]), sub))
-            md += ['## %s · %s' % (title, STATE_TITLE[st]), '', '| Zone | x | y | w | h | Détail |',
+    planche(compare, 'planche_page_unique', 3)
+    # La piste retenue, A · Bandeau, avec ses cotes.
+    md = ['# Grilles cotées de la piste A · Bandeau', '',
+          'Généré par `maquettes.py`. Pixels de la vitre, origine en haut à gauche ; x, y le coin haut gauche, w x h la '
+          'taille. Les tailles en mm passent par `ui::mm()` de l\'écran ; les polices sont les `tessera::Font` de '
+          'l\'écran, à leur taille réelle.', '']
+    for board, fn, prefix, scale, k in RETENUE:
+        use(board)
+        b = BOARDS[board]
+        md += ['# %s (%dx%d, %s dpi)' % (b['name'], W, H, b['dpi']), '',
+               '1 mm = %.2f px ; marge `ui::mm(%d)` = %d px, écart `ui::mm(3)` = %d px, petit écart `ui::mm(2)` = %d '
+               'px, touche `ui::mm(10)` = %d px, barre %d px. Images : %s. Polices (taille / hauteur de ligne) : %s.' % (
+                   DPI / 25.4, b['margin'], M, GAP, SMALL, KEY, BAR, 'oui' if PICTURES else 'non (pas de pochette)',
+                   ', '.join('%s %d/%d' % (f, SPEC[f][1], lh(f)) for f in SPEC)), '']
+        cells, cotes = [], []
+        for st, state in STATES:
+            g = fn(state).save('%s_%s' % (prefix, st))
+            cells.append((g.im, 'A · Bandeau · %s' % STATE_TITLE[st], '%s, %dx%d' % (b['name'], W, H)
+                          + ('' if scale == 1 else ' (affiché x%g)' % scale)))
+            md += ['## %s · %s' % (b['name'], STATE_TITLE[st]), '', '| Zone | x | y | w | h | Détail |',
                    '|---|---:|---:|---:|---:|---|']
             md += ['| %s%s | %d | %d | %d | %d | %s |' % (n, ' (tactile)' if t else '', x, y, w, h, d)
                    for n, x, y, w, h, d, t in g.zones]
             md.append('')
             if state == 'playing':
-                cotes.append((annotate(g, title), title + ' · grille cotée (x2)', 'magenta : zones ; cyan : touches'))
-    planche(compare, 'planche_page_unique', 3)
-    planche(cotes, 'planche_cotes', 3, scale=2)
+                cotes.append((annotate(g, 'A · Bandeau', k), 'A · Bandeau · grille cotée (x%d)' % k,
+                              '%s : magenta les zones, cyan les touches' % b['name']))
+        planche(cells, 'planche_bandeau_%s' % board, 3, scale)
+        planche(cotes, 'cotes_bandeau_%s' % board, 1)
     with open(os.path.join(OUT, 'cotes.md'), 'w') as f:
         f.write('\n'.join(md) + '\n')
 

@@ -29,12 +29,15 @@ Valeurs de la Waveshare ESP32-S3-Touch-LCD-4B (look standard, LOOK_SCALE 1) : DI
 (3 mm), petit écart 13 px (2 mm). Couleurs sombres de `theme.h` : vitre #000, CARD #1A1A1A, RAISED #282828, TRACK
 #2A2A2A, INK #DADADA, MUTED #999, SUBTLE #8A8A8A, ACCENT #0A93D2, ALERT #F44336, GOOD #4CAF50.
 
+**Piste retenue : A · Bandeau**, pour la Waveshare ESP32-S3-Touch-LCD-4B seulement (480x480).
+
 | Fichier | Contenu |
 |---|---|
-| `v1/planche_page_unique.png` | Planche comparative : les trois pistes (rangées) dans les trois états (colonnes). |
-| `v1/planche_cotes.png` | Les trois pistes en lecture, en x2, chaque zone tracée et cotée (cyan : zones tactiles). |
-| `v1/cotes.md` | Toutes les zones de chaque piste et de chaque état : x, y, w, h en pixels, police et rôle. |
-| `v1/page_<piste>_<état>.png` | Chaque maquette seule, en 480x480 exact. |
+| `v1/planche_bandeau_4b.png` | La piste retenue dans ses trois états : en lecture, en pause, sans musique. |
+| `v1/cotes_bandeau_4b.png` | La piste retenue en lecture, en x2, chaque zone tracée et cotée (cyan : zones tactiles). |
+| `v1/cotes.md` | Toutes les zones de la piste retenue, pour chaque état : x, y, w, h en pixels, police et rôle. À reprendre tel quel dans le code. |
+| `v1/page_a_bandeau_<état>.png` | La piste retenue, chaque état seul, en 480x480 exact. |
+| `v1/planche_page_unique.png`, `v1/page_b_*`, `v1/page_c_*` | Les trois pistes comparées, pour mémoire. |
 | `v1/maquettes.py` | Script Pillow qui régénère tout. |
 
 Régénération (polices du dépôt Tessera, `MaxGramser/homeassistant_espscreen`, dossier `fonts/`) :
@@ -84,4 +87,4 @@ Avec la musique, 3 à 6 entités en plus de l'heure : 6 dans A et B, 4 dans C. A
 descendre en TITLE (18 px) et ne se lisent plus de loin ; mieux vaut faire passer les autres entités après la musique
 (états « sans musique ») ou en faire une seconde étape de veille.
 
-Après le choix : la piste retenue en CYD 320x240 et en 10,1" 1280x800, avec ses cotes, pour le fil Code.
+La piste A est conçue pour la 4B seulement ; les autres écrans Tessera ne sont pas visés.
