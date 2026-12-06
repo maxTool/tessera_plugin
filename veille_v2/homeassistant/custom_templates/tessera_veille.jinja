@@ -1,5 +1,5 @@
-{#- Tessera Veille : les entités que l'écran de veille affiche (6 au plus), comment les écrire, et le lecteur Spotify
-    que son bandeau musique suit.
+{#- Tessera Veille : les entités que l'écran de veille affiche (6 au plus), comment les écrire, la météo de sa ligne
+    à part, et le lecteur Spotify que son bandeau musique suit.
     À copier dans <config>/custom_templates/ puis Outils de développement > Actions > « Recharger les modèles
     personnalisés » (homeassistant.reload_custom_templates).
 
@@ -11,15 +11,45 @@
         {%- set liste = ['sensor.salon_temperature', 'light.salon', 'binary_sensor.porte_entree'] -%}
       La liste remplace alors l'étiquette.
 
+    MÉTÉO
+    - Une entité weather n'est jamais une des 6 entités : elle a sa ligne, toujours visible, à côté de l'heure.
+    - Par défaut : la première entité weather qui porte l'étiquette « Tessera veille » (ou de LISTE), sinon la première
+      entité weather de Home Assistant.
+    - Pour une autre : remplir METEO dans la macro veille_meteo(), par exemple
+        {%- set meteo = 'weather.maison' -%}
+
     LECTEUR MUSIQUE
     - Par défaut : le premier media_player dont l'identifiant contient « spotify ».
     - Pour un autre lecteur : remplir LECTEUR dans la macro veille_lecteur(), par exemple
         {%- set lecteur = 'media_player.spotify_maxime' -%} -#}
 
-{%- macro veille_ids() -%}
+{#- Les entités choisies, LISTE ou l'étiquette, météo comprise (veille_meteo la prend). -#}
+{%- macro veille_choisies() -%}
   {%- set liste = [] -%}
-  {%- set ids = liste if liste else (label_entities('tessera_veille') | sort) -%}
+  {{- (liste if liste else (label_entities('tessera_veille') | sort)) | to_json -}}
+{%- endmacro -%}
+
+{#- Les entités de la grille : les choisies, sans les entités weather, 6 au plus. -#}
+{%- macro veille_ids() -%}
+  {%- set ids = veille_choisies() | from_json | reject('match', 'weather[.]') | list -%}
   {{- ids[:6] | to_json -}}
+{%- endmacro -%}
+
+{#- La météo de la ligne à part : METEO si elle est remplie, sinon la première entité weather choisie, sinon la première
+    de Home Assistant. Sa sortie : [état, température] (« partlycloudy », « 12 °C »), ou [] sans entité weather ou
+    quand elle est indisponible. L'écran dessine l'icône et ses propres mots selon l'état. -#}
+{%- macro veille_meteo() -%}
+  {%- set meteo = '' -%}
+  {%- set choisies = veille_choisies() | from_json | select('match', 'weather[.]') | list -%}
+  {%- set toutes = states.weather | map(attribute='entity_id') | list -%}
+  {%- set id = meteo if meteo else (choisies[0] if choisies else (toutes[0] if toutes else '')) -%}
+  {%- set t = state_attr(id, 'temperature') if id else none -%}
+  {%- if id and states(id) not in ['unavailable', 'unknown'] and t is not none -%}
+    {%- set unite = state_attr(id, 'temperature_unit') or '°C' -%}
+    {{- [states(id), veille_nombre(t) ~ ' ' ~ unite] | to_json -}}
+  {%- else -%}
+    {{- [] | to_json -}}
+  {%- endif -%}
 {%- endmacro -%}
 
 {#- Le lecteur que suit le bandeau musique : LECTEUR s'il est rempli, sinon le premier lecteur Spotify ; vide sans

@@ -139,8 +139,9 @@ def weather_inline(g, x, y, w, align='right', with_text=True):
     line = max(s, lh('HEADLINE'))
     head = s + ONE + tw(METEO['temperature'], 'HEADLINE')
     # L'état prend la place qui reste, coupé de points au besoin ; sans place, il ne s'écrit pas.
-    text_w = min(tw(text, 'BODY_LARGE'), w - head - SMALL) if with_text else 0
-    with_text = text_w >= tw('Abc…', 'BODY_LARGE')
+    full = tw(text, 'BODY_LARGE')
+    text_w = min(full, w - head - SMALL) if with_text else 0
+    with_text = with_text and (text_w >= full or text_w >= tw('Abc…', 'BODY_LARGE'))
     parts_w = head + (SMALL + text_w if with_text else 0)
     x0 = x + w - parts_w if align == 'right' else (x + (w - parts_w) / 2 if align == 'center' else x)
     weather_icon(g, x0 + s // 2, y + line // 2, METEO['state'])

@@ -1,5 +1,13 @@
 # Journal des modifications
 
+## 0.2.3
+- La météo toujours visible, avec ou sans musique, sur une ligne à côté de l'heure : son icône dans la couleur de son
+  état (ambre pour le soleil et l'orage, violet pour la nuit claire, bleu pour la pluie, blanc pour les nuages, la
+  neige et le vent, rouge pour l'exceptionnel), la température et quelques mots. Une entité météo ne prend plus une des
+  six places. Recopier les deux fichiers de `homeassistant/` : le capteur envoie le nouvel attribut `weather`.
+- Les tuiles suivent le nombre d'entités : un, deux ou trois rangs, chacun sur toute la largeur (cinq : trois, puis
+  deux plus larges), aux proportions qui conviennent à leur nombre.
+
 ## 0.2.2
 - Des noms à vous pour les entités, dans les options de l'écran de veille : **Noms des entités** affiche ou masque tous
   les noms sous les valeurs, et sous **Noms personnalisés** chaque entité (1 à 6, dans leur ordre à l'écran) prend un

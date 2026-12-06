@@ -11,7 +11,7 @@ git clone https://github.com/MaxGramser/tessera-plugins ../tessera-plugins
 
 - The rules and the order to read the docs in: `../tessera-plugins/AGENTS.md`.
 - The newest version is `veille_v2/` (one page: entities and Spotify, design `design/v1/` track A for the Waveshare
-  ESP32-S3-Touch-LCD-4B, the time on flip cards of `design/v2/`). `veille_v1/` stays as it was.
+  ESP32-S3-Touch-LCD-4B, the time on flip cards of `design/v2/`, the weather's line and the rows of cells of `design/v3/` track A). `veille_v1/` stays as it was.
 - Check a version, after every change: `python3 ../tessera-plugins/tools/check.py veille_v2` (must print
   `veille_v2: ok`).
 - Unit tests of the logic without LVGL: `veille_v2/tests/test_logic.cpp` (command in its first lines). In v2 they
@@ -19,7 +19,7 @@ git clone https://github.com/MaxGramser/tessera-plugins ../tessera-plugins
 - See what it draws: `python3 ../tessera-plugins/tools/preview.py veille_v2 --board waveshare4b --strict`
   (`--setup` once first; `../tessera-plugins/docs/PREVIEW.md`), then `tools/store_image.py veille_v2` for `store.png`.
 - The Home Assistant side (the sensor the page reads) is in `veille_v2/homeassistant/`: keep its attribute names
-  (`labels`, `values`, `icons`, `tones`, `player`, `media_*`, `cover_a`, `cover_b`) and the image
+  (`labels`, `values`, `icons`, `tones`, `weather`, `player`, `media_*`, `cover_a`, `cover_b`) and the image
   `image.tessera_veille_pochette` (its id is in `COVER_PATH` of `veille_logic.h`) in step with the manifest and
   `PageSaver::on_state`,
   and every icon name it sends in `components/veille/icons.h`.

@@ -5,6 +5,8 @@
 
 One screensaver page for Tessera, **Veille: page**, a step of its own in the screensaver:
 
+- **The weather**, always, on one line beside the time: an icon in the colour of its state, the temperature and short
+  words. The weather entity carrying the label (or the first of Home Assistant) gives it.
 - **The time and the date**, at the top: the time on two flip cards, in the colour of the option **Clock colour**
   (amber, white, blue, green, purple or red).
 - **Up to six Home Assistant entities** of any kind (sensors, weather, lights, doors, switches, thermostats, covers,

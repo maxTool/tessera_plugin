@@ -5,6 +5,7 @@
 #   plus, dans quatre attributs de même longueur que le plugin dessine en grille :
 #     labels : leurs noms        values : leurs valeurs (« 21,5 °C », « Ouvert », « Allumé »)
 #     icons  : leurs icônes      tones  : « on » (actif), « alert » (alerte) ou rien
+# - la météo de la ligne à part (macro veille_meteo) : weather, [état, température] (« partlycloudy », « 12 °C ») ;
 # - le lecteur Spotify que suit le bandeau musique (macro veille_lecteur du même fichier) : player, media_state,
 #   media_title, media_artist, media_duration, media_position, media_position_at (secondes depuis 1970),
 #   media_features et media_muted ;
@@ -23,7 +24,8 @@
 #        homeassistant:
 #          packages: !include_dir_named packages
 #   3. Redémarrer Home Assistant (la première fois), ensuite « Recharger les entités de modèle » suffit.
-#   4. Créer l'étiquette « Tessera veille » et la poser sur les entités à afficher (6 au plus).
+#   4. Créer l'étiquette « Tessera veille » et la poser sur les entités à afficher (6 au plus, plus une entité weather
+#      pour la ligne météo ; sans elle, la première entité weather de Home Assistant).
 #
 # L'état du capteur est le nombre d'entités affichées.
 template:
@@ -47,6 +49,9 @@ template:
           tones: >
             {% from 'tessera_veille.jinja' import veille_items %}
             {{ veille_items() | from_json | map(attribute='t') | list }}
+          weather: >
+            {% from 'tessera_veille.jinja' import veille_meteo %}
+            {{ veille_meteo() | from_json }}
           player: >
             {% from 'tessera_veille.jinja' import veille_lecteur %}
             {{ veille_lecteur() }}

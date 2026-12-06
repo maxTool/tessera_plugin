@@ -34,6 +34,7 @@ static Metrics waveshare4b() {
   m.icon = 43, m.icon_small = 27;
   m.times = 39;
   m.pair = 73, m.pair_large = 171;
+  m.min_cell = 120;
   return m;
 }
 
@@ -46,23 +47,28 @@ static Metrics cyd() {
   m.icon = 30, m.icon_small = 20;
   m.times = 32;
   m.pair = 55, m.pair_large = 100;
+  m.min_cell = 99;
   return m;
 }
 
 static const bool ALL_KEYS[KEYS] = {true, true, true, true, true};
 
 static void test_playing_4b() {
-  const Page p = layout(waveshare4b(), 6, true, ALL_KEYS);
+  const Page p = layout(waveshare4b(), 6, true, ALL_KEYS, true);
   CHECK(p.music && p.header);
   // design/v2/cotes.md, a margin of ui::mm(1): two cards of 87x90 from 7,7, 13 px apart, the dot of 10 px between them;
-  // the weekday and the date right-aligned at y 26 and 52 (their labels take the right half, never over the cards).
+  // design/v3 track A: at their right, the date over the line of the weather (icon and temperature, 43 px high), both
+  // right-aligned from 20 px after the cards to the margin.
   CHECK(!p.large && p.card_pad == 7);
   CHECK(same(p.cards[0], 7, 7, 87, 90));
   CHECK(same(p.cards[1], 107, 7, 87, 90));
   CHECK(same(p.dot, 95, 47, 10, 10));
   CHECK(same(p.suffix, 114, 71, 73, 19));  // inside the minutes' card, at its foot
-  CHECK(same(p.weekday, 240, 26, 233, 26));
-  CHECK(same(p.date, 240, 52, 233, 26));
+  CHECK(same(p.date, 214, 17, 259, 26) && p.date_align == Align::RIGHT);
+  CHECK(p.weather_shown && same(p.weather, 214, 43, 259, 43));
+  // Without the weather, the date alone in the middle of the cards' height.
+  const Page alone = layout(waveshare4b(), 6, true, ALL_KEYS, false);
+  CHECK(!alone.weather_shown && same(alone.date, 214, 39, 259, 26));
   CHECK(same(p.band, 7, 268, 466, 205));
   CHECK(same(p.cover, 20, 281, 67, 67));
   CHECK(same(p.badge_icon, 100, 274, 27, 27));
@@ -77,8 +83,8 @@ static void test_playing_4b() {
     CHECK(same(p.keys[i], xs[i], 393, 67, 67));
   }
   // Six entities: two rows of three compact cells, 7 px apart, between the cards and the band.
-  CHECK(p.cols == 3 && p.rows == 2);
-  CHECK(p.shown == 6 && p.kind == CellKind::COMPACT);
+  CHECK(p.rows == 2 && p.row_count[0] == 3 && p.row_count[1] == 3 && p.shown == 6);
+  CHECK(kind_of(cell_rect(p, 0), waveshare4b()) == CellKind::COMPACT);
   CHECK(same(cell_rect(p, 0), 7, 104, 150, 75));
   CHECK(same(cell_rect(p, 2), 321, 104, 150, 75));
   CHECK(same(cell_rect(p, 4), 164, 186, 150, 75));
@@ -88,15 +94,15 @@ static void test_playing_4b() {
 
 static void test_without_music_4b() {
   const Page p = layout(waveshare4b(), 6, false, ALL_KEYS);
-  CHECK(!p.music);
-  // The cards in DIGITS_LARGE, 197x203, 20 px apart, in the middle of the width; the date under them.
+  CHECK(!p.music && !p.weather_shown);
+  // The cards in DIGITS_LARGE, 197x203, 20 px apart, in the middle of the width; the date under them, in the middle.
   CHECK(p.large && p.card_pad == 13);
   CHECK(same(p.cards[0], 33, 7, 197, 203));
   CHECK(same(p.cards[1], 250, 7, 197, 203));
   CHECK(same(p.dot, 235, 103, 10, 10));
-  CHECK(same(p.date, 7, 223, 466, 26));
-  CHECK(p.shown == 6 && p.cols == 3 && p.rows == 2);
-  CHECK(p.kind == CellKind::COMPACT);
+  CHECK(same(p.date, 14, 223, 452, 26) && p.date_align == Align::CENTER);
+  CHECK(p.shown == 6 && p.rows == 2 && p.row_count[0] == 3);
+  CHECK(kind_of(cell_rect(p, 0), waveshare4b()) == CellKind::COMPACT);
   CHECK(same(cell_rect(p, 0), 7, 262, 146, 99));
   CHECK(same(cell_rect(p, 3), 7, 374, 146, 99));
   CHECK(same(cell_rect(p, 5), 325, 374, 146, 99));
@@ -109,21 +115,47 @@ static void test_without_music_4b() {
   wider.pair_large = 200;
   const Page tight = layout(wider, 6, false, ALL_KEYS);
   CHECK(tight.large && tight.card_pad == 7 && tight.cards[0].x >= 7 && tight.cards[1].x + tight.cards[1].w <= 473);
-  // Four entities: two columns of wide cells.
+  // Four entities: two rows of two wide cells.
   const Page four = layout(waveshare4b(), 4, false, ALL_KEYS);
-  CHECK(four.cols == 2 && four.rows == 2 && four.kind == CellKind::WIDE);
+  CHECK(four.rows == 2 && four.row_count[0] == 2 && four.row_count[1] == 2);
+  CHECK(same(cell_rect(four, 3), 246, 374, 226, 99) && kind_of(cell_rect(four, 3), waveshare4b()) == CellKind::WIDE);
+  // With the weather: the date at the left and the weather at the right of one line of 43 px, the cells under it.
+  const Page w = layout(waveshare4b(), 6, false, ALL_KEYS, true);
+  CHECK(w.weather_shown && same(w.weather, 14, 223, 452, 43));
+  CHECK(same(w.date, 14, 231, 452, 26) && w.date_align == Align::LEFT);
+  CHECK(w.rows == 2 && same(cell_rect(w, 0), 7, 279, 146, 90) && same(cell_rect(w, 5), 325, 382, 146, 90));
   // None: no cell.
   CHECK(layout(waveshare4b(), 0, false, ALL_KEYS).shown == 0);
 }
 
 static void test_fewer_entities_4b() {
-  // Two entities with the music: one row, in the middle, high enough to stack.
-  const Page p = layout(waveshare4b(), 2, true, ALL_KEYS);
-  CHECK(p.shown == 2 && p.cols == 2 && p.rows == 1);
-  // Five: the last row of two in the middle.
-  const Page five = layout(waveshare4b(), 5, true, ALL_KEYS);
-  CHECK(five.shown == 5);
-  CHECK(same(cell_rect(five, 3), 7 + (150 + 7) / 2, 186, 150, 75));
+  // The rows follow the number of entities (design/v3): with the music, 1: one cell over the whole grid; 2: one row
+  // of two; 3: two, then one across; 4: two and two; 5: three, then two wider ones.
+  const Metrics m = waveshare4b();
+  const Page one = layout(m, 1, true, ALL_KEYS, true);
+  CHECK(one.rows == 1 && same(cell_rect(one, 0), 7, 104, 466, 157));
+  const Page two = layout(m, 2, true, ALL_KEYS, true);
+  CHECK(two.rows == 1 && same(cell_rect(two, 1), 243, 104, 229, 157));
+  const Page three = layout(m, 3, true, ALL_KEYS, true);
+  CHECK(three.rows == 2 && three.row_count[0] == 2 && three.row_count[1] == 1);
+  CHECK(same(cell_rect(three, 2), 7, 186, 466, 75));
+  const Page four = layout(m, 4, true, ALL_KEYS, true);
+  CHECK(four.rows == 2 && four.row_count[0] == 2 && four.row_count[1] == 2);
+  const Page five = layout(m, 5, true, ALL_KEYS, true);
+  CHECK(five.shown == 5 && five.row_count[0] == 3 && five.row_count[1] == 2);
+  CHECK(same(cell_rect(five, 3), 7, 186, 229, 75) && same(cell_rect(five, 4), 243, 186, 229, 75));
+  CHECK(kind_of(cell_rect(five, 4), m) == CellKind::WIDE && kind_of(cell_rect(five, 0), m) == CellKind::COMPACT);
+  // Every cell inside the grid, whatever the number.
+  for (int n = 1; n <= MAX_ITEMS; ++n)
+    for (bool music : {true, false}) {
+      const Page q = layout(m, n, music, ALL_KEYS, true);
+      CHECK(q.shown == n);
+      for (int i = 0; i < n; ++i) {
+        const Rect c = cell_rect(q, i);
+        CHECK(c.x >= q.grid.x && c.x + c.w <= q.grid.x + q.grid.w && c.y + c.h <= q.grid.y + q.grid.h);
+        CHECK(c.w >= m.min_cell && c.h >= m.title + m.body + 2);
+      }
+    }
   // More than six: six.
   CHECK(layout(waveshare4b(), 9, true, ALL_KEYS).shown == 6);
 }
@@ -168,7 +200,7 @@ static void test_large_glass() {
   Metrics m = waveshare4b();
   m.width = 1280, m.height = 800, m.wide_cell = 120;
   const Page p = layout(m, 6, true, ALL_KEYS);
-  CHECK(p.header && p.shown == 6 && p.kind == CellKind::WIDE);
+  CHECK(p.header && p.shown == 6 && kind_of(cell_rect(p, 0), m) == CellKind::WIDE);
   CHECK(p.band.x + p.band.w <= 1280 && p.band.y + p.band.h <= 800);
   const Rect last = cell_rect(p, 5);
   CHECK(last.y + last.h <= p.band.y);
@@ -186,6 +218,16 @@ static void test_state() {
   CHECK(track_text("Evening Drive", "Nova Coast") == "Evening Drive \xC2\xB7 Nova Coast");
   CHECK(track_text("Evening Drive", "") == "Evening Drive");
   CHECK(track_text(nullptr, "Nova Coast") == "Nova Coast");
+}
+
+static void test_weather() {
+  WeatherLook w = weather_look("partlycloudy");
+  CHECK(w.icon == 0xF0595 && w.tint == Tint::AMBER && std::string(w.key) == "weather_partlycloudy");
+  CHECK(weather_look("clear-night").tint == Tint::PURPLE);
+  CHECK(weather_look("rainy").tint == Tint::BLUE && weather_look("pouring").tint == Tint::BLUE);
+  CHECK(weather_look("fog").tint == Tint::GREY && weather_look("exceptional").tint == Tint::RED);
+  CHECK(std::string(weather_look("lightning-rainy").key) == "weather_lightning_rainy");
+  CHECK(weather_look("unavailable").icon == 0 && weather_look("").icon == 0 && weather_look(nullptr).icon == 0);
 }
 
 static void test_names() {
@@ -265,6 +307,7 @@ int main() {
   test_large_glass();
   test_state();
   test_names();
+  test_weather();
   test_clock();
   test_cover();
   test_track();

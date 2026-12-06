@@ -27,7 +27,22 @@
     "month_9": "September",
     "month_10": "October",
     "month_11": "November",
-    "month_12": "December"
+    "month_12": "December",
+    "weather_sunny": "Sunny",
+    "weather_clear_night": "Clear night",
+    "weather_partlycloudy": "Sunny spells",
+    "weather_cloudy": "Cloudy",
+    "weather_fog": "Fog",
+    "weather_rainy": "Rain",
+    "weather_pouring": "Showers",
+    "weather_snowy": "Snow",
+    "weather_snowy_rainy": "Sleet",
+    "weather_hail": "Hail",
+    "weather_lightning": "Storm",
+    "weather_lightning_rainy": "Storm, rain",
+    "weather_windy": "Windy",
+    "weather_windy_variant": "Wind, clouds",
+    "weather_exceptional": "Exceptional"
   },
   "app": {
     "name": "Veille",

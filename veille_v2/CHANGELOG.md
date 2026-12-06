@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.3
+- The weather always shows, with the music or without, on one line beside the time: its icon in the colour of its
+  state (amber for the sun and the storm, purple for a clear night, blue for the rain, white for the clouds, the snow
+  and the wind, red for the exceptional), the temperature and short words. A weather entity no longer takes one of the
+  six places. Copy both files of `homeassistant/` again: the sensor sends the new attribute `weather`.
+- The cells follow the number of entities: one, two or three rows, each across the whole width (five: three, then two
+  wider ones), in the proportions that suit their number.
+
 ## 0.2.2
 - Your own names for the entities, in the screensaver's options: **Entity names** shows or hides every name under the
   values, and under **Custom names** each entity (1 to 6, in their order on the glass) takes a name of your own, or a

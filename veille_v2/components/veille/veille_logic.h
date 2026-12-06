@@ -4,6 +4,7 @@
 // flip cards of design/v2/cotes.md), whether the music
 // shows, and the clock of the track.
 #include <algorithm>
+#include <cmath>
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
@@ -33,6 +34,7 @@ struct Metrics {
   int times = 0;              // the width of a time beside the bar: ui::text_width("00:00", Font::BODY), or of
                               // "0:00:00" for a track of an hour or more
   int pair = 0, pair_large = 0;  // the width of "88" in Font::DIGITS and DIGITS_LARGE: a flip card's digits
+  int min_cell = 0;           // ui::mm(18): the narrowest a cell gets while another arrangement keeps it wider
 };
 
 struct Rect {
@@ -46,25 +48,33 @@ struct Rect {
 // icon at the left of the value and the name (a narrow low cell), or the icon on a disc at the left (a wide cell).
 enum class CellKind : uint8_t { STACKED, COMPACT, WIDE };
 
+enum class Align : uint8_t { LEFT, CENTER, RIGHT };
+
 // The keys of the band, left to right.
 enum Key : uint8_t { VOL_DOWN, PREVIOUS, PLAY_PAUSE, NEXT, VOL_UP, KEYS, NONE = KEYS };
 
 struct Page {
   bool music = false;
   // The header: the time on two flip cards (the hours, the minutes) with a dot between them, as Tessera's flip_clock.
-  // With the music, the cards in DIGITS at the left and the weekday and the date on two lines at the right; without,
-  // the cards in DIGITS_LARGE (`large`) in the middle and the date under them.
+  // With the music, the cards in DIGITS at the left and, at their right, the date over the line of the weather; without,
+  // the cards in DIGITS_LARGE (`large`) in the middle and, under them, the date at the left and the weather at the right
+  // of one line (design/v3, track A).
   bool header = true;  // false: no room for it above the band (a small glass), the band alone
   bool large = false;  // the cards' digits: DIGITS_LARGE, else DIGITS
   Rect cards[2];       // the hours' card, the minutes' card
   int card_pad = 0;    // from the top of a card to the top of its digits' line
   Rect dot;            // the seconds' dot, in the middle of the room between the cards
   Rect suffix;         // AM or PM of a 12-hour clock, at the foot of the minutes' card, inside it
-  Rect weekday, date;
-  // The entities: up to `shown` cells, `cols` a row, `cell_gap` between two.
+  Rect date;
+  Align date_align = Align::CENTER;
+  // The weather, on one line: its icon, its temperature and its words, right-aligned in `weather` (whose left part the
+  // date may take: the saver measures the date). Empty while the sensor sends no weather.
+  bool weather_shown = false;
+  Rect weather;
+  // The entities: `shown` cells in `rows` rows of `row_count[]` cells (the fullest first), each row across the whole
+  // `grid`, `cell_gap` between two cells and two rows.
   Rect grid;
-  int cols = 3, rows = 0, shown = 0, cell_w = 0, cell_h = 0, cell_gap = 0;
-  CellKind kind = CellKind::COMPACT;
+  int rows = 0, row_count[3] = {}, shown = 0, cell_h = 0, cell_gap = 0;
   // The band of the music.
   Rect band, cover, badge_icon, badge, title, elapsed, total, bar;
   Rect keys[KEYS];
@@ -95,39 +105,53 @@ inline void place_keys(Page &p, const bool wanted[KEYS], int x, int y, int w, in
   }
 }
 
-// The cells of `n` entities in `area`, `cols` a row (fewer when there are fewer), `gap` between two, as many rows as
-// fit.
-inline void place_grid(Page &p, int n, Rect area, int cols, int gap, const Metrics &m) {
+// The proportions a cell aims at: a little more than twice as wide as high, the value and its name beside the icon.
+constexpr double CELL_RATIO = 2.2;
+
+// The rows of `n` cells in `area`: 1, 2 or 3 rows, the fullest first, each across the whole width (5 cells: 3 then 2,
+// the two wider). Of the arrangements where a cell holds a value and its name, the one whose narrowest cell is nearest
+// CELL_RATIO, a cell under `min_cell` wide only when no other arrangement fits.
+inline void place_grid(Page &p, int n, Rect area, int gap, const Metrics &m) {
   p.grid = area;
   p.cell_gap = gap;
+  p.rows = p.shown = p.cell_h = 0;
   if (n > MAX_ITEMS) n = MAX_ITEMS;
   const int least = m.title + m.body + 2;  // a compact cell's value and name
-  int rows = 0;
-  if (n > 0 && area.h >= least && area.w > 0) {
-    if (cols > n) cols = n;
-    rows = (n + cols - 1) / cols;
-    const int fit = (area.h + gap) / (least + gap);
-    if (rows > fit) rows = fit;
+  if (n <= 0 || area.w <= 0) return;
+  double best = 0;
+  for (int r = 1; r <= std::min(n, 3); ++r) {
+    const int ch = (area.h - (r - 1) * gap) / r;
+    if (ch < least) break;
+    const int most = (n + r - 1) / r;
+    const int cw = (area.w - (most - 1) * gap) / most;
+    const double score = std::fabs(std::log(double(std::max(1, cw)) / ch / CELL_RATIO)) + (cw < m.min_cell ? 10 : 0);
+    if (p.rows == 0 || score < best) {
+      best = score;
+      p.rows = r;
+      p.cell_h = ch;
+    }
   }
-  p.cols = cols < 1 ? 1 : cols;
-  p.rows = rows;
-  p.shown = rows ? std::min(n, rows * p.cols) : 0;
-  if (!p.shown) return;
-  p.cell_w = (area.w - (p.cols - 1) * gap) / p.cols;
-  p.cell_h = (area.h - (rows - 1) * gap) / rows;
-  const int stack = m.icon_small + m.headline + m.body;
-  if (p.cell_w >= m.wide_cell) p.kind = CellKind::WIDE;
-  else if (p.cell_h >= stack + 3 * m.one) p.kind = CellKind::STACKED;
-  else p.kind = CellKind::COMPACT;
+  if (!p.rows) return;
+  for (int i = 0; i < 3; ++i) p.row_count[i] = i < p.rows ? n / p.rows + (i < n % p.rows ? 1 : 0) : 0;
+  p.shown = n;
 }
 
-// The cell `i` of the grid: a last row that is not full stands in the middle.
+// The cell `i` of the grid: its row, and its place in that row, which shares the whole width with the row's others.
 inline Rect cell_rect(const Page &p, int i) {
   const int gap = p.cell_gap;
-  const int col = i % p.cols, row = i / p.cols;
-  const int in_row = row == p.rows - 1 ? p.shown - row * p.cols : p.cols;
-  const int offset = (p.cols - in_row) * (p.cell_w + gap) / 2;
-  return {p.grid.x + offset + col * (p.cell_w + gap), p.grid.y + row * (p.cell_h + gap), p.cell_w, p.cell_h};
+  int row = 0;
+  while (row < p.rows - 1 && i >= p.row_count[row]) i -= p.row_count[row++];
+  const int k = std::max(1, p.row_count[row]);
+  const int cw = (p.grid.w - (k - 1) * gap) / k;
+  return {p.grid.x + i * (cw + gap), p.grid.y + row * (p.cell_h + gap), cw, p.cell_h};
+}
+
+// How a cell of that size is drawn: the icon on a disc when it is wide enough, stacked when it is high enough, else
+// compact.
+inline CellKind kind_of(const Rect &r, const Metrics &m) {
+  if (r.w >= m.wide_cell) return CellKind::WIDE;
+  if (r.h >= m.icon_small + m.headline + m.body + 3 * m.one) return CellKind::STACKED;
+  return CellKind::COMPACT;
 }
 
 // The whole page for `n` entities, with the music or without, and the keys the player has (`wanted`).
@@ -145,10 +169,15 @@ inline void place_cards(Page &p, const Metrics &m, bool large, int x, int y, int
 }
 
 
-// The whole page for `n` entities, with the music or without, and the keys the player has (`wanted`).
-inline Page layout(const Metrics &m, int n, bool music, const bool wanted[KEYS]) {
+// The height of the line of the weather: its icon and its temperature side by side.
+inline int weather_line(const Metrics &m) { return std::max(m.icon, m.headline); }
+
+// The whole page for `n` entities, with the music or without, the keys the player has (`wanted`), and whether the
+// sensor sends the weather.
+inline Page layout(const Metrics &m, int n, bool music, const bool wanted[KEYS], bool weather = false) {
   Page p;
   p.music = music;
+  p.weather_shown = weather;
   const int M = m.margin, aw = m.width - 2 * M;
   if (!music) {
     // The cards in the middle at the top, in DIGITS_LARGE where they fit the width, the date under them, then the
@@ -160,20 +189,27 @@ inline Page layout(const Metrics &m, int n, bool music, const bool wanted[KEYS])
     if (2 * (m.pair_large + 2 * pad) + gap > aw) large = false;
     const int w = 2 * ((large ? m.pair_large : m.pair) + 2 * pad) + gap;
     place_cards(p, m, large, M + (aw - w) / 2, M, pad, gap);
+    // Under the cards: the date in the middle, or the date at the left and the weather at the right of one line.
     const int dy = M + p.cards[0].h + m.small;
-    p.date = {M, dy, aw, m.body_large};
-    const int y = dy + m.body_large + m.small;
-    place_grid(p, n, {M, y, aw, m.height - M - y}, n > 4 ? 3 : 2, m.small, m);
+    const int line = weather ? weather_line(m) : m.body_large;
+    p.date = {M + m.one, dy + (line - m.body_large) / 2, aw - 2 * m.one, m.body_large};
+    p.date_align = weather ? Align::LEFT : Align::CENTER;
+    if (weather) p.weather = {M + m.one, dy, aw - 2 * m.one, line};
+    const int y = dy + line + m.small;
+    place_grid(p, n, {M, y, aw, m.height - M - y}, m.small, m);
     return p;
   }
-  // The header: the cards in DIGITS at the left, the weekday and the date at the right half, in the middle of the
-  // cards' height. The header and the rows of cells hold tighter than without the music (ui::mm(1)), so six entities
-  // keep their two rows on the 4B.
+  // The header: the cards in DIGITS at the left; at their right, the date over the line of the weather, both
+  // right-aligned, in the middle of the cards' height. The header and the rows of cells hold tighter than without the
+  // music (ui::mm(1)), so six entities keep their two rows on the 4B.
   place_cards(p, m, false, M, M, m.one, m.small);
   const int card_h = p.cards[0].h;
-  const int top = M + (card_h - 2 * m.body_large) / 2;
-  p.weekday = {M + aw / 2, top, aw - aw / 2, m.body_large};
-  p.date = {M + aw / 2, top + m.body_large, aw - aw / 2, m.body_large};
+  const int rx = p.cards[1].x + p.cards[1].w + m.gap, rw = std::max(1, M + aw - rx);
+  const int line = weather ? weather_line(m) : 0;
+  const int top = M + (card_h - m.body_large - line) / 2;
+  p.date = {rx, top, rw, m.body_large};
+  p.date_align = Align::RIGHT;
+  if (weather) p.weather = {rx, top + m.body_large, rw, line};
   // The band at the bottom: the cover and the words, the bar between the times, the keys.
   const int pad = m.small, cover = m.key;
   const int band_h = pad + cover + m.small + m.body + m.small + m.key + pad;
@@ -201,7 +237,7 @@ inline Page layout(const Metrics &m, int n, bool music, const bool wanted[KEYS])
   p.total = {inner_x + inner_w - times_w + m.small, py, m.times, m.body};
   p.bar = {inner_x + times_w, py + (m.body - m.bar) / 2, std::max(1, inner_w - 2 * times_w), m.bar};
   place_keys(p, wanted, inner_x, py + m.body + m.small, inner_w, m.key, m.small, m.one);
-  if (p.header) place_grid(p, n, {M, grid_y, aw, by - m.one - grid_y}, 3, m.one, m);
+  if (p.header) place_grid(p, n, {M, grid_y, aw, by - m.one - grid_y}, m.one, m);
   return p;
 }
 
@@ -227,6 +263,49 @@ inline std::string name_for(const char *home, const char *own, bool names) {
   if (mine == "-") return "";
   if (!mine.empty()) return mine;
   return home ? home : "";
+}
+
+// ---- The weather ----
+
+// The colour of the weather's icon by its state (design/v3/nuancier_meteo.png): the saver gives each a role of the
+// theme (veille.cpp, tint_role). AMBER the sun, a break in the clouds and the storm; PURPLE the clear night; BLUE the
+// rain; WHITE the clouds, the snow and the wind; GREY the fog; RED the exceptional.
+enum class Tint : uint8_t { AMBER, PURPLE, BLUE, WHITE, GREY, RED };
+
+// How the weather of Home Assistant's state `state` looks: an icon of Tessera's set, its tint, and the key of its
+// short words in the plugin's translations (part "screen"). No icon for a state it does not know (unavailable,
+// unknown): the line of the weather is then left out.
+struct WeatherLook {
+  uint32_t icon = 0;
+  Tint tint = Tint::WHITE;
+  const char *key = "";
+};
+inline WeatherLook weather_look(const char *state) {
+  struct Row {
+    const char *state;
+    WeatherLook look;
+  };
+  static const Row ROWS[] = {
+      {"sunny", {0xF0599, Tint::AMBER, "weather_sunny"}},
+      {"clear-night", {0xF0594, Tint::PURPLE, "weather_clear_night"}},
+      {"partlycloudy", {0xF0595, Tint::AMBER, "weather_partlycloudy"}},
+      {"cloudy", {0xF0590, Tint::WHITE, "weather_cloudy"}},
+      {"fog", {0xF0591, Tint::GREY, "weather_fog"}},
+      {"rainy", {0xF0597, Tint::BLUE, "weather_rainy"}},
+      {"pouring", {0xF0596, Tint::BLUE, "weather_pouring"}},
+      {"snowy", {0xF0598, Tint::WHITE, "weather_snowy"}},
+      {"snowy-rainy", {0xF067F, Tint::BLUE, "weather_snowy_rainy"}},
+      {"hail", {0xF0592, Tint::WHITE, "weather_hail"}},
+      {"lightning", {0xF0593, Tint::AMBER, "weather_lightning"}},
+      {"lightning-rainy", {0xF067E, Tint::AMBER, "weather_lightning_rainy"}},
+      {"windy", {0xF059D, Tint::WHITE, "weather_windy"}},
+      {"windy-variant", {0xF059D, Tint::WHITE, "weather_windy_variant"}},
+      {"exceptional", {0xF05D6, Tint::RED, "weather_exceptional"}},
+  };
+  if (state)
+    for (const Row &r : ROWS)
+      if (std::strcmp(state, r.state) == 0) return r.look;
+  return {};
 }
 
 // Whether the band of the music shows: a player that plays, pauses or fills its buffer. Off, idle, standby, an

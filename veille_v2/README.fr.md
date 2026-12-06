@@ -5,6 +5,8 @@
 
 Une page de veille pour Tessera, **Veille : page**, une étape à part entière de la veille :
 
+- **La météo**, toujours, sur une ligne à côté de l'heure : une icône dans la couleur de son état, la température et
+  quelques mots. L'entité météo qui porte l'étiquette (ou la première de Home Assistant) la donne.
 - **L'heure et la date**, en haut : l'heure sur deux cartes à rabat, dans la couleur de l'option **Couleur de l'heure**
   (ambre, blanc, bleu, vert, violet ou rouge).
 - **Jusqu'à six entités Home Assistant** de tout type (capteurs, météo, lumières, portes, prises, thermostats, volets,

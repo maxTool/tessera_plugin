@@ -1,22 +1,24 @@
 # What tools/preview.py of tessera-plugins shows (docs/PREVIEW.md, "Screensavers"). The first one makes the store
 # picture. The page gets what sensor.tessera_veille (homeassistant/packages/tessera_veille.yaml) sends: the entities in
-# four lists, the Spotify player in `player` and the `media_*` attributes, and the token of the cover's image in
+# four lists, the weather in `weather` ([state, temperature]), the Spotify player in `player` and the `media_*`
+# attributes, and the token of the cover's image in
 # `cover_a` and `cover_b` (a made-up one here). The cover is the file below for the address the saver builds from them
 # (veille_logic.h, cover_address); the paused track has no cover, as a player without one.
 pictures:
   "/api/image_proxy/image.tessera_veille_pochette?token=3f1c3f1c3f1c3f1c3f1c3f1c3f1c3f1c9e2d9e2d9e2d9e2d9e2d9e2d9e2d9e2d&v=b80c8319": preview/cover.png
 savers:
   - saver: page
-    name: Spotify playing, six entities
+    name: Spotify playing, five entities, a break in the clouds
     data:
-      state: "6"
+      state: "5"
       name: Tessera veille
       entity: sensor.tessera_veille
       attributes:
-        labels: [Nuageux, Salon, Lampe salon, Chambre, Cuisine, Extérieur]
-        values: ["12 °C", "21,5 °C", Allumée, "19 °C", Éteinte, "8,2 °C"]
-        icons: [weather-cloudy, thermometer, lightbulb, thermometer, lightbulb, thermometer]
-        tones: ["", "", "on", "", "", ""]
+        labels: [Salon, Lampe salon, Chambre, Cuisine, Extérieur]
+        values: ["21,5 °C", Allumée, "19 °C", Éteinte, "8,2 °C"]
+        icons: [thermometer, lightbulb, thermometer, lightbulb, thermometer]
+        tones: ["", "on", "", "", ""]
+        weather: [partlycloudy, "12 °C"]
         player: media_player.spotify_maxime
         media_state: playing
         media_title: Evening Drive
@@ -29,7 +31,7 @@ savers:
         cover_a: "3f1c3f1c3f1c3f1c3f1c3f1c3f1c3f1c"
         cover_b: "9e2d9e2d9e2d9e2d9e2d9e2d9e2d9e2d"
   - saver: page
-    name: Spotify paused, an alert
+    name: Spotify paused, an alert, rain
     data:
       state: "6"
       name: Tessera veille
@@ -39,6 +41,7 @@ savers:
         values: ["21,5 °C", "19 °C", Ouverte, Détecté, Fermé, Domicile]
         icons: [thermometer, thermometer, window-open, smoke-detector, garage, home-account]
         tones: ["", "", "on", "alert", "", "on"]
+        weather: [rainy, "9 °C"]
         player: media_player.spotify_maxime
         media_state: paused
         media_title: The Long Road Home Through the Valley of the Quiet Rivers
@@ -56,10 +59,11 @@ savers:
       name: Tessera veille
       entity: sensor.tessera_veille
       attributes:
-        labels: [Nuageux, Salon, Lampe salon, Chambre, Cuisine, Extérieur]
-        values: ["12 °C", "21,5 °C", Allumée, "19 °C", Éteinte, "8,2 °C"]
-        icons: [weather-cloudy, thermometer, lightbulb, thermometer, lightbulb, thermometer]
-        tones: ["", "", "on", "", "", ""]
+        labels: [Salon, Lampe salon, Chambre, Cuisine, Extérieur, Porte d'entrée]
+        values: ["21,5 °C", Allumée, "19 °C", Éteinte, "8,2 °C", Fermée]
+        icons: [thermometer, lightbulb, thermometer, lightbulb, thermometer, door-closed]
+        tones: ["", "on", "", "", "", ""]
+        weather: [sunny, "24 °C"]
         player: media_player.spotify_maxime
         media_state: idle
   - saver: page
@@ -74,8 +78,9 @@ savers:
         values: ["8,2 °C", "2,4 kW", Fermée, Désactivée]
         icons: [thermometer, solar-power, door-closed, shield-off]
         tones: ["", "", "", ""]
+        weather: [clear-night, "6 °C"]
   - saver: page
-    name: A radio without volume, two entities, the time in red
+    name: A radio without volume, two entities, the time in red, a storm
     options: { volume: false, clock_colour: red }
     data:
       state: "2"
@@ -86,6 +91,7 @@ savers:
         values: ["8,2 °C", "21,5 °C"]
         icons: [thermometer, thermometer]
         tones: ["", ""]
+        weather: [lightning-rainy, "17 °C"]
         player: media_player.radio
         media_state: playing
         media_title: Morning Radio
