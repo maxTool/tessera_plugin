@@ -11,11 +11,11 @@ git clone https://github.com/MaxGramser/tessera-plugins ../tessera-plugins
 
 - The rules and the order to read the docs in: `../tessera-plugins/AGENTS.md`.
 - The newest version is `veille_v2/` (one page: entities and Spotify, design `design/v1/` track A for the Waveshare
-  ESP32-S3-Touch-LCD-4B). `veille_v1/` stays as it was.
+  ESP32-S3-Touch-LCD-4B, the time on flip cards of `design/v2/`). `veille_v1/` stays as it was.
 - Check a version, after every change: `python3 ../tessera-plugins/tools/check.py veille_v2` (must print
   `veille_v2: ok`).
 - Unit tests of the logic without LVGL: `veille_v2/tests/test_logic.cpp` (command in its first lines). In v2 they
-  hold the layout to the dimensions of `design/v1/cotes.md`.
+  hold the layout to the dimensions of `design/v1/cotes.md` and, for the time, `design/v2/cotes.md`.
 - See what it draws: `python3 ../tessera-plugins/tools/preview.py veille_v2 --board waveshare4b --strict`
   (`--setup` once first; `../tessera-plugins/docs/PREVIEW.md`), then `tools/store_image.py veille_v2` for `store.png`.
 - The Home Assistant side (the sensor the page reads) is in `veille_v2/homeassistant/`: keep its attribute names
