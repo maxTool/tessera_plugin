@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.2
+- Your own names for the entities, in the screensaver's options: **Entity names** shows or hides every name under the
+  values, and under **Custom names** each entity (1 to 6, in their order on the glass) takes a name of your own, or a
+  dash (-) for none. An empty field keeps the name in Home Assistant. A value without a name stands in the middle of
+  its cell.
+
 ## 0.2.1
 - The time stands on two flip cards, as Tessera's flip clock: the hours and the minutes each on a card, a hinge
   across them and a dot between them that blinks with the seconds. Large in the middle without music, at the top left

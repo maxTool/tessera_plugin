@@ -9,7 +9,8 @@ Une page de veille pour Tessera, **Veille : page**, une étape à part entière 
   (ambre, blanc, bleu, vert, violet ou rouge).
 - **Jusqu'à six entités Home Assistant** de tout type (capteurs, météo, lumières, portes, prises, thermostats, volets,
   serrures, personnes...), sur deux rangs de trois. Une entité allumée ou ouverte colore son icône en couleur
-  d'accent ; fumée, fuite ou alarme déclenchée la passent en rouge.
+  d'accent ; fumée, fuite ou alarme déclenchée la passent en rouge. Leurs noms sont ceux de Home Assistant, ou les
+  vôtres (options **Noms des entités** et **Noms personnalisés** : un nom à vous, ou aucun).
 - **Spotify**, en lecture ou en pause : un bandeau en bas avec la pochette, le titre et l'artiste, une barre de progression entre
   les deux durées, et cinq touches utilisables sans réveiller l'écran : volume -, précédent, lecture/pause, suivant,
   volume +. Sans musique, le bandeau disparaît, l'heure passe en grands chiffres et les entités prennent le reste de

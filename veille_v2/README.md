@@ -9,7 +9,8 @@ One screensaver page for Tessera, **Veille: page**, a step of its own in the scr
   (amber, white, blue, green, purple or red).
 - **Up to six Home Assistant entities** of any kind (sensors, weather, lights, doors, switches, thermostats, covers,
   locks, people...), two rows of three. An entity that is on or open lights its icon in the accent colour; smoke, a
-  leak or a triggered alarm turns it red.
+  leak or a triggered alarm turns it red. Their names are Home Assistant's, or your own (options **Entity names**
+  and **Custom names**: a name of your own, or none).
 - **Spotify**, while it plays or pauses: a band at the bottom with the cover, the title and the artist, a bar of where the track
   stands between its two times, and five keys that work without waking the screen: volume down, previous, play and
   pause, next, volume up. When nothing plays the band goes, the time takes large digits and the entities the rest of

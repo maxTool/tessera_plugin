@@ -186,6 +186,19 @@ static void test_state() {
   CHECK(track_text(nullptr, "Nova Coast") == "Nova Coast");
 }
 
+static void test_names() {
+  // Home Assistant's name, the person's own instead, a dash for none, and none at all when the names are off.
+  CHECK(name_for("Salon", "", true) == "Salon");
+  CHECK(name_for("Salon", nullptr, true) == "Salon");
+  CHECK(name_for("Salon", "Living", true) == "Living");
+  CHECK(name_for("Salon", "  Séjour ", true) == "Séjour");
+  CHECK(name_for("Salon", "-", true).empty());
+  CHECK(name_for("Salon", " - ", true).empty());
+  CHECK(name_for("Salon", "   ", true) == "Salon");
+  CHECK(name_for("Salon", "Living", false).empty());
+  CHECK(name_for(nullptr, "", true).empty());
+}
+
 static void test_clock() {
   ClockParts c = clock_parts("21:47");
   CHECK(c.hours == "21" && c.minutes == "47" && c.suffix.empty());
@@ -249,6 +262,7 @@ int main() {
   test_small_glass();
   test_large_glass();
   test_state();
+  test_names();
   test_clock();
   test_cover();
   test_track();

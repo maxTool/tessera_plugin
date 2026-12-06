@@ -49,7 +49,8 @@ savers:
         media_features: 17467
         media_muted: true
   - saver: page
-    name: No music, six entities
+    name: No music, six entities, names of my own and one without
+    options: { name_1: Dehors, name_3: Lampe, name_5: "-" }
     data:
       state: "6"
       name: Tessera veille
@@ -62,7 +63,8 @@ savers:
         player: media_player.spotify_maxime
         media_state: idle
   - saver: page
-    name: No music, four entities
+    name: No music, four entities, no names
+    options: { names: false }
     data:
       state: "4"
       name: Tessera veille

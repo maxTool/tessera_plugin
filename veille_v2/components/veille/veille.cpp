@@ -63,6 +63,13 @@ class PageSaver : public tessera::Saver {
 
   void show(const tessera::SaverContext &c) override {
     colours_ = c.options["colours"] | true;
+    // The names under the values: on or off, and each place's own (the options are gone after show(): copy them).
+    names_ = c.options["names"] | true;
+    for (int i = 0; i < MAX_ITEMS; ++i) {
+      char key[12];
+      std::snprintf(key, sizeof(key), "name_%d", i + 1);
+      std::snprintf(own_names_[i], sizeof(own_names_[i]), "%s", c.options[key] | "");
+    }
     volume_ = c.options["volume"] | true;
     metrics_ = metrics_of(c.width, c.height);
     const Metrics &m = metrics_;
@@ -362,13 +369,18 @@ class PageSaver : public tessera::Saver {
                  page_.kind == CellKind::WIDE ? theme::INK : theme::MUTED);
     ui::set_tone(cell.value, mood == Mood::ALERT ? Tone::ALERT : Tone::NORMAL, theme::INK);
     ui::set_text(cell.value, value);
-    ui::set_text(cell.name, label);
+    // The name: Home Assistant's, the person's own or none (name_for); without one the value stands in the middle.
+    const std::string name = name_for(label, own_names_[i], names_);
+    const bool named = !name.empty();
+    const int nh = named ? m.body : 0;
+    ui::set_text(cell.name, name);
+    shown(cell.name, named);
 
     if (page_.kind != CellKind::WIDE && lv_obj_get_parent(cell.icon) != cell.box) lv_obj_set_parent(cell.icon, cell.box);
     if (page_.kind == CellKind::COMPACT) {
       // The icon at the left, the value over the name at its right.
       const int p = m.one * 6 / 5, s = m.icon_small, tx = p + s + m.one, tw = std::max(1, r.w - p - tx);
-      const int top = (r.h - m.title - m.body) / 2;
+      const int top = (r.h - m.title - nh) / 2;
       ui::set_font(cell.value, Font::TITLE);
       lv_obj_set_style_text_align(cell.value, LV_TEXT_ALIGN_LEFT, 0);
       lv_obj_set_style_text_align(cell.name, LV_TEXT_ALIGN_LEFT, 0);
@@ -383,7 +395,7 @@ class PageSaver : public tessera::Saver {
       const int w = std::max(1, r.w - 2 * m.one);
       const Font vf = ui::text_width(value, Font::HEADLINE) <= w ? Font::HEADLINE : Font::TITLE;
       const int vh = vf == Font::HEADLINE ? m.headline : m.title;
-      const int top = (r.h - (m.icon_small + vh + m.body)) / 2;
+      const int top = (r.h - (m.icon_small + vh + nh)) / 2;
       ui::set_font(cell.value, vf);
       lv_obj_set_style_text_align(cell.value, LV_TEXT_ALIGN_CENTER, 0);
       lv_obj_set_style_text_align(cell.name, LV_TEXT_ALIGN_CENTER, 0);
@@ -398,7 +410,7 @@ class PageSaver : public tessera::Saver {
       const int pad = m.small, disc = std::min(r.h - 2 * pad, m.one * 13 / 2);
       const int tx = pad + disc + m.small, tw = std::max(1, r.w - pad - tx);
       // The largest of VALUE (when the cell is high enough), HEADLINE and TITLE that holds the whole value.
-      const bool big = r.h - 2 * pad >= m.value + m.body;
+      const bool big = r.h - 2 * pad >= m.value + nh;
       Font vf = Font::TITLE;
       for (Font f : {Font::VALUE, Font::HEADLINE}) {
         if (f == Font::VALUE && !big) continue;
@@ -408,7 +420,7 @@ class PageSaver : public tessera::Saver {
         }
       }
       const int vh = vf == Font::VALUE ? m.value : (vf == Font::HEADLINE ? m.headline : m.title);
-      const int top = (r.h - vh - m.body) / 2;
+      const int top = (r.h - vh - nh) / 2;
       put(cell.disc, {pad, (r.h - disc) / 2, disc, disc});
       ui::set_fill(cell.disc, mood == Mood::ON ? Tone::ACCENT : Tone::NORMAL, theme::TRACK);
       lv_obj_set_style_bg_opa(cell.disc, mood == Mood::ON ? LV_OPA_30 : LV_OPA_COVER, 0);
@@ -493,6 +505,8 @@ class PageSaver : public tessera::Saver {
   tessera::Plugin *plugin_;
   Metrics metrics_;
   Page page_;
+  bool names_ = true;
+  char own_names_[MAX_ITEMS][65] = {};  // the options name_1 to name_6: a text of at most 64 characters
   bool colours_ = true, volume_ = true, music_ = false, playing_ = false, muted_ = false;
   bool keys_wanted_[KEYS] = {};
   int count_ = -1, fill_w_ = -1;

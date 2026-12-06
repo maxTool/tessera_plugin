@@ -45,6 +45,16 @@
     "colour_blue": "Blue",
     "colour_green": "Green",
     "colour_purple": "Purple",
-    "colour_red": "Red"
+    "colour_red": "Red",
+    "names": "Entity names",
+    "names_hint": "The name under each value. Off: the values alone.",
+    "names_group": "Custom names",
+    "name_hint": "Empty: the name in Home Assistant. A dash (-): no name for this one.",
+    "name_1": "Entity 1 (top left)",
+    "name_2": "Entity 2 (top middle)",
+    "name_3": "Entity 3 (top right)",
+    "name_4": "Entity 4 (bottom left)",
+    "name_5": "Entity 5 (bottom middle)",
+    "name_6": "Entity 6 (bottom right)"
   }
 }

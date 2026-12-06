@@ -216,6 +216,19 @@ inline Mood mood_of(const char *tone) {
   return Mood::NORMAL;
 }
 
+// The name a cell shows under its value, "" for none: none when the person turned the names off (`names`) or gave
+// this entity a dash ("-"), the person's own name (`own`, the option name_1 to name_6 of its place) when there is one,
+// else Home Assistant's (`home`). The spaces around the person's are not kept.
+inline std::string name_for(const char *home, const char *own, bool names) {
+  if (!names) return "";
+  std::string mine = own ? own : "";
+  const size_t first = mine.find_first_not_of(' ');
+  mine = first == std::string::npos ? "" : mine.substr(first, mine.find_last_not_of(' ') - first + 1);
+  if (mine == "-") return "";
+  if (!mine.empty()) return mine;
+  return home ? home : "";
+}
+
 // Whether the band of the music shows: a player that plays, pauses or fills its buffer. Off, idle, standby, an
 // unavailable player or none at all give the page to the entities.
 inline bool music_shown(const char *state, const char *player) {

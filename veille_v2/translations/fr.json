@@ -45,6 +45,16 @@
     "colour_blue": "Bleu",
     "colour_green": "Vert",
     "colour_purple": "Violet",
-    "colour_red": "Rouge"
+    "colour_red": "Rouge",
+    "names": "Noms des entités",
+    "names_hint": "Le nom sous chaque valeur. Désactivé : les valeurs seules.",
+    "names_group": "Noms personnalisés",
+    "name_hint": "Vide : le nom de Home Assistant. Un tiret (-) : pas de nom pour celle-ci.",
+    "name_1": "Entité 1 (en haut à gauche)",
+    "name_2": "Entité 2 (en haut au milieu)",
+    "name_3": "Entité 3 (en haut à droite)",
+    "name_4": "Entité 4 (en bas à gauche)",
+    "name_5": "Entité 5 (en bas au milieu)",
+    "name_6": "Entité 6 (en bas à droite)"
   }
 }
