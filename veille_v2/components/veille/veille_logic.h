@@ -58,9 +58,10 @@ enum Key : uint8_t { VOL_DOWN, PREVIOUS, PLAY_PAUSE, NEXT, VOL_UP, KEYS, NONE = 
 struct Page {
   bool music = false;
   // The header: the time on two flip cards (the hours, the minutes) with a dot between them, as Tessera's flip_clock,
-  // always in the middle (design/v4). With the music, the cards in DIGITS and, at their right, the weekday over the
-  // date; without, the cards in DIGITS_LARGE (`large`) and, under them, the weekday and the date on one line at the
-  // right. Under the header, the band of the weather across the glass.
+  // always in the middle. With the music, the cards in DIGITS, the weather at their left (its icon over its
+  // temperature) and the weekday over the date at their right; without, the cards in DIGITS_LARGE (`large`) and, under
+  // them, one line with the weather at the left and the weekday and the date at the right (design/v3 track A, as
+  // asked after design/v4).
   bool header = true;  // false: no room for it above the band (a small glass), the band alone
   bool large = false;  // the cards' digits: DIGITS_LARGE, else DIGITS
   Rect cards[2];       // the hours' card, the minutes' card
@@ -69,10 +70,10 @@ struct Page {
   Rect suffix;         // AM or PM of a 12-hour clock, at the foot of the minutes' card, inside it
   Rect weekday, date;  // with the music the weekday over the date; without, the date's line holds both
   Align date_align = Align::RIGHT;
-  // The band of the weather (a card across the glass): its icon, its temperature and its words at the left, the
-  // humidity and the wind at the right (the saver lays them out by their widths). Left out while the sensor sends no
-  // weather.
-  bool weather_shown = false;
+  // The weather, left-aligned in `weather`: with the music its icon over its temperature (`weather_stacked`), without
+  // them side by side and its short words after them (the saver lays them out by their widths, leaving the date its
+  // room). Left out while the sensor sends no weather.
+  bool weather_shown = false, weather_stacked = false;
   Rect weather;
   // The entities: `shown` cells in `rows` rows of `row_count[]` cells (the fullest first), each row across the whole
   // `grid`, `cell_gap` between two cells and two rows.
@@ -172,9 +173,8 @@ inline void place_cards(Page &p, const Metrics &m, bool large, int x, int y, int
 }
 
 
-// The height of the band of the weather: its icon (the highest of its parts) and half a millimetre above and under it,
-// so that with the music two rows of cells still fit under it on the 4B.
-inline int weather_band(const Metrics &m) { return std::max(m.icon, m.headline) + m.one; }
+// The height of the line of the weather: its icon and its temperature side by side.
+inline int weather_line(const Metrics &m) { return std::max(m.icon, m.headline); }
 
 // The whole page for `n` entities, with the music or without, the keys the player has (`wanted`), and whether the
 // sensor sends the weather.
@@ -193,23 +193,19 @@ inline Page layout(const Metrics &m, int n, bool music, const bool wanted[KEYS],
     if (2 * (m.pair_large + 2 * pad) + gap > aw) large = false;
     const int w = 2 * ((large ? m.pair_large : m.pair) + 2 * pad) + gap;
     place_cards(p, m, large, M + (aw - w) / 2, M, pad, gap);
-    // Under the cards: the weekday and the date on one line at the right, then the band of the weather.
+    // Under the cards, one line: the weather at the left, the weekday and the date at the right.
     const int dy = M + p.cards[0].h + m.one;
-    p.date = {M, dy, aw - m.one, m.body_large};
+    const int line = weather ? weather_line(m) : m.body_large;
+    p.date = {M, dy + (line - m.body_large) / 2, aw - m.one, m.body_large};
     p.date_align = Align::RIGHT;
-    int y = dy + m.body_large + m.one;
-    if (weather) {
-      p.weather = {M, y, aw, weather_band(m)};
-      y += p.weather.h + m.small;
-    } else {
-      y += m.small - m.one;
-    }
+    if (weather) p.weather = {M + m.one, dy, aw - 2 * m.one, line};
+    const int y = dy + line + m.small;
     place_grid(p, n, {M, y, aw, m.height - M - y}, m.small, m);
     return p;
   }
-  // The header: the cards in DIGITS in the middle; in the room at their right, the weekday over the date,
-  // right-aligned, in the middle of the cards' height; under them the band of the weather. The header and the rows of
-  // cells hold tighter than without the music (ui::mm(1)), so six entities keep their two rows on the 4B.
+  // The header: the cards in DIGITS in the middle; in the room at their left the weather, its icon over its
+  // temperature, left-aligned; in the room at their right the weekday over the date, right-aligned. The header and the
+  // rows of cells hold tighter than without the music (ui::mm(1)), so six entities keep their two rows on the 4B.
   const int cards_w = 2 * (m.pair + 2 * m.one) + m.small;
   place_cards(p, m, false, M + (aw - cards_w) / 2, M, m.one, m.small);
   const int card_h = p.cards[0].h;
@@ -218,11 +214,11 @@ inline Page layout(const Metrics &m, int n, bool music, const bool wanted[KEYS],
   p.weekday = {rx, top, rw, m.body_large};
   p.date = {rx, top + m.body_large, rw, m.body_large};
   p.date_align = Align::RIGHT;
-  int grid_y = M + card_h + m.one;
   if (weather) {
-    p.weather = {M, grid_y, aw, weather_band(m)};
-    grid_y += p.weather.h + m.one;
+    p.weather = {M, M, std::max(1, p.cards[0].x - m.gap - M), card_h};
+    p.weather_stacked = true;
   }
+  const int grid_y = M + card_h + m.one;
   // The band at the bottom: the cover and the words, the bar between the times, the keys.
   const int pad = m.small, cover = m.key;
   const int band_h = pad + cover + m.small + m.body + m.small + m.key + pad;

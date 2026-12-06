@@ -56,17 +56,17 @@ static const bool ALL_KEYS[KEYS] = {true, true, true, true, true};
 static void test_playing_4b() {
   const Page p = layout(waveshare4b(), 6, true, ALL_KEYS, true);
   CHECK(p.music && p.header);
-  // design/v4, a margin of ui::mm(1): two cards of 87x90 in the middle from 146,7, 13 px apart, the dot of 10 px
-  // between them; at their right, from 20 px after them to the margin, the weekday over the date, right-aligned; under
-  // them the band of the weather across the glass, 50 px high.
+  // A margin of ui::mm(1): two cards of 87x90 in the middle from 146,7, 13 px apart, the dot of 10 px between them; at
+  // their left, from the margin to 20 px before them, the weather (its icon over its temperature); at their right, from
+  // 20 px after them to the margin, the weekday over the date, right-aligned.
   CHECK(!p.large && p.card_pad == 7);
   CHECK(same(p.cards[0], 146, 7, 87, 90));
   CHECK(same(p.cards[1], 246, 7, 87, 90));
   CHECK(same(p.dot, 234, 47, 10, 10));
   CHECK(same(p.suffix, 253, 71, 73, 19));  // inside the minutes' card, at its foot
   CHECK(same(p.weekday, 353, 26, 120, 26) && same(p.date, 353, 52, 120, 26) && p.date_align == Align::RIGHT);
-  CHECK(p.weather_shown && same(p.weather, 7, 104, 466, 50));
-  // Without the weather, no band: the cells right under the cards.
+  CHECK(p.weather_shown && p.weather_stacked && same(p.weather, 7, 7, 119, 90));
+  // Without the weather, the same cells.
   const Page alone = layout(waveshare4b(), 6, true, ALL_KEYS, false);
   CHECK(!alone.weather_shown && same(cell_rect(alone, 0), 7, 104, 150, 75));
   CHECK(same(p.band, 7, 268, 466, 205));
@@ -82,15 +82,14 @@ static void test_playing_4b() {
     CHECK(p.key_shown[i]);
     CHECK(same(p.keys[i], xs[i], 393, 67, 67));
   }
-  // Six entities: two rows of three compact cells, 7 px apart, between the band of the weather and the band of the
-  // music.
+  // Six entities: two rows of three compact cells, 7 px apart, between the cards and the band of the music.
   CHECK(p.rows == 2 && p.row_count[0] == 3 && p.row_count[1] == 3 && p.shown == 6);
   CHECK(kind_of(cell_rect(p, 0), waveshare4b()) == CellKind::COMPACT);
-  CHECK(same(cell_rect(p, 0), 7, 161, 150, 46));
-  CHECK(same(cell_rect(p, 2), 321, 161, 150, 46));
-  CHECK(same(cell_rect(p, 4), 164, 214, 150, 46));
-  CHECK(same(cell_rect(p, 5), 321, 214, 150, 46));
-  CHECK(cell_rect(p, 5).y + 46 + 7 <= p.band.y);
+  CHECK(same(cell_rect(p, 0), 7, 104, 150, 75));
+  CHECK(same(cell_rect(p, 2), 321, 104, 150, 75));
+  CHECK(same(cell_rect(p, 4), 164, 186, 150, 75));
+  CHECK(same(cell_rect(p, 5), 321, 186, 150, 75));
+  CHECK(cell_rect(p, 5).y + 75 + 7 == p.band.y);
 }
 
 static void test_without_music_4b() {
@@ -121,30 +120,32 @@ static void test_without_music_4b() {
   const Page four = layout(waveshare4b(), 4, false, ALL_KEYS);
   CHECK(four.rows == 2 && four.row_count[0] == 2 && four.row_count[1] == 2);
   CHECK(same(cell_rect(four, 3), 246, 371, 226, 102) && kind_of(cell_rect(four, 3), waveshare4b()) == CellKind::WIDE);
-  // With the weather: its band under the date, the cells under it.
+  // With the weather: one line of 43 px under the cards, the weather at the left and the date at the right; the
+  // cells under it.
   const Page w = layout(waveshare4b(), 6, false, ALL_KEYS, true);
-  CHECK(w.weather_shown && same(w.weather, 7, 250, 466, 50));
-  CHECK(same(w.date, 7, 217, 459, 26));
-  CHECK(w.rows == 2 && same(cell_rect(w, 0), 7, 313, 146, 73) && same(cell_rect(w, 5), 325, 399, 146, 73));
+  CHECK(w.weather_shown && !w.weather_stacked && same(w.weather, 14, 217, 452, 43));
+  CHECK(same(w.date, 7, 225, 459, 26) && w.date_align == Align::RIGHT);
+  CHECK(w.rows == 2 && same(cell_rect(w, 0), 7, 273, 146, 93) && same(cell_rect(w, 5), 325, 379, 146, 93));
   // None: no cell.
   CHECK(layout(waveshare4b(), 0, false, ALL_KEYS).shown == 0);
 }
 
 static void test_fewer_entities_4b() {
-  // The rows follow the number of entities (design/v3, v4): with the music and the weather, in 466x100 px, 1: one
-  // cell over the whole grid; 2 and 3: one row; 4: two and two; 5: three, then two wider ones.
+  // The rows follow the number of entities (design/v3): with the music, in 466x157 px, 1: one cell over the whole
+  // grid; 2: one row; 3: two, then one across; 4: two and two; 5: three, then two wider ones.
   const Metrics m = waveshare4b();
   const Page one = layout(m, 1, true, ALL_KEYS, true);
-  CHECK(one.rows == 1 && same(cell_rect(one, 0), 7, 161, 466, 100));
+  CHECK(one.rows == 1 && same(cell_rect(one, 0), 7, 104, 466, 157));
   const Page two = layout(m, 2, true, ALL_KEYS, true);
-  CHECK(two.rows == 1 && same(cell_rect(two, 1), 243, 161, 229, 100));
+  CHECK(two.rows == 1 && same(cell_rect(two, 1), 243, 104, 229, 157));
   const Page three = layout(m, 3, true, ALL_KEYS, true);
-  CHECK(three.rows == 1 && three.row_count[0] == 3);
+  CHECK(three.rows == 2 && three.row_count[0] == 2 && three.row_count[1] == 1);
+  CHECK(same(cell_rect(three, 2), 7, 186, 466, 75));
   const Page four = layout(m, 4, true, ALL_KEYS, true);
   CHECK(four.rows == 2 && four.row_count[0] == 2 && four.row_count[1] == 2);
   const Page five = layout(m, 5, true, ALL_KEYS, true);
   CHECK(five.shown == 5 && five.row_count[0] == 3 && five.row_count[1] == 2);
-  CHECK(same(cell_rect(five, 3), 7, 214, 229, 46) && same(cell_rect(five, 4), 243, 214, 229, 46));
+  CHECK(same(cell_rect(five, 3), 7, 186, 229, 75) && same(cell_rect(five, 4), 243, 186, 229, 75));
   CHECK(kind_of(cell_rect(five, 4), m) == CellKind::WIDE && kind_of(cell_rect(five, 0), m) == CellKind::COMPACT);
   // Every cell inside the grid, whatever the number.
   for (int n = 1; n <= MAX_ITEMS; ++n)

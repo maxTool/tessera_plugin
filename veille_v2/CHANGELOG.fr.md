@@ -1,9 +1,10 @@
 # Journal des modifications
 
 ## 0.2.4
-- L'heure toujours au centre, avec la musique aussi ; le jour et la date à sa droite (dessous sans musique).
-- La météo passe dans un bandeau pleine largeur sous l'heure, avec l'humidité et le vent à droite. Recopier les deux
-  fichiers de `homeassistant/` : `weather` les transporte maintenant.
+- L'heure toujours au centre, avec la musique aussi : la météo à sa gauche (l'icône au-dessus de la température), le
+  jour et la date à sa droite. Sans musique, sous la grande heure, la météo à gauche et la date à droite d'une même
+  ligne. Recopier les deux fichiers de `homeassistant/` : `weather` transporte aussi l'humidité et le vent, pour plus
+  tard.
 - Des icônes à vous pour les entités : écrire une icône du jeu de Tessera devant le nom dans **Noms et icônes**
   (« mdi:sofa Salon », ou « mdi:sofa » seul pour garder le nom de Home Assistant). L'icône qu'une entité a dans Home
   Assistant fonctionne aussi pour toutes les icônes du jeu.

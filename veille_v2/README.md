@@ -5,13 +5,13 @@
 
 One screensaver page for Tessera, **Veille: page**, a step of its own in the screensaver:
 
-![While Spotify plays: the time, the weather, five entities and the band of the music](preview/page_lecture.png) ![Without music: the time in large digits, the date, the band of the weather and six entities](preview/page_sans_musique.png)
+![While Spotify plays: the weather, the time and the date, five entities and the band of the music](preview/page_lecture.png) ![Without music: the time in large digits, the weather and the date under it, six entities](preview/page_sans_musique.png)
 
 *On a Waveshare ESP32-S3-Touch-LCD-4B (480x480): while Spotify plays, and without music.*
 
-- **The weather**, always, in a band under the time: an icon in the colour of its state, the temperature, short words,
-  the humidity and the wind. The weather entity carrying the label (or the first of Home Assistant) gives it.
-- **The time**, always in the middle, **and the date** at its right: the time on two flip cards, in the colour of the option **Clock colour**
+- **The weather**, always, at the left of the time: an icon in the colour of its state and the temperature (with short
+  words under the large time, without music). The weather entity carrying the label (or the first of Home Assistant) gives it.
+- **The time**, always in the middle, **and the weekday and the date** at its right: the time on two flip cards, in the colour of the option **Clock colour**
   (amber, white, blue, green, purple or red).
 - **Up to six Home Assistant entities** of any kind (sensors, weather, lights, doors, switches, thermostats, covers,
   locks, people...), two rows of three. An entity that is on or open lights its icon in the accent colour; smoke, a

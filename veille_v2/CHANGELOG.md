@@ -1,10 +1,10 @@
 # Changelog
 
 ## 0.2.4
-- The time always stands in the middle, with the music too; the weekday and the date at its right (under it without
-  music).
-- The weather moves to a band across the glass under the time, with the humidity and the wind at its right. Copy both
-  files of `homeassistant/` again: `weather` now carries them.
+- The time always stands in the middle, with the music too: the weather at its left (its icon over the temperature),
+  the weekday and the date at its right. Without music, under the large time, the weather at the left and the date at
+  the right of one line. Copy both files of `homeassistant/` again: `weather` now also carries the humidity and the
+  wind, for later.
 - Your own icons for the entities: write an icon of Tessera's set in front of the name in **Names and icons**
   ("mdi:sofa Living room", or "mdi:sofa" alone to keep Home Assistant's name). The icon an entity has in Home
   Assistant now works for every icon of the set too.

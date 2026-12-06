@@ -11,7 +11,7 @@ git clone https://github.com/MaxGramser/tessera-plugins ../tessera-plugins
 
 - The rules and the order to read the docs in: `../tessera-plugins/AGENTS.md`.
 - The newest version is `veille_v2/` (one page: entities and Spotify, design `design/v1/` track A for the Waveshare
-  ESP32-S3-Touch-LCD-4B, the time on flip cards of `design/v2/`, the rows of cells of `design/v3/`, the band of the weather and the time in the middle of `design/v4/`). `veille_v1/` stays as it was.
+  ESP32-S3-Touch-LCD-4B, the time on flip cards of `design/v2/`, the rows of cells and the weather of `design/v3/` track A, the time in the middle and the icons of `design/v4/`). `veille_v1/` stays as it was.
 - Check a version, after every change: `python3 ../tessera-plugins/tools/check.py veille_v2` (must print
   `veille_v2: ok`).
 - Unit tests of the logic without LVGL: `veille_v2/tests/test_logic.cpp` (command in its first lines). In v2 they

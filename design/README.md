@@ -169,7 +169,9 @@ au centre ; le jour et la date à droite ; les icônes des entités au choix de 
   leur droite ; dessous, le bandeau météo, les tuiles et le bandeau musique.
 - **Sans musique** : les cartes en DIGITS_LARGE au centre ; dessous, le jour et la date alignés à droite ; le bandeau
   météo ; les tuiles.
-- **Bandeau météo** : intégré à veille_v2 0.2.4 avec un demi-millimètre au-dessus et au-dessous de l'icône (50 px au
-  lieu des 57 de la maquette), pour que deux rangs de tuiles tiennent avec la musique sur l'écran réel.
+- **Retour à la piste A pour la météo** (veille_v2 0.2.4) : le bandeau météo n'est finalement pas retenu. L'heure
+  reste au centre ; avec la musique, la météo est à sa gauche (l'icône au-dessus de la température) et le jour et la
+  date à sa droite ; sans musique, sous la grande heure, la météo à gauche et la date à droite d'une même ligne. Rendu
+  réel : `veille_v2/preview/page_lecture.png` et `page_sans_musique.png`.
 - **Icônes au choix** : le salon prend `mdi:sofa`, la lampe `mdi:ceiling-light`. Une tuile basse prend une valeur plus
   petite (TITLE) pour que sa valeur et son nom tiennent dans sa hauteur.
