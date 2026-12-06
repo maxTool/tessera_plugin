@@ -1,15 +1,14 @@
-"""Maquettes 480x480 des deux écrans de veille du plugin « veille » (design/v1).
+"""Maquettes 480x480 de la page de veille unique du plugin « veille » (design/v1) : heure et date, entités, bandeau
+Spotify, dans trois états (lecture, pause, sans musique), en trois pistes, avec leurs grilles cotées.
 
 Usage : python3 maquettes.py <dossier_polices_tessera> [dossier_sortie]
 
 <dossier_polices_tessera> est le dossier `fonts/` du dépôt Tessera (MaxGramser/homeassistant_espscreen) : Roboto 400,
 500 et 700 et materialdesignicons-webfont.ttf, les polices que l'écran embarque. Sortie par défaut : le dossier du
-script.
+script. Produit les PNG, `cotes.md` (toutes les zones, en pixels, avec leur police) et les planches.
 
-Tout est dessiné avec les valeurs réelles de l'écran Waveshare ESP32-S3-Touch-LCD-4B (look « standard », 170 dpi,
-LOOK_SCALE 1) : tailles des polices de packages/looks/standard.yaml, couleurs sombres des rôles de theme.h, marge
-ui::mm(5), écart ui::mm(3), touches de 10 à 11 mm. Les maquettes « actuel_* » reproduisent la mise en page de
-veille_v1/components/veille/veille.cpp telle que le code la calcule.
+Valeurs réelles de l'écran Waveshare ESP32-S3-Touch-LCD-4B (look « standard », 170 dpi, LOOK_SCALE 1) : tailles des
+polices de packages/looks/standard.yaml, couleurs sombres des rôles de theme.h, ui::mm(v) = round(v * 170 / 25.4).
 """
 import os
 import sys
@@ -41,6 +40,9 @@ ACCENT_TINT = (0x12, 0x38, 0x4A)
 ON_ACCENT = (0xFF, 0xFF, 0xFF)
 ALERT = (0xF4, 0x43, 0x36)   # Tone::ALERT : ha::RED
 GOOD = (0x4C, 0xAF, 0x50)    # Tone::GOOD : ha::GREEN
+ROLE = {PAGE: 'PAGE', CARD: 'CARD', RAISED: 'RAISED', TRACK: 'TRACK', LINE: 'LINE', INK: 'INK', MUTED: 'MUTED',
+        SUBTLE: 'SUBTLE', ACCENT: 'ACCENT', ACCENT_TINT: 'ACCENT_TINT', ON_ACCENT: 'ON_ACCENT', ALERT: 'ALERT',
+        GOOD: 'GOOD'}
 
 # ---- Polices de l'écran (packages/looks/standard.yaml, LOOK_SCALE 1) -------------------------------------------------
 SPEC = {
@@ -68,101 +70,87 @@ def tw(text, font):
 
 # Icônes du jeu de Tessera (components/smart_display/tile_icon_names.h).
 ICONS = {
-    'thermometer': 0xF050F, 'water-percent': 0xF058E, 'door-closed': 0xF081B, 'lightbulb': 0xF0335,
-    'flash': 0xF0241, 'weather-cloudy': 0xF0590, 'window-open': 0xF05B1, 'smoke-detector': 0xF0392,
-    'garage': 0xF06D9, 'shield-off': 0xF099E, 'home-account': 0xF0826, 'spotify': 0xF04C7, 'music': 0xF075A,
+    'thermometer': 0xF050F, 'lightbulb': 0xF0335, 'weather-partly-cloudy': 0xF0595, 'spotify': 0xF04C7,
     'play': 0xF040A, 'pause': 0xF03E4, 'skip-next': 0xF04AD, 'skip-previous': 0xF04AE, 'volume-plus': 0xF075D,
     'volume-minus': 0xF075E,
 }
 
-# ---- Données d'exemple (veille_v1/preview.yaml) ----------------------------------------------------------------------
+# ---- Données d'exemple -------------------------------------------------------------------------------------------
 TIME, DATE, WEEKDAY, DAY = '21:47', 'Dimanche 6 décembre', 'Dimanche', '6 décembre'
-SIX = [('Salon', '21,5 °C', 'thermometer', ''), ('Humidité', '54 %', 'water-percent', ''),
-       ("Porte d'entrée", 'Fermée', 'door-closed', ''), ('Lumière cuisine', 'Allumé', 'lightbulb', 'on'),
-       ('Consommation', '1043 W', 'flash', ''), ('Météo', 'Nuageux, 12°', 'weather-cloudy', '')]
-EIGHT = [('Salon', '21,5 °C', 'thermometer', ''), ('Chambre', '19 °C', 'thermometer', ''),
-         ('Fenêtre bureau', 'Ouverte', 'window-open', 'on'), ('Détecteur fumée', 'Détecté', 'smoke-detector', 'alert'),
-         ('Garage', 'Fermé', 'garage', ''), ('Alarme', 'Désactivée', 'shield-off', ''),
-         ('Maxime', 'Domicile', 'home-account', 'on'), ('Spotify', 'Evening Drive', 'spotify', 'on')]
-TRACK_INFO = dict(name='Spotify', title='Evening Drive', artist='Nova Coast', album='Coastlines',
-                  pos=81, dur=214, playing=True)
+# (nom, valeur, icône, ton) ; la météo en premier : son icône d'état et sa température.
+ENT = [('Nuageux', '12 °C', 'weather-partly-cloudy', ''), ('Salon', '21,5 °C', 'thermometer', ''),
+       ('Lampe salon', 'Allumée', 'lightbulb', 'on'), ('Chambre', '19 °C', 'thermometer', ''),
+       ('Cuisine', 'Éteinte', 'lightbulb', ''), ('Extérieur', '8,2 °C', 'thermometer', '')]
+SONG = dict(name='Spotify', title='Evening Drive', artist='Nova Coast', album='Coastlines', pos=81, dur=214)
+STATES = [('lecture', 'playing'), ('pause', 'paused'), ('sans_musique', None)]
+
+M, GAP, SMALL = mm(5), mm(3), mm(2)       # marge, écart, petit écart
+KEY = mm(10)                               # touche ronde minimale : 67 px
+BAR = max(4, mm(1))                        # épaisseur de la barre de progression
 
 
 def tone_icon(tone, normal=MUTED):
     return ACCENT if tone == 'on' else ALERT if tone == 'alert' else normal
 
 
-def tone_value(tone):
-    return ALERT if tone == 'alert' else INK
-
-
 class Glass:
-    """Une vitre 480x480 noire et les primitives de l'écran : label, bloc, icône, image."""
+    """Une vitre 480x480 noire, les primitives de l'écran, et la liste des zones pour la grille cotée."""
 
     def __init__(self):
         self.im = Image.new('RGB', (W, H), PAGE)
         self.d = ImageDraw.Draw(self.im)
+        self.zones = []   # (nom, x, y, w, h, détail, tactile)
 
-    def block(self, x, y, w, h, fill, r=0):
+    def zone(self, name, x, y, w, h, detail='', tap=False):
+        self.zones.append((name, int(x), int(y), int(w), int(h), detail, tap))
+
+    def block(self, x, y, w, h, fill, r=0, name=None):
         self.d.rounded_rectangle([x, y, x + w - 1, y + h - 1], radius=r, fill=fill)
+        if name:
+            self.zone(name, x, y, w, h, 'bloc %s, rayon %d' % (ROLE[fill], r))
 
-    def circle(self, cx, cy, r, fill):
-        self.d.ellipse([cx - r, cy - r, cx + r - 1, cy + r - 1], fill=fill)
-
-    def label(self, x, y, text, font, colour, w=None, align='left', cut='dots'):
-        """Un label LVGL : (x, y) le haut de sa ligne ; `w` sa largeur ; trop long, coupé de points ou net (clip)."""
+    def label(self, x, y, text, font, colour, w=None, align='left', name=None):
+        """Un label LVGL : (x, y) le haut de sa ligne, `w` sa largeur ; trop long, coupé de points."""
         f = F[font]
         if w is not None and f.getlength(text) > w:
-            if cut == 'dots':
-                while text and f.getlength(text + '…') > w:
-                    text = text[:-1]
-                text = text.rstrip() + '…'
-            else:  # LV_LABEL_LONG_CLIP : coupé net au bord
-                layer = Image.new('RGB', (int(w), lh(font)), PAGE)
-                ImageDraw.Draw(layer).text((0, 0), text, font=f, fill=colour, anchor='la')
-                mask = Image.new('L', layer.size, 0)
-                ImageDraw.Draw(mask).text((0, 0), text, font=f, fill=255, anchor='la')
-                self.im.paste(layer, (int(x), int(y)), mask)
-                return
+            while text and f.getlength(text + '…') > w:
+                text = text[:-1]
+            text = text.rstrip() + '…'
         tx = x
         if w is not None and align == 'center':
             tx = x + (w - f.getlength(text)) / 2
         elif w is not None and align == 'right':
             tx = x + w - f.getlength(text)
         self.d.text((tx, y), text, font=f, fill=colour, anchor='la')
+        if name:
+            self.zone(name, x, y, w if w is not None else f.getlength(text), lh(font),
+                      '%s %s, %s' % (font, ROLE[colour], {'left': 'gauche', 'center': 'centré',
+                                                           'right': 'droite'}[align]))
 
-    def text_lines(self, x, y, text, font, colour, w, lines, align='left'):
-        """Un ui::text : retour à la ligne sur `lines` lignes au plus, la dernière coupée de points."""
-        words, rows, cur = text.split(), [], ''
-        for word in words:
-            t = (cur + ' ' + word).strip()
-            if tw(t, font) <= w or not cur:
-                cur = t
-            else:
-                rows.append(cur)
-                cur = word
-        rows.append(cur)
-        if len(rows) > lines:
-            rows = rows[:lines - 1] + [' '.join(rows[lines - 1:])]
-        for i, row in enumerate(rows):
-            self.label(x, y + i * lh(font), row, font, colour, w=w, align=align)
-        return len(rows)
+    def icon(self, cx, cy, icon, font, colour, name=None):
+        self.d.text((cx, cy), chr(ICONS[icon]), font=F[font], fill=colour, anchor='mm')
+        if name:
+            s = lh(font)
+            self.zone(name, cx - s // 2, cy - s // 2, s, s, '%s %s' % (font, ROLE[colour]))
 
-    def icon(self, cx, cy, name, font, colour):
-        self.d.text((cx, cy), chr(ICONS[name]), font=F[font], fill=colour, anchor='mm')
+    def key(self, x, y, size, icon, main=False, name=None):
+        """Une touche ronde : RAISED et icône INK, ou ACCENT et icône ON_ACCENT pour lecture/pause."""
+        self.d.ellipse([x, y, x + size - 1, y + size - 1], fill=ACCENT if main else RAISED)
+        self.icon(x + size // 2, y + size // 2, icon, 'ICON', ON_ACCENT if main else INK)
+        self.zone(name or 'touche ' + icon, x, y, size, size,
+                  'rond %s, ICON %s ; %.1f mm' % ('ACCENT' if main else 'RAISED', 'ON_ACCENT' if main else 'INK',
+                                                  size * 25.4 / DPI), tap=True)
 
-    def cover(self, x, y, side, r):
+    def cover(self, x, y, side, r, name='pochette'):
         pic = Image.open(COVER).convert('RGB').resize((side, side), Image.LANCZOS)
         mask = Image.new('L', (side, side), 0)
         ImageDraw.Draw(mask).rounded_rectangle([0, 0, side - 1, side - 1], radius=r, fill=255)
         self.im.paste(pic, (x, y), mask)
+        self.zone(name, x, y, side, side, 'ui::picture, rayon %d' % r)
 
     def save(self, name):
         self.im.save(os.path.join(OUT, name + '.png'))
-        return self.im
-
-
-M, GAP = mm(5), mm(3)
+        return self
 
 
 def fit(text, width, fonts):
@@ -173,342 +161,329 @@ def fit(text, width, fonts):
     return fonts[-1]
 
 
-# =====================================================================================================================
-# État actuel : la mise en page de veille.cpp (PanelSaver::show/layout, SpotifySaver::show), recalculée
-# =====================================================================================================================
-def actuel_entites(items):
-    g = Glass()
-    y = M
-    g.label(M, y, TIME, 'DIGITS', INK)
-    y += lh('DIGITS')
-    g.label(M, y, DATE, 'BODY_LARGE', MUTED)
-    y += lh('BODY_LARGE') + GAP
-    ax, ay, aw, ah = M, y, W - 2 * M, max(mm(10), H - y - M)
-    n = len(items)
-    cols = 2 if n <= 4 else 3  # columns_for, vitre carrée
-    rows = (n + cols - 1) // cols
-    cw, ch = (aw - (cols - 1) * GAP) // cols, (ah - (rows - 1) * GAP) // rows
-    pad = max(mm(2), min(cw, ch) // 12)
-    icon_h, name_h, inner = lh('ICON'), lh('BODY'), ch - 2 * pad
-    stacked = inner >= icon_h + lh('VALUE') + name_h
-    vf = 'VALUE'
-    if not stacked:
-        vf = 'VALUE' if inner >= lh('VALUE') + name_h else 'HEADLINE'
-        if inner < lh(vf) + name_h:
-            vf = 'TITLE'
-    for i, (name, value, icon, tone) in enumerate(items):
-        col, row = i % cols, i // cols
-        in_row = n - row * cols if row == rows - 1 else cols
-        off = (cols - in_row) * (cw + GAP) // 2
-        x, yy = ax + off + col * (cw + GAP), ay + row * (ch + GAP)
-        g.block(x, yy, cw, ch, CARD, r=mm(3))
-        if stacked:
-            g.icon(x + pad + icon_h // 2, yy + pad + icon_h // 2, icon, 'ICON', tone_icon(tone))
-            ny = yy + ch - pad - name_h
-            g.label(x + pad, ny, name, 'BODY', MUTED, w=cw - 2 * pad, cut='clip')
-            g.label(x + pad, ny - lh(vf), value, vf, tone_value(tone), w=cw - 2 * pad, cut='clip')
-        else:
-            text_w = max(1, cw - 3 * pad - icon_h)
-            top = (ch - lh(vf) - name_h) // 2
-            g.icon(x + cw - pad - icon_h // 2, yy + ch // 2, icon, 'ICON', tone_icon(tone))
-            g.label(x + pad, yy + top, value, vf, tone_value(tone), w=text_w, cut='clip')
-            g.label(x + pad, yy + top + lh(vf), name, 'BODY', MUTED, w=text_w, cut='clip')
-    return g.save('actuel_entites')
+# ---- Parties communes ------------------------------------------------------------------------------------------------
+def header(g, y=M):
+    """L'heure en DIGITS à gauche, le jour et la date sur deux lignes à droite."""
+    g.label(M, y, TIME, 'DIGITS', INK, name='heure')
+    two = 2 * lh('BODY_LARGE')
+    top = y + (lh('DIGITS') - two) // 2 + mm(1)
+    g.label(M, top, WEEKDAY, 'BODY_LARGE', INK, w=W - 2 * M, align='right', name='jour')
+    g.label(M, top + lh('BODY_LARGE'), DAY, 'BODY_LARGE', MUTED, w=W - 2 * M, align='right', name='date')
+    return y + lh('DIGITS')
 
 
-def keys_row(g, x, y, w, size, gap, playing=True, centre=True):
-    """Les cinq touches rondes : volume -, précédent, lecture/pause (accent), suivant, volume +."""
-    names = ['volume-minus', 'skip-previous', 'pause' if playing else 'play', 'skip-next', 'volume-plus']
-    row = 5 * size + 4 * gap
-    kx = x + (w - row) // 2 if centre else x
-    for i, n in enumerate(names):
-        cx = kx + i * (size + gap) + size // 2
-        g.circle(cx, y + size // 2, size // 2, ACCENT if i == 2 else RAISED)
-        g.icon(cx, y + size // 2, n, 'ICON', ON_ACCENT if i == 2 else INK)
-
-
-def fit_keys(width):
-    size, gap = mm(11), GAP
-    if 5 * size + 4 * gap > width:
-        size, gap = mm(10), mm(2)
-    return size, gap
-
-
-def progress(g, x, y, w, t, bar_h=None, times=True):
-    bar_h = bar_h or max(4, mm(1))
-    g.block(x, y, w, bar_h, TRACK, r=bar_h // 2)
-    g.block(x, y, max(1, round(w * t['pos'] / t['dur'])), bar_h, ACCENT, r=bar_h // 2)
-    if times:
-        ty = y + bar_h + mm(1)
-        g.label(x, ty, '%d:%02d' % divmod(t['pos'], 60), 'BODY', MUTED)
-        g.label(x, ty, '%d:%02d' % divmod(t['dur'], 60), 'BODY', MUTED, w=w, align='right')
-        return bar_h + mm(1) + lh('BODY')
-    return bar_h
-
-
-def actuel_spotify(t):
-    g = Glass()
-    badge_h, title_h, artist_h, album_h = lh('BODY_LARGE'), lh('HEADLINE'), lh('BODY_LARGE'), lh('BODY')
-    bar_h = max(4, mm(1))
-    progress_h = bar_h + mm(1) + lh('BODY') + GAP
-    col_x, col_w = M, W - 2 * M
-    key, kgap = fit_keys(col_w)
-    block = badge_h + GAP // 2 + title_h + artist_h + album_h + GAP + progress_h + key
-    col_y = H - M - block
-    side = max(0, min(col_y - GAP - M, col_w))
-    g.cover((W - side) // 2, M + max(0, (col_y - GAP - M - side) // 2), side, mm(2))
-    y = col_y
-    iw = lh('ICON_SMALL')
-    g.icon(col_x + iw // 2, y + badge_h // 2, 'spotify', 'ICON_SMALL', GOOD)
-    clock_w = col_w // 3
-    g.label(col_x + iw + mm(2), y, t['name'], 'BODY_LARGE', MUTED, w=col_w - iw - mm(2) - clock_w)
-    g.label(col_x + col_w - clock_w, y, TIME, 'BODY_LARGE', MUTED, w=clock_w, align='right')
-    y += badge_h + GAP // 2
-    g.text_lines(col_x, y, t['title'], 'HEADLINE', INK, col_w, 1, align='center')
-    y += title_h
-    g.label(col_x, y, t['artist'], 'BODY_LARGE', MUTED, w=col_w, align='center')
-    y += artist_h
-    g.label(col_x, y, t['album'], 'BODY', SUBTLE, w=col_w, align='center')
-    y += album_h + GAP
-    progress(g, col_x, y, col_w, t)
-    y += progress_h
-    keys_row(g, col_x, y, col_w, key, kgap, t['playing'])
-    return g.save('actuel_spotify')
-
-
-# =====================================================================================================================
-# Veille : entités, trois pistes
-# =====================================================================================================================
-def header_split(g):
-    """L'heure en DIGITS à gauche, le jour et la date sur deux lignes à droite, alignés sur les chiffres."""
-    g.label(M, M, TIME, 'DIGITS', INK)
-    dh = lh('DIGITS')
-    two = lh('BODY_LARGE') * 2
-    top = M + (dh - two) // 2 + mm(1)
-    g.label(M, top, WEEKDAY, 'BODY_LARGE', INK, w=W - 2 * M, align='right')
-    g.label(M, top + lh('BODY_LARGE'), DAY, 'BODY_LARGE', MUTED, w=W - 2 * M, align='right')
-    return M + dh + GAP
-
-
-def entites_a(items, name):
-    """A, « Cartes » : deux colonnes de cartes larges, l'icône dans une pastille, la valeur en grand."""
-    g = Glass()
-    y = header_split(g)
-    n = len(items)
-    cols = 2 if n > 1 else 1
-    rows = (n + cols - 1) // cols
-    aw, ah = W - 2 * M, H - y - M
-    gap = mm(2)
-    cw, ch = (aw - (cols - 1) * gap) // cols, min((ah - (rows - 1) * gap) // rows, mm(20))
-    y += (ah - rows * ch - (rows - 1) * gap) // 2
-    pad = mm(2)
-    disc = min(ch - 2 * pad, mm(8))
-    for i, (label, value, icon, tone) in enumerate(items):
-        col, row = i % cols, i // cols
-        in_row = n - row * cols if row == rows - 1 else cols
-        off = (cols - in_row) * (cw + gap) // 2
-        x, yy = M + off + col * (cw + gap), y + row * (ch + gap)
-        g.block(x, yy, cw, ch, CARD, r=mm(2))
-        cx, cy = x + pad + disc // 2, yy + ch // 2
-        g.circle(cx, cy, disc // 2, ACCENT_TINT if tone == 'on' else (0x3A, 0x14, 0x12) if tone == 'alert' else TRACK)
-        g.icon(cx, cy, icon, 'ICON_SMALL', tone_icon(tone, INK))
-        tx = x + pad + disc + mm(2)
-        tw_ = x + cw - pad - tx
-        vf = fit(value, tw_, ['VALUE', 'HEADLINE', 'TITLE'] if ch - 2 * pad >= lh('VALUE') + lh('BODY') else
-                 ['HEADLINE', 'TITLE'])
-        top = yy + (ch - lh(vf) - lh('BODY')) // 2
-        g.label(tx, top, value, vf, tone_value(tone), w=tw_)
-        g.label(tx, top + lh(vf), label, 'BODY', MUTED, w=tw_)
-    return g.save(name)
-
-
-def entites_b(items, name):
-    """B, « Horloge » : la grande heure au centre, la date dessous, les entités sans cartes, séparées par des filets."""
-    g = Glass()
-    y = M - mm(2)
-    g.label(M, y, TIME, 'DIGITS_LARGE', INK, w=W - 2 * M, align='center')
+def big_clock(g, y=M - mm(2)):
+    """L'heure en DIGITS_LARGE centrée et la date dessous : la page sans musique."""
+    g.label(M, y, TIME, 'DIGITS_LARGE', INK, w=W - 2 * M, align='center', name='heure')
     y += lh('DIGITS_LARGE') - mm(3)
-    g.label(M, y, DATE, 'BODY_LARGE', MUTED, w=W - 2 * M, align='center')
-    y += lh('BODY_LARGE') + GAP + mm(1)
-    n = len(items)
-    cols = n if n <= 3 else (2 if n == 4 else (3 if n <= 6 else 4))
-    rows = (n + cols - 1) // cols
-    aw, ah = W - 2 * M, H - y - M
-    cw = aw // cols
-    ch = (ah - (rows - 1) * mm(2)) // rows
-    for r in range(rows):
-        if r:
-            g.block(M + mm(4), y + r * (ch + mm(2)) - mm(1) - 1, aw - mm(8), 1, LINE)
-    for i, (label, value, icon, tone) in enumerate(items):
+    g.label(M, y, DATE, 'BODY_LARGE', MUTED, w=W - 2 * M, align='center', name='date')
+    return y + lh('BODY_LARGE')
+
+
+def chip(g, x, y, w, h, e, i, card=True, big=False):
+    """Une entité : pastille d'icône, valeur, nom. `big` : valeur en VALUE/HEADLINE, sinon HEADLINE/TITLE."""
+    label, value, icon, tone = e
+    if card:
+        g.block(x, y, w, h, CARD, r=SMALL)
+    pad = SMALL
+    vcol = ALERT if tone == 'alert' else INK
+    if w < mm(24):
+        stack = lh('ICON_SMALL') + lh('HEADLINE') + lh('BODY')
+        if h >= stack + 2 * mm(1.5):
+            # Cellule étroite et haute : icône, valeur, nom empilés et centrés.
+            vf = fit(value, w - 2 * mm(1), ['VALUE', 'HEADLINE', 'TITLE'] if big and
+                     h >= stack - lh('HEADLINE') + lh('VALUE') + 2 * mm(1.5) else ['HEADLINE', 'TITLE'])
+            top = y + (h - (stack - lh('HEADLINE') + lh(vf))) // 2
+            g.icon(x + w // 2, top + lh('ICON_SMALL') // 2, icon, 'ICON_SMALL', tone_icon(tone))
+            g.label(x + mm(1), top + lh('ICON_SMALL'), value, vf, vcol, w=w - 2 * mm(1), align='center')
+            g.label(x + mm(1), top + lh('ICON_SMALL') + lh(vf), label, 'BODY', MUTED, w=w - 2 * mm(1),
+                    align='center')
+            g.zone('entité %d' % (i + 1), x, y, w, h, 'empilée : ICON_SMALL, %s, BODY, centrés' % vf)
+        else:
+            # Cellule étroite et basse : icône sans pastille, valeur et nom à droite.
+            p, s = mm(1.2), lh('ICON_SMALL')
+            g.icon(x + p + s // 2, y + h // 2, icon, 'ICON_SMALL', tone_icon(tone))
+            tx = x + p + s + mm(1)
+            top = y + (h - lh('TITLE') - lh('BODY')) // 2
+            g.label(tx, top, value, 'TITLE', vcol, w=x + w - p - tx)
+            g.label(tx, top + lh('TITLE'), label, 'BODY', MUTED, w=x + w - p - tx)
+            g.zone('entité %d' % (i + 1), x, y, w, h, 'compacte : ICON_SMALL, TITLE, BODY')
+        return
+    g.zone('entité %d' % (i + 1), x, y, w, h, 'bloc CARD, rayon %d, pastille' % SMALL if card else 'sans fond')
+    disc = min(h - 2 * pad, mm(8) if big else mm(6.5))
+    cx, cy = x + pad + disc // 2, y + h // 2
+    g.d.ellipse([cx - disc // 2, cy - disc // 2, cx + disc // 2 - 1, cy + disc // 2 - 1],
+                fill=ACCENT_TINT if tone == 'on' else TRACK)
+    g.icon(cx, cy, icon, 'ICON_SMALL', tone_icon(tone, INK))
+    tx = x + pad + disc + SMALL
+    w_ = x + w - pad - tx
+    fonts = ['VALUE', 'HEADLINE'] if big and h - 2 * pad >= lh('VALUE') + lh('BODY') else ['HEADLINE', 'TITLE']
+    vf = fit(value, w_, fonts)
+    top = y + (h - lh(vf) - lh('BODY')) // 2
+    g.label(tx, top, value, vf, ALERT if tone == 'alert' else INK, w=w_)
+    g.label(tx, top + lh(vf), label, 'BODY', MUTED, w=w_)
+
+
+def grid(g, items, x, y, w, h, cols, gap=SMALL, big=False, card=True):
+    rows = (len(items) + cols - 1) // cols
+    cw, ch = (w - (cols - 1) * gap) // cols, (h - (rows - 1) * gap) // rows
+    for i, e in enumerate(items):
         col, row = i % cols, i // cols
-        in_row = n - row * cols if row == rows - 1 else cols
-        off = (cols - in_row) * cw // 2
-        x, yy = M + off + col * cw, y + row * (ch + mm(2))
-        if col:
-            g.block(x, yy + mm(2), 1, ch - mm(4), LINE)
-        inner = cw - mm(3)
-        vf = fit(value, inner, ['HEADLINE', 'TITLE'])
-        block_h = lh('ICON_SMALL') + lh(vf) + lh('BODY')
-        top = yy + (ch - block_h) // 2
-        g.icon(x + cw // 2, top + lh('ICON_SMALL') // 2, icon, 'ICON_SMALL', tone_icon(tone))
-        g.label(x + mm(1.5), top + lh('ICON_SMALL'), value, vf, tone_value(tone), w=inner, align='center')
-        g.label(x + mm(1.5), top + lh('ICON_SMALL') + lh(vf), label, 'BODY', SUBTLE, w=inner, align='center')
-    return g.save(name)
+        in_row = len(items) - row * cols if row == rows - 1 else cols
+        off = (cols - in_row) * (cw + gap) // 2
+        chip(g, x + off + col * (cw + gap), y + row * (ch + gap), cw, ch, e, i, card=card, big=big)
+    return cw, ch
 
 
-def entites_c(items, name):
-    """C, « Liste » : une ligne par entité, le nom à gauche, la valeur alignée à droite, des filets entre les lignes."""
+def progress(g, x, y, w, t, times='under'):
+    """La barre (TRACK, remplissage ACCENT) et les durées : dessous, ou de part et d'autre ('sides')."""
+    elapsed, total = '%d:%02d' % divmod(t['pos'], 60), '%d:%02d' % divmod(t['dur'], 60)
+    if times == 'sides':
+        tw_ = int(tw('00:00', 'BODY')) + SMALL
+        g.label(x, y, elapsed, 'BODY', MUTED, w=tw_ - SMALL, align='right', name='écoulé')
+        g.label(x + w - tw_ + SMALL, y, total, 'BODY', MUTED, name='durée')
+        by = y + (lh('BODY') - BAR) // 2
+        bx, bw = x + tw_, w - 2 * tw_
+    else:
+        bx, by, bw = x, y, w
+    g.block(bx, by, bw, BAR, TRACK, r=BAR // 2)
+    g.block(bx, by, max(1, round(bw * t['pos'] / t['dur'])), BAR, ACCENT, r=BAR // 2)
+    g.zone('progression', bx, by, bw, BAR, 'bloc TRACK, remplissage ACCENT, %d px' % BAR)
+    if times == 'under':
+        ty = y + BAR + mm(1)
+        g.label(x, ty, elapsed, 'BODY', MUTED, name='écoulé')
+        g.label(x, ty, total, 'BODY', MUTED, w=w, align='right', name='durée')
+        return BAR + mm(1) + lh('BODY')
+    return lh('BODY')
+
+
+def keys(g, x, y, w, size, state, volume=False, gap=None):
+    """Précédent, lecture/pause, suivant (et volume - et + aux bouts), centrés dans `w`."""
+    names = ['skip-previous', 'pause' if state == 'playing' else 'play', 'skip-next']
+    if volume:
+        names = ['volume-minus'] + names + ['volume-plus']
+    n = len(names)
+    gap = gap if gap is not None else min(GAP, (w - n * size) // (n - 1))
+    row = n * size + (n - 1) * gap
+    kx = x + (w - row) // 2
+    for i, icon in enumerate(names):
+        g.key(kx + i * (size + gap), y, size, icon, main=icon in ('play', 'pause'),
+              name='touche ' + {'skip-previous': 'précédent', 'skip-next': 'suivant', 'play': 'lecture',
+                                'pause': 'pause', 'volume-minus': 'volume -', 'volume-plus': 'volume +'}[icon])
+
+
+def badge(g, x, y, w, state, clock=False):
+    """Logo Spotify (GOOD) et « Spotify », ou « En pause » ; l'heure à droite si demandée."""
+    s = lh('ICON_SMALL')
+    g.icon(x + s // 2, y + lh('BODY') // 2, 'spotify', 'ICON_SMALL', GOOD, name='logo Spotify')
+    g.label(x + s + mm(1), y, 'Spotify' if state == 'playing' else 'Spotify · En pause', 'BODY', MUTED,
+            w=w - s - mm(1), name='badge')
+
+
+# =====================================================================================================================
+# Piste A · Bandeau : en-tête, entités compactes, bandeau Spotify en carte en bas
+# =====================================================================================================================
+def piste_a(state):
     g = Glass()
-    y = header_split(g)
+    aw = W - 2 * M
+    if state is None:
+        y = big_clock(g) + GAP
+        grid(g, ENT, M, y, aw, H - M - y, 3 if len(ENT) > 4 else 2, big=False)
+        return g
+    y = header(g) + SMALL
+    pad = SMALL
+    cover = mm(10)
+    row1 = cover
+    band_h = pad + row1 + SMALL + lh('BODY') + SMALL + KEY + pad
+    by = H - M - band_h
+    # Les entités : de 3 à 6, en 3 colonnes de cartes compactes, entre l'en-tête et le bandeau.
+    grid(g, ENT, M, y, aw, by - SMALL - y, 3)
+    g.block(M, by, aw, band_h, CARD, r=GAP, name='bandeau')
+    g.cover(M + pad, by + pad, cover, mm(1.5))
+    tx = M + pad + cover + SMALL
+    tw_ = aw - 2 * pad - cover - SMALL
+    badge(g, tx, by + pad - mm(0.5), tw_, state)
+    g.label(tx, by + pad + lh('BODY') - mm(0.5), SONG['title'] + ' · ' + SONG['artist'], 'TITLE', INK, w=tw_,
+            name='titre · artiste')
+    py = by + pad + row1 + SMALL
+    progress(g, M + pad, py, aw - 2 * pad, SONG, times='sides')
+    keys(g, M + pad, py + lh('BODY') + SMALL, aw - 2 * pad, KEY, state, volume=True)
+    return g
+
+
+# =====================================================================================================================
+# Piste B · Deux colonnes : la musique à gauche (grande pochette, touches dessous), l'heure et la liste à droite
+# =====================================================================================================================
+def piste_b(state):
+    g = Glass()
+    aw = W - 2 * M
+    if state is None:
+        y = header(g) + GAP
+        rows(g, ENT, M, y, aw, H - M - y, two_lines=False)
+        return g
+    left = 3 * KEY + 2 * mm(1)       # trois touches côte à côte : la largeur de la colonne musique
+    cover = left
+    y = M
+    g.cover(M, y, cover, mm(2))
+    y += cover + SMALL
+    g.label(M, y, SONG['title'], 'HEADLINE', INK, w=left, name='titre')
+    y += lh('HEADLINE')
+    g.label(M, y, SONG['artist'] if state == 'playing' else 'En pause · ' + SONG['artist'], 'BODY_LARGE', MUTED,
+            w=left, name='artiste')
+    y += lh('BODY_LARGE') + SMALL
+    y += progress(g, M, y, left, SONG) + SMALL
+    keys(g, M, H - M - KEY, left, KEY, state, gap=mm(1))
+    # La colonne de droite : l'heure, la date, une ligne par entité.
+    rx, rw = M + left + GAP, aw - left - GAP
+    g.icon(rx + rw - lh('ICON_SMALL') // 2, M + lh('ICON_SMALL') // 2, 'spotify', 'ICON_SMALL', GOOD,
+           name='logo Spotify')
+    g.label(rx, M + lh('ICON_SMALL') - mm(1), TIME, 'DIGITS', INK, name='heure')
+    y = M + lh('ICON_SMALL') - mm(1) + lh('DIGITS') - mm(1)
+    g.label(rx, y, DAY, 'BODY_LARGE', MUTED, w=rw, name='date')
+    y += lh('BODY_LARGE') + GAP
+    rows(g, ENT, rx, y, rw, H - M - y, two_lines=True)
+    return g
+
+
+def rows(g, items, x, y, w, h, two_lines):
+    """Une ligne par entité, filets LINE entre elles : icône, puis nom et valeur (sur deux lignes ou de part et d'autre)."""
     n = len(items)
-    aw, ah = W - 2 * M, H - y - M
-    rh = min(ah // n, mm(9))
-    y += (ah - n * rh) // 2
+    rh = min(h // n, mm(10))
+    y += (h - n * rh) // 2
+    s = lh('ICON_SMALL')
     for i, (label, value, icon, tone) in enumerate(items):
         yy = y + i * rh
         if i:
-            g.block(M + mm(8), yy, aw - mm(8), 1, LINE)
+            g.block(x + s + SMALL, yy, w - s - SMALL, 1, LINE)
+        g.zone('entité %d' % (i + 1), x, yy, w, rh, 'ligne, filet LINE au-dessus')
         cy = yy + rh // 2
-        g.icon(M + mm(3), cy, icon, 'ICON_SMALL', tone_icon(tone))
-        vw = tw(value, 'TITLE') if tw(value, 'TITLE') < aw * 0.5 else aw * 0.5
-        g.label(M + mm(8), cy - lh('BODY_LARGE') // 2, label, 'BODY_LARGE', MUTED, w=aw - mm(8) - vw - mm(3))
-        vf = 'HEADLINE' if tw(value, 'HEADLINE') <= aw * 0.5 and rh >= lh('HEADLINE') + mm(1) else 'TITLE'
-        g.label(M, cy - lh(vf) // 2, value, vf, tone_value(tone), w=aw, align='right')
-        if tone == 'alert':
-            g.block(M - mm(2), yy + mm(1.5), mm(0.8), rh - mm(3), ALERT, r=2)
-    return g.save(name)
+        g.icon(x + s // 2, cy, icon, 'ICON_SMALL', tone_icon(tone))
+        tx, w_ = x + s + SMALL, w - s - SMALL
+        if two_lines:
+            top = cy - (lh('TITLE') + lh('BODY')) // 2
+            g.label(tx, top, value, 'TITLE', INK, w=w_)
+            g.label(tx, top + lh('TITLE'), label, 'BODY', MUTED, w=w_)
+        else:
+            vf = 'HEADLINE' if rh >= lh('HEADLINE') + mm(1) else 'TITLE'
+            g.label(x, cy - lh(vf) // 2, value, vf, INK, w=w, align='right')
+            g.label(tx, cy - lh('BODY_LARGE') // 2, label, 'BODY_LARGE', MUTED, w=w_ - tw(value, vf) - SMALL)
 
 
 # =====================================================================================================================
-# Veille : Spotify, trois pistes
+# Piste C · Mosaïque : tout en cartes sur une grille de 3 colonnes ; la carte musique occupe le rang du bas
 # =====================================================================================================================
-def badge(g, x, y, w, t, clock=True):
-    """Le badge du lecteur : logo Spotify vert et son nom ; l'heure à droite de la même ligne."""
-    h = lh('BODY_LARGE')
-    iw = lh('ICON_SMALL')
-    g.icon(x + iw // 2, y + h // 2, 'spotify', 'ICON_SMALL', GOOD)
-    g.label(x + iw + mm(1.5), y, t['name'], 'BODY_LARGE', MUTED, w=w // 2)
-    if clock:
-        g.label(x, y, TIME, 'BODY_LARGE', MUTED, w=w, align='right')
-    return h
-
-
-def spotify_a(t):
-    """A, « Pochette à gauche » : pochette et textes côte à côte, puis la barre et les touches sur toute la largeur."""
+def piste_c(state):
     g = Glass()
     aw = W - 2 * M
-    key, kgap = fit_keys(aw)
-    side = mm(32)
-    bottom = progress_h = max(4, mm(1)) + mm(1) + lh('BODY')
-    total = side + GAP + mm(1) + progress_h + GAP + mm(1) + key
-    y0 = (H - total) // 2
-    g.cover(M, y0, side, mm(2))
-    cx, cw = M + side + mm(4), aw - side - mm(4)
-    y = y0
-    y += badge(g, cx, y, cw, t) + mm(2)
-    n = g.text_lines(cx, y, t['title'], 'HEADLINE', INK, cw, 2)
-    y += n * lh('HEADLINE') + mm(1)
-    g.label(cx, y, t['artist'], 'BODY_LARGE', MUTED, w=cw)
-    y += lh('BODY_LARGE')
-    g.label(cx, y, t['album'], 'BODY', SUBTLE, w=cw)
-    y = y0 + side + GAP + mm(1)
-    progress(g, M, y, aw, t)
-    y += progress_h + GAP + mm(1)
-    keys_row(g, M, y, aw, key, kgap, t['playing'])
-    return g.save('spotify_a_pochette_gauche')
-
-
-def spotify_b(t):
-    """B, « Centrée » : grande pochette au centre, titre et artiste centrés, la barre sans les durées sous les touches."""
-    g = Glass()
-    aw = W - 2 * M
-    key, kgap = fit_keys(aw)
-    y = M - mm(1)
-    y += badge(g, M, y, aw, t) + mm(2)
-    bar = max(4, mm(1))
-    rest = lh('HEADLINE') + lh('BODY_LARGE') + mm(2) + bar + lh('BODY') + mm(2) + key
-    side = H - M + mm(1) - y - mm(3) - rest
-    g.cover((W - side) // 2, y, side, mm(2))
-    y += side + mm(3)
-    g.label(M, y, t['title'], 'HEADLINE', INK, w=aw, align='center')
-    y += lh('HEADLINE')
-    g.label(M, y, t['artist'] + '  ·  ' + t['album'], 'BODY_LARGE', MUTED, w=aw, align='center')
-    y += lh('BODY_LARGE') + mm(2)
-    # La barre à la largeur de la pochette, les durées de part et d'autre.
-    bx, bw = (W - side) // 2, side
-    g.label(M, y + bar // 2 - lh('BODY') // 2, '%d:%02d' % divmod(t['pos'], 60), 'BODY', MUTED,
-            w=bx - M - mm(2), align='right')
-    g.label(bx + bw + mm(2), y + bar // 2 - lh('BODY') // 2, '%d:%02d' % divmod(t['dur'], 60), 'BODY', MUTED)
-    progress(g, bx, y, bw, t, times=False)
-    y += bar + lh('BODY') // 2 + mm(2) + lh('BODY') // 2
-    keys_row(g, M, y, aw, key, kgap, t['playing'])
-    return g.save('spotify_b_centree')
-
-
-def spotify_c(t):
-    """C, « Horloge et lecture » : l'heure reste la vedette ; la lecture dans une carte, les touches en bas."""
-    g = Glass()
-    aw = W - 2 * M
-    key, kgap = fit_keys(aw)
-    y = header_split(g)
-    pad = mm(2.5)
-    side = mm(20)
-    bar = max(4, mm(1))
-    card_h = pad + side + mm(2.5) + bar + mm(1) + lh('BODY') + pad
-    keys_y = H - M - key
-    cy = y + (keys_y - GAP - y - card_h) // 2
-    g.block(M, cy, aw, card_h, CARD, r=mm(3))
-    g.cover(M + pad, cy + pad, side, mm(1.5))
-    tx, tw_ = M + pad + side + mm(3), aw - 2 * pad - side - mm(3)
-    yy = cy + pad + (side - lh('BODY') - lh('HEADLINE') - lh('BODY_LARGE')) // 2
-    iw = lh('ICON_SMALL')
-    g.icon(tx + iw // 2 - 3, yy + lh('BODY') // 2, 'spotify', 'ICON_SMALL', GOOD)
-    g.label(tx + iw, yy, t['name'] + '  ·  ' + t['album'], 'BODY', SUBTLE, w=tw_ - iw)
-    yy += lh('BODY')
-    g.label(tx, yy, t['title'], 'HEADLINE', INK, w=tw_)
-    yy += lh('HEADLINE')
-    g.label(tx, yy, t['artist'], 'BODY_LARGE', MUTED, w=tw_)
-    progress(g, M + pad, cy + pad + side + mm(2.5), aw - 2 * pad, t)
-    keys_row(g, M, keys_y, aw, key, kgap, t['playing'])
-    return g.save('spotify_c_horloge')
+    cw = (aw - 2 * SMALL) // 3
+    # Rang 1 : la carte de l'heure (2 colonnes) et la météo (1 colonne).
+    r1 = mm(17)
+    g.block(M, M, 2 * cw + SMALL, r1, CARD, r=GAP, name="carte de l'heure")
+    g.label(M + GAP, M + mm(1.5), TIME, 'DIGITS', INK, name='heure')
+    g.label(M + GAP, M + mm(1.5) + lh('DIGITS') - mm(1.5), DATE, 'BODY', MUTED, name='date')
+    wx = M + 2 * (cw + SMALL)
+    label, value, icon, tone = ENT[0]
+    g.block(wx, M, cw, r1, CARD, r=GAP, name='carte météo')
+    g.icon(wx + cw // 2, M + mm(1.5) + lh('ICON') // 2, icon, 'ICON', INK, name='icône météo')
+    g.label(wx, M + mm(1.5) + lh('ICON'), value, 'HEADLINE', INK, w=cw, align='center', name='température')
+    g.label(wx, M + mm(1.5) + lh('ICON') + lh('HEADLINE') - mm(0.5), label, 'BODY', MUTED, w=cw, align='center',
+            name='état météo')
+    y = M + r1 + SMALL
+    rest = ENT[1:]
+    if state is None:
+        # Sans musique : les autres entités en grandes cartes sur tout le reste.
+        grid(g, rest, M, y, aw, H - M - y, 3 if len(rest) > 4 else 2, big=True)
+        return g
+    pad = SMALL
+    music_h = pad + lh('TITLE') + lh('BODY') + SMALL + BAR + SMALL + KEY + pad
+    my = H - M - music_h
+    # Avec musique : 3 entités sur un rang (les suivantes attendent la fin de la musique).
+    grid(g, rest[:3], M, y, aw, my - SMALL - y, 3)
+    g.block(M, my, aw, music_h, CARD, r=GAP, name='carte musique')
+    cover = music_h - 2 * pad
+    g.cover(M + pad, my + pad, cover, mm(1.5))
+    tx = M + pad + cover + GAP
+    tw_ = aw - 2 * pad - cover - GAP
+    s = lh('ICON_SMALL')
+    g.icon(tx + tw_ - s // 2, my + pad + lh('TITLE') // 2, 'spotify', 'ICON_SMALL', GOOD, name='logo Spotify')
+    g.label(tx, my + pad, SONG['title'], 'TITLE', INK, w=tw_ - s - mm(1), name='titre')
+    g.label(tx, my + pad + lh('TITLE'), SONG['artist'] if state == 'playing' else 'En pause · ' + SONG['artist'],
+            'BODY', MUTED, w=tw_, name='artiste')
+    py = my + pad + lh('TITLE') + lh('BODY') + SMALL
+    g.block(tx, py, tw_, BAR, TRACK, r=BAR // 2)
+    g.block(tx, py, round(tw_ * SONG['pos'] / SONG['dur']), BAR, ACCENT, r=BAR // 2)
+    g.zone('progression', tx, py, tw_, BAR, 'bloc TRACK, remplissage ACCENT, %d px, sans durées' % BAR)
+    keys(g, tx, py + BAR + SMALL, tw_, KEY, state)
+    return g
 
 
 # =====================================================================================================================
-# Planches
+# Cotes et planches
 # =====================================================================================================================
-def planche(cells, name, cols):
-    """Les maquettes côte à côte, chacune avec sa légende, sur un fond gris pour voir le bord de la vitre."""
+def annotate(g, title):
+    """La maquette en x2, chaque zone tracée : magenta les zones, cyan les zones tactiles."""
+    big = g.im.resize((W * 2, H * 2), Image.NEAREST).convert('RGB')
+    d = ImageDraw.Draw(big, 'RGBA')
+    small = ImageFont.truetype(os.path.join(FONTS, 'Roboto-500.ttf'), 13)
+    for name, x, y, w, h, detail, tap in g.zones:
+        c = (0, 220, 255, 255) if tap else (255, 0, 200, 200)
+        d.rectangle([2 * x, 2 * y, 2 * (x + w) - 1, 2 * (y + h) - 1], outline=c, width=2 if tap else 1)
+        if tap or name.startswith(('entité', 'bandeau', 'carte', 'pochette', 'heure')):
+            txt = '%s %dx%d @%d,%d' % (name, w, h, x, y)
+            d.rectangle([2 * x + 2, 2 * y + 2, 2 * x + 6 + small.getlength(txt), 2 * y + 19], fill=(0, 0, 0, 190))
+            d.text((2 * x + 4, 2 * y + 3), txt, font=small, fill=c)
+    # Les marges de 5 mm, et le mm de dérive dedans.
+    d.rectangle([2 * M, 2 * M, 2 * (W - M) - 1, 2 * (H - M) - 1], outline=(255, 200, 0, 160), width=1)
+    d.text((2 * M, 2 * M - 18), title + '  ·  marge %d px (5 mm), écart %d / %d px' % (M, GAP, SMALL), font=small,
+           fill=(255, 200, 0, 255))
+    return big
+
+
+def planche(cells, name, cols, scale=1):
     pad, cap = 24, 56
-    rows = (len(cells) + cols - 1) // cols
-    sheet = Image.new('RGB', (pad + cols * (W + pad), pad + rows * (H + cap + pad)), (0x30, 0x30, 0x30))
+    w, h = W * scale, H * scale
+    nrows = (len(cells) + cols - 1) // cols
+    sheet = Image.new('RGB', (pad + cols * (w + pad), pad + nrows * (h + cap + pad)), (0x30, 0x30, 0x30))
     d = ImageDraw.Draw(sheet)
     for i, (im, title, sub) in enumerate(cells):
-        x, y = pad + (i % cols) * (W + pad), pad + (i // cols) * (H + cap + pad)
+        x, y = pad + (i % cols) * (w + pad), pad + (i // cols) * (h + cap + pad)
         d.text((x, y), title, font=F['TITLE'], fill=(0xF0, 0xF0, 0xF0))
         d.text((x, y + 24), sub, font=F['BODY'], fill=(0xB0, 0xB0, 0xB0))
         sheet.paste(im, (x, y + cap))
     sheet.save(os.path.join(OUT, name + '.png'))
 
 
+PISTES = [
+    ('a_bandeau', 'A · Bandeau', piste_a, 'entités compactes au milieu, carte Spotify en bas avec volume'),
+    ('b_colonnes', 'B · Deux colonnes', piste_b, 'grande pochette et touches à gauche, heure et liste à droite'),
+    ('c_mosaique', 'C · Mosaïque', piste_c, 'tout en cartes ; météo à part ; musique au rang du bas'),
+]
+STATE_TITLE = {'lecture': 'en lecture', 'pause': 'en pause', 'sans_musique': 'sans musique'}
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
-    t = TRACK_INFO
-    a1, a2 = actuel_entites(SIX), actuel_spotify(t)
-    planche([(a1, 'Actuel : entités', '6 entités en 3x2 : cellules de 124 px, valeurs coupées net'),
-             (a2, 'Actuel : Spotify', 'vitre carrée : pochette de 140 px (21 mm)')], 'planche_actuel', 2)
-    ent = [(entites_a, 'entites_a_cartes', 'A · Cartes', 'deux colonnes, pastille d\'icône, valeur en grand'),
-           (entites_b, 'entites_b_horloge', 'B · Horloge', 'grande heure, entités sans cartes (épuré)'),
-           (entites_c, 'entites_c_liste', 'C · Liste', 'une ligne par entité, valeur à droite')]
-    cells = []
-    for fn, fname, title, sub in ent:
-        cells.append((fn(SIX, fname + '_6'), title + ' (6 entités)', sub))
-    for fn, fname, title, sub in ent:
-        cells.append((fn(EIGHT, fname + '_8'), title + ' (8 entités, une alerte)', sub))
-    planche(cells, 'planche_entites', 3)
-    planche([(spotify_a(t), 'A · Pochette à gauche', 'pochette 32 mm, titre sur deux lignes'),
-             (spotify_b(t), 'B · Centrée', 'grande pochette, tout centré'),
-             (spotify_c(t), 'C · Horloge et lecture', 'l\'heure en vedette, la lecture en carte')],
-            'planche_spotify', 3)
+    md = ['# Grilles cotées (480x480, Waveshare 4B)', '',
+          'Généré par `maquettes.py`. Pixels de la vitre, origine en haut à gauche ; x, y le coin haut gauche, w x h la '
+          'taille. 1 mm = %.2f px (170 dpi) ; marge `ui::mm(5)` = %d px, écart `ui::mm(3)` = %d px, petit écart '
+          '`ui::mm(2)` = %d px, touche `ui::mm(10)` = %d px. Hauteurs de ligne : %s.' % (
+              DPI / 25.4, M, GAP, SMALL, KEY, ', '.join('%s %d' % (f, lh(f)) for f in SPEC)), '']
+    compare, cotes = [], []
+    for key, title, fn, sub in PISTES:
+        for st, state in STATES:
+            g = fn(state).save('page_%s_%s' % (key, st))
+            compare.append((g.im, '%s · %s' % (title, STATE_TITLE[st]), sub))
+            md += ['## %s · %s' % (title, STATE_TITLE[st]), '', '| Zone | x | y | w | h | Détail |',
+                   '|---|---:|---:|---:|---:|---|']
+            md += ['| %s%s | %d | %d | %d | %d | %s |' % (n, ' (tactile)' if t else '', x, y, w, h, d)
+                   for n, x, y, w, h, d, t in g.zones]
+            md.append('')
+            if state == 'playing':
+                cotes.append((annotate(g, title), title + ' · grille cotée (x2)', 'magenta : zones ; cyan : touches'))
+    planche(compare, 'planche_page_unique', 3)
+    planche(cotes, 'planche_cotes', 3, scale=2)
+    with open(os.path.join(OUT, 'cotes.md'), 'w') as f:
+        f.write('\n'.join(md) + '\n')
 
 
 if __name__ == '__main__':

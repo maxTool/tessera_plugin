@@ -1,34 +1,40 @@
-# Design des écrans de veille
+# Design de la page de veille
 
-Maquettes des deux écrans de veille du plugin `veille` : **Veille : entités** (étape à part entière) et **Veille :
-Spotify** (face de l'étape Musique). Une itération par dossier (`v1/`, `v2/`...), chacune avec ses PNG et le script qui
-les génère. Aucune maquette n'engage le code : `veille_v<N>/` ne change qu'une fois une piste choisie.
+Maquettes de la page de veille du plugin `veille` : **une seule page** qui réunit l'heure et la date, l'état de
+quelques entités (températures, météo, lampes) et Spotify en cours de lecture avec ses touches. Une itération par
+dossier (`v1/`, `v2/`...), chacune avec ses PNG et le script qui les génère. Aucune maquette n'engage le code :
+`veille_v<N>/` ne change qu'une fois une piste choisie.
 
 ## Contraintes d'un écran de veille Tessera
 
-Rappel de `docs/FIRMWARE_API.md` (« A screensaver ») du dépôt tessera-plugins, appliqué à toutes les pistes :
+D'après `docs/FIRMWARE_API.md` (« A screensaver ») du dépôt tessera-plugins, pour toutes les pistes :
 
 - Thème sombre imposé sur vitre noire, couleurs par rôles uniquement (INK, MUTED, SUBTLE, CARD, RAISED, TRACK, LINE,
   ACCENT ; tons ACCENT, ALERT, GOOD), jamais une couleur en dur.
 - Polices de l'écran seulement : Roboto (VALUE, HEADLINE, TITLE, BODY_LARGE, BODY), chiffres (DIGITS, DIGITS_LARGE :
   `0-9` et `:` seulement) et icônes MDI du jeu de Tessera (`components/smart_display/tile_icon_names.h`).
-- Pas d'animation ; `on_tick` repeint une fois par seconde ce qui a changé.
-- Touches d'au moins 10 mm (`ui::mm(10)`), tapées dans le noir.
-- L'écran décale le tout d'1 mm par minute sur un cercle : garder au moins la marge de 5 mm.
+- Pas d'animation : `on_tick` repeint une fois par seconde ce qui a changé (heure, progression).
+- Touches d'au moins 10 mm, tapées dans le noir : `ui::mm(10)` = **67 px** sur la 4B (170 dpi ; la dalle carrée de
+  4" fait environ 72 mm de côté, pas 86).
+- L'écran décale le tout d'1 mm par minute : tout reste dans la marge de 5 mm (33 px).
+- Une étape à part entière ne lit qu'une entité : le capteur Home Assistant porte les entités et la musique (titre,
+  artiste, état, durée, position, lecteur), et reprend l'image du lecteur comme sa propre `picture` pour la pochette.
+  La progression avance chaque seconde à l'écran (`position_now()` de `veille_logic.h`) ; seule la touche
+  lecture/pause attend le retour de Home Assistant pour changer d'icône.
 
-## v1 : état des lieux et premières pistes (480x480)
+## v1 : page unique, trois pistes, trois états (480x480)
 
-Valeurs du Waveshare ESP32-S3-Touch-LCD-4B (look standard, 170 dpi, 1 mm = 6,7 px) : DIGITS_LARGE ≈ 150 px, DIGITS
-64, VALUE 38, HEADLINE 27, BODY_LARGE 21, TITLE 18 (gras), BODY 16, ICON 42, ICON_SMALL 26 ; marge 33 px, écart 20 px.
-Couleurs sombres de `theme.h` : vitre #000, CARD #1A1A1A, RAISED #282828, TRACK #2A2A2A, INK #DADADA, MUTED #999,
-SUBTLE #8A8A8A, ACCENT #0A93D2, ALERT #F44336, GOOD #4CAF50.
+Valeurs de la Waveshare ESP32-S3-Touch-LCD-4B (look standard, LOOK_SCALE 1) : DIGITS_LARGE 150 px, DIGITS 64, VALUE
+38, HEADLINE 27, BODY_LARGE 21, TITLE 18 (gras), BODY 16, ICON 42, ICON_SMALL 26. Marge 33 px (5 mm), écart 20 px
+(3 mm), petit écart 13 px (2 mm). Couleurs sombres de `theme.h` : vitre #000, CARD #1A1A1A, RAISED #282828, TRACK
+#2A2A2A, INK #DADADA, MUTED #999, SUBTLE #8A8A8A, ACCENT #0A93D2, ALERT #F44336, GOOD #4CAF50.
 
 | Fichier | Contenu |
 |---|---|
-| `v1/planche_actuel.png` | Le rendu de `veille_v1` recalculé d'après `veille.cpp` (entités et Spotify). |
-| `v1/planche_entites.png` | Pistes A, B, C de « Veille : entités », avec 6 entités puis 8 dont une alerte. |
-| `v1/planche_spotify.png` | Pistes A, B, C de « Veille : Spotify ». |
-| `v1/actuel_*.png`, `v1/entites_*.png`, `v1/spotify_*.png` | Chaque maquette seule, en 480x480 exact. |
+| `v1/planche_page_unique.png` | Planche comparative : les trois pistes (rangées) dans les trois états (colonnes). |
+| `v1/planche_cotes.png` | Les trois pistes en lecture, en x2, chaque zone tracée et cotée (cyan : zones tactiles). |
+| `v1/cotes.md` | Toutes les zones de chaque piste et de chaque état : x, y, w, h en pixels, police et rôle. |
+| `v1/page_<piste>_<état>.png` | Chaque maquette seule, en 480x480 exact. |
 | `v1/maquettes.py` | Script Pillow qui régénère tout. |
 
 Régénération (polices du dépôt Tessera, `MaxGramser/homeassistant_espscreen`, dossier `fonts/`) :
@@ -37,41 +43,45 @@ Régénération (polices du dépôt Tessera, `MaxGramser/homeassistant_espscreen
 python3 design/v1/maquettes.py ../homeassistant_espscreen/fonts
 ```
 
-### État des lieux (veille_v1 sur 480x480)
+Données d'exemple : 6 entités (météo « Nuageux 12 °C », trois températures, une lampe allumée en accent, une lampe
+éteinte), et « Evening Drive » de Nova Coast, à 1:21 sur 3:34.
 
-**Veille : entités.** Six entités donnent une grille 3x2 de cellules de 124x136 px. La cellule passe de justesse en
-disposition empilée (110 px utiles pour 108 requis : à 2 px près selon les métriques LVGL, elle bascule en disposition
-« icône à droite »). Les valeurs en VALUE 38 px n'ont que 98 px de large : « 21,5 °C » (122 px), « Fermée » (128),
-« 1043 W » (129) et « Nuageux, 12° » (226) sont coupées net, sans points de suspension (`LV_LABEL_LONG_CLIP`). Les noms
-aussi (« Lumière cuisi », « Consommatio »). L'heure en DIGITS 64 px occupe peu de place sur une vitre de veille.
+### A · Bandeau
 
-**Veille : Spotify.** La vitre carrée n'est pas « large » (`width*10 >= height*13`), donc la colonne de textes et de
-touches passe sous la pochette : il ne reste que 140 px (21 mm) pour la pochette, un tiers de la largeur. Les touches
-passent à 10 mm (5 x 67 px + 4 x 13 px). Le reste est sain : badge vert, barre et durées, touche lecture en accent.
+En-tête : heure en DIGITS à gauche, jour et date à droite. Les entités en cartes compactes, 3 colonnes de 129 px (icône,
+valeur en TITLE, nom en BODY). En bas, une carte musique de 414x205 px : pochette de 67 px, logo Spotify et « Spotify »
+(ou « Spotify · En pause »), « titre · artiste » en TITLE, durées de part et d'autre de la barre, et **cinq touches**
+de 67 px (volume -, précédent, lecture/pause, suivant, volume +), espacées de 13 px. Sans musique : grande heure en
+DIGITS_LARGE au centre, les entités en cartes empilées (icône, valeur en HEADLINE, nom).
 
-### Pistes « Veille : entités »
+- Entités : 6 au plus avec la musique (2 rangs de 3), 6 sans. Au-delà, les cellules passent sous 47 px de haut.
+- La seule piste où le volume tient sur 480x480.
 
-- **A · Cartes.** Heure (DIGITS) à gauche, jour et date sur deux lignes à droite. Deux colonnes de cartes larges
-  (≈ 200 px) : icône dans une pastille (TRACK ; teinte accent si actif, rouge sombre si alerte), valeur en VALUE ou
-  HEADLINE selon la place, nom en BODY. Lisible de loin, peu de coupures ; 8 entités en 4 rangs.
-- **B · Horloge.** L'heure en DIGITS_LARGE au centre, la date dessous ; les entités sans cartes (style épuré), en
-  colonnes séparées par des filets LINE : icône, valeur, nom centrés. Le plus « veille de chevet » ; à 8 entités les
-  colonnes de 104 px coupent les valeurs longues.
-- **C · Liste.** Même en-tête que A ; une ligne par entité : icône, nom à gauche, valeur alignée à droite, filets
-  entre les lignes, un trait rouge devant une ligne en alerte. Supporte le mieux les valeurs longues (« Nuageux, 12° »,
-  « Evening Drive ») et le passage à 8 entités.
+### B · Deux colonnes
 
-### Pistes « Veille : Spotify »
+À gauche, la musique : pochette de 215 px, titre en HEADLINE, artiste (« En pause · » devant en pause), barre et
+durées, trois touches de 67 px (précédent, lecture/pause, suivant) espacées de 7 px. À droite (179 px) : logo Spotify,
+heure en DIGITS, date, puis une ligne par entité (valeur en TITLE, nom en BODY, filets LINE). Sans musique : en-tête
+pleine largeur et une liste d'une ligne par entité, le nom à gauche et la valeur en HEADLINE à droite.
 
-- **A · Pochette à gauche.** Pochette de 32 mm (215 px) en haut à gauche, à sa droite badge et heure, titre sur deux
-  lignes, artiste, album ; dessous, barre et durées puis les cinq touches sur toute la largeur. Proche de la
-  disposition « large » actuelle, appliquée au carré.
-- **B · Centrée.** Badge et heure en tête, grande pochette centrée (≈ 190 px), titre puis « artiste · album » centrés,
-  barre à la largeur de la pochette avec les durées de part et d'autre, touches en bas.
-- **C · Horloge et lecture.** L'heure et la date restent en tête comme sur la veille entités (continuité quand la
-  musique s'arrête) ; la lecture dans une carte (pochette 20 mm, « Spotify · album », titre, artiste, barre) ; touches
-  en bas.
+- La plus grande pochette ; la plus lisible pour la musique.
+- Pas de place pour le volume. L'heure reste en DIGITS (64 px).
+- Entités : 6 au plus (lignes de 46 px) ; au-delà, il faudrait passer à une seule ligne par entité.
 
-Points ouverts avant de coder : la taille des valeurs (par cellule, comme ici, ou commune à toute la grille), le
-comportement sur CYD 320x240 et 10,1" 1280x800 (planches v2 une fois la piste choisie), et pour Spotify sans durée
-(radio) ou sans volume.
+### C · Mosaïque
+
+Tout en cartes sur 3 colonnes de 129 px. Rang 1 : carte de l'heure (2 colonnes, DIGITS et date en BODY) et carte météo
+(icône d'état en ICON, température en HEADLINE, état). Rang 2 : trois entités empilées (icône, valeur en HEADLINE, nom).
+Rang 3 : carte musique de 414x167 px avec pochette de 141 px, titre, artiste, barre sans durées et trois touches de
+67 px. Sans musique : les entités suivantes prennent la place de la carte musique (jusqu'à 6 cartes).
+
+- La plus homogène avec les tuiles de Tessera ; la météo a sa place propre.
+- Avec la musique, 4 entités seulement (météo et 3) ; les suivantes réapparaissent quand la musique s'arrête.
+
+### Ce qui est raisonnable sur 480x480
+
+Avec la musique, 3 à 6 entités en plus de l'heure : 6 dans A et B, 4 dans C. Au-delà de 6, les valeurs doivent
+descendre en TITLE (18 px) et ne se lisent plus de loin ; mieux vaut faire passer les autres entités après la musique
+(états « sans musique ») ou en faire une seconde étape de veille.
+
+Après le choix : la piste retenue en CYD 320x240 et en 10,1" 1280x800, avec ses cotes, pour le fil Code.
