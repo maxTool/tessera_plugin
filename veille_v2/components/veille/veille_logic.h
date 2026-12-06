@@ -29,7 +29,8 @@ struct Metrics {
   int digits = 0, digits_large = 0, value = 0, headline = 0, title = 0, body_large = 0, body = 0, icon = 0,
       icon_small = 0;         // line heights of Font::DIGITS, DIGITS_LARGE, VALUE, HEADLINE, TITLE, BODY_LARGE, BODY,
                               // ICON, ICON_SMALL
-  int times = 0;              // ui::text_width("00:00", Font::BODY): the width of a time beside the bar
+  int times = 0;              // the width of a time beside the bar: ui::text_width("00:00", Font::BODY), or of
+                              // "0:00:00" for a track of an hour or more
 };
 
 struct Rect {
@@ -127,18 +128,19 @@ inline Page layout(const Metrics &m, int n, bool music, const bool wanted[KEYS])
     // The time in the flip clock's digits, the date under its digits' base line, then the cells in two or three
     // columns over the rest of the glass.
     const int ty = M - m.small;
-    p.time = {M, ty, aw, m.digits_large};
     const int dy = ty + m.digits_large - (m.digits_large * 10 + 50) / 100;
+    // The time's label ends where the date starts: the date stands under the digits' base line, in the room below it.
+    p.time = {M, ty, aw, dy - ty};
     p.date = {M, dy, aw, m.body_large};
     const int y = dy + m.body_large + m.gap;
     place_grid(p, n, {M, y, aw, m.height - M - y}, n > 4 ? 3 : 2, m);
     return p;
   }
-  // The header: the time at the left, the weekday and the date at the right, in the middle of the time's height.
-  p.time = {M, M, aw, m.digits};
+  // The header: the time at the left, the weekday and the date at the right half, in the middle of the time's height.
+  p.time = {M, M, aw / 2, m.digits};
   const int top = M + (m.digits - 2 * m.body_large) / 2 + m.one;
-  p.weekday = {M, top, aw, m.body_large};
-  p.date = {M, top + m.body_large, aw, m.body_large};
+  p.weekday = {M + aw / 2, top, aw - aw / 2, m.body_large};
+  p.date = {M + aw / 2, top + m.body_large, aw - aw / 2, m.body_large};
   // The band at the bottom: the cover and the words, the bar between the times, the keys.
   const int pad = m.small, cover = m.key;
   const int band_h = pad + cover + m.small + m.body + m.small + m.key + pad;
@@ -157,6 +159,9 @@ inline Page layout(const Metrics &m, int n, bool music, const bool wanted[KEYS])
   p.badge_icon = {tx, badge_y + m.body / 2 - m.icon_small / 2, m.icon_small, m.icon_small};
   p.badge = {tx + m.icon_small + m.one, badge_y, tw - m.icon_small - m.one, m.body};
   p.title = {tx, by + pad + m.body - half, tw, m.title};
+  // The title never under the mark of the badge by more than 2 px (the line of the icons is higher than the words').
+  const int mark_bottom = p.badge_icon.y + p.badge_icon.h;
+  if (mark_bottom - 2 > p.title.y) p.title.y = mark_bottom - 2;
   const int py = by + pad + cover + m.small, inner_x = M + pad, inner_w = aw - 2 * pad;
   const int times_w = m.times + m.small;
   p.elapsed = {inner_x, py, m.times, m.body};
@@ -219,6 +224,47 @@ inline uint32_t position_now(float position, uint32_t position_at, uint32_t epoc
   if (playing && epoch && position_at && epoch > position_at) p += double(epoch - position_at);
   if (duration > 0 && p > duration) p = duration;
   return static_cast<uint32_t>(p);
+}
+
+// The longest time the bar's ends write for a track of `duration` seconds, to measure their width.
+inline const char *widest_time(float duration) { return duration >= 3600 ? "0:00:00" : "00:00"; }
+
+// The colon of the time in Font::DIGITS, which has no glyph for it: two dots in the room between the hours and the
+// minutes. `top` and `bottom` are where a digit's ink starts and ends in its line; `size` is the dot's side.
+struct Colon {
+  int width = 0, size = 0, upper = 0, lower = 0;  // the room it takes, the dots' side, their tops in the line
+};
+inline Colon colon_for(int top, int bottom, int line) {
+  Colon c;
+  const int h = std::max(1, bottom - top);
+  c.size = std::max(3, h / 7);
+  c.width = c.size * 3;
+  c.upper = top + h * 3 / 10 - c.size / 2;
+  c.lower = top + h * 8 / 10 - c.size / 2;
+  if (c.lower + c.size > line) c.lower = line - c.size;
+  return c;
+}
+
+// A time as the screen writes it ("21:47", "9:47 PM") in three parts: the hours, the minutes, and what follows them
+// (" PM"), for a clock that draws its colon itself.
+struct ClockParts {
+  std::string hours, minutes, suffix;
+};
+inline ClockParts clock_parts(const std::string &text) {
+  ClockParts p;
+  const size_t colon = text.find(':');
+  if (colon == std::string::npos) {
+    p.hours = text;
+    return p;
+  }
+  p.hours = text.substr(0, colon);
+  size_t end = colon + 1;
+  while (end < text.size() && text[end] >= '0' && text[end] <= '9') ++end;
+  p.minutes = text.substr(colon + 1, end - colon - 1);
+  size_t rest = end;
+  while (rest < text.size() && text[rest] == ' ') ++rest;
+  p.suffix = text.substr(rest);
+  return p;
 }
 
 // A length of time as a player writes it: "3:07", "1:02:33".

@@ -4,6 +4,7 @@
 #include "veille/veille_logic.h"
 #include <cstdio>
 #include <cstdlib>
+#include <string>
 
 using namespace esphome::veille;
 
@@ -49,14 +50,16 @@ static const bool ALL_KEYS[KEYS] = {true, true, true, true, true};
 static void test_playing_4b() {
   const Page p = layout(waveshare4b(), 6, true, ALL_KEYS);
   CHECK(p.music && p.header);
-  CHECK(same(p.time, 33, 33, 414, 76));
-  CHECK(same(p.weekday, 33, 52, 414, 26));
-  CHECK(same(p.date, 33, 78, 414, 26));
+  // cotes.md: the time at 33,33, the weekday and the date right-aligned at y 52 and 78 (their labels take the right
+  // half, so they never lie over the time).
+  CHECK(same(p.time, 33, 33, 207, 76));
+  CHECK(same(p.weekday, 240, 52, 207, 26));
+  CHECK(same(p.date, 240, 78, 207, 26));
   CHECK(same(p.band, 33, 242, 414, 205));
   CHECK(same(p.cover, 46, 255, 67, 67));
   CHECK(same(p.badge_icon, 126, 248, 27, 27));
   CHECK(same(p.badge, 160, 252, 274, 19));
-  CHECK(same(p.title, 126, 271, 308, 22));
+  CHECK(same(p.title, 126, 273, 308, 22));  // cotes.md 271, 2 px lower so the mark's line ends over it
   CHECK(same(p.elapsed, 46, 335, 39, 19));
   CHECK(same(p.total, 395, 335, 39, 19));
   CHECK(same(p.bar, 98, 341, 284, 7));
@@ -77,7 +80,7 @@ static void test_playing_4b() {
 static void test_without_music_4b() {
   const Page p = layout(waveshare4b(), 6, false, ALL_KEYS);
   CHECK(!p.music);
-  CHECK(same(p.time, 33, 20, 414, 177));
+  CHECK(same(p.time, 33, 20, 414, 159));  // its digits' line of 177 px, its label stopping where the date starts
   CHECK(same(p.date, 33, 179, 414, 26));
   CHECK(p.shown == 6 && p.cols == 3 && p.rows == 2);
   CHECK(p.kind == CellKind::STACKED);
@@ -165,6 +168,20 @@ static void test_state() {
   CHECK(track_text(nullptr, "Nova Coast") == "Nova Coast");
 }
 
+static void test_clock() {
+  ClockParts c = clock_parts("21:47");
+  CHECK(c.hours == "21" && c.minutes == "47" && c.suffix.empty());
+  c = clock_parts("9:47 PM");
+  CHECK(c.hours == "9" && c.minutes == "47" && c.suffix == "PM");
+  c = clock_parts("--");
+  CHECK(c.hours == "--" && c.minutes.empty());
+  // The colon of a 64 px digit whose ink runs from 15 to 61 of its 76 px line: two dots of 6 px, inside the line.
+  const Colon k = colon_for(15, 61, 76);
+  CHECK(k.size == 6 && k.width == 18);
+  CHECK(k.upper > 15 && k.lower > k.upper + k.size && k.lower + k.size <= 61);
+  CHECK(std::string(widest_time(214)) == "00:00" && std::string(widest_time(3753)) == "0:00:00");
+}
+
 static void test_track() {
   CHECK(position_now(81, 1000, 1010, true, 214) == 91);
   CHECK(position_now(81, 1000, 1010, false, 214) == 81);
@@ -194,6 +211,7 @@ int main() {
   test_small_glass();
   test_large_glass();
   test_state();
+  test_clock();
   test_track();
   test_icons();
   if (failures) {

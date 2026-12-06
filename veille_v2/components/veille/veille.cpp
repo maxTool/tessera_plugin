@@ -46,8 +46,17 @@ class PageSaver : public tessera::Saver {
     metrics_ = metrics_of(c.width, c.height);
     const Metrics &m = metrics_;
 
-    // The header. Its fonts and places change with the music (place()).
-    time_ = ui::label(c.parent, Font::DIGITS, theme::INK);
+    // The header. Without music the time is one label in DIGITS_LARGE; with it, the hours and the minutes in DIGITS,
+    // which has no colon: two dots stand between them (colon_for), and AM or PM after them in BODY_LARGE.
+    time_ = ui::label(c.parent, Font::DIGITS_LARGE, theme::INK);
+    hours_ = ui::label(c.parent, Font::DIGITS, theme::INK);
+    minutes_ = ui::label(c.parent, Font::DIGITS, theme::INK);
+    suffix_ = ui::label(c.parent, Font::BODY_LARGE, theme::MUTED);
+    for (auto &dot : dots_) {
+      dot = ui::block(c.parent, theme::INK);
+      lv_obj_set_style_radius(dot, LV_RADIUS_CIRCLE, 0);
+    }
+    colon_ = colon_of(m);
     weekday_ = ui::label(c.parent, Font::BODY_LARGE, theme::INK);
     lv_obj_set_style_text_align(weekday_, LV_TEXT_ALIGN_RIGHT, 0);
     date_ = ui::label(c.parent, Font::BODY_LARGE, theme::MUTED);
@@ -58,7 +67,7 @@ class PageSaver : public tessera::Saver {
       lv_obj_set_style_radius(cell.box, m.small, 0);
       cell.disc = ui::block(cell.box, theme::TRACK);
       lv_obj_set_style_radius(cell.disc, LV_RADIUS_CIRCLE, 0);
-      cell.icon = ui::label(cell.box, Font::ICON_SMALL, theme::MUTED);
+      cell.icon = ui::label(cell.box, Font::ICON_SMALL, theme::MUTED);  // moves into the disc for a wide cell
       lv_obj_set_style_text_align(cell.icon, LV_TEXT_ALIGN_CENTER, 0);
       cell.value = ui::label(cell.box, Font::TITLE, theme::INK);
       cell.name = ui::label(cell.box, Font::BODY, theme::MUTED);
@@ -88,7 +97,7 @@ class PageSaver : public tessera::Saver {
     lv_obj_add_flag(fill_, LV_OBJ_FLAG_HIDDEN);
     // The keys: round, an icon in each; play and pause in the accent.
     for (int i = 0; i < KEYS; ++i) {
-      lv_obj_t *k = ui::block(c.parent, i == PLAY_PAUSE ? theme::ACCENT : theme::RAISED);
+      lv_obj_t *k = ui::block(band_, i == PLAY_PAUSE ? theme::ACCENT : theme::RAISED);
       lv_obj_set_style_radius(k, LV_RADIUS_CIRCLE, 0);
       lv_obj_t *icon = ui::label(k, Font::ICON, i == PLAY_PAUSE ? theme::ON_ACCENT : theme::INK);
       lv_obj_set_style_text_align(icon, LV_TEXT_ALIGN_CENTER, 0);
@@ -112,14 +121,18 @@ class PageSaver : public tessera::Saver {
     position_ = a["media_position"] | 0.0f;
     position_at_ = static_cast<uint32_t>(a["media_position_at"] | 0.0);
     const bool music = music_shown(state, player_);
+    // The times beside the bar take the width of the longest they may write: an hour long track needs more.
+    const int times = ui::text_width(widest_time(duration_), Font::BODY);
 
     // The entities.
     JsonArrayConst labels = a["labels"], values = a["values"], icons = a["icons"], tones = a["tones"];
     const int n = labels.isNull() ? 0 : std::min<int>(labels.size(), MAX_ITEMS);
     bool keys[KEYS];
     keys_of(features_, volume_, keys);
-    if (music != music_ || n != count_ || std::memcmp(keys, keys_wanted_, sizeof(keys)) != 0) {
+    if (music != music_ || n != count_ || times != metrics_.times ||
+        std::memcmp(keys, keys_wanted_, sizeof(keys)) != 0) {
       std::memcpy(keys_wanted_, keys, sizeof(keys));
+      metrics_.times = times;
       place(music, n);
     }
     for (int i = 0; i < page_.shown; ++i) paint_cell(i, labels[i] | "", values[i] | "", icons[i] | "", tones[i] | "");
@@ -205,6 +218,15 @@ class PageSaver : public tessera::Saver {
     return m;
   }
 
+  // Where a digit's ink stands in the line of Font::DIGITS, for the dots of the colon.
+  static Colon colon_of(const Metrics &m) {
+    const lv_font_t *face = ui::font(Font::DIGITS);
+    lv_font_glyph_dsc_t g{};
+    if (!face || !lv_font_get_glyph_dsc(face, &g, '0', 0)) return colon_for(m.digits / 5, m.digits * 4 / 5, m.digits);
+    const int base = m.digits - face->base_line;  // the base line, from the top of the line
+    return colon_for(base - g.ofs_y - g.box_h, base - g.ofs_y, m.digits);
+  }
+
   static void put(lv_obj_t *obj, const Rect &r) {
     lv_obj_set_pos(obj, r.x, r.y);
     lv_obj_set_size(obj, std::max(1, r.w), std::max(1, r.h));
@@ -224,19 +246,15 @@ class PageSaver : public tessera::Saver {
     const Metrics &m = metrics_;
 
     // The header.
-    ui::set_font(time_, music ? Font::DIGITS : Font::DIGITS_LARGE);
-    lv_obj_set_style_text_align(time_, music ? LV_TEXT_ALIGN_LEFT : LV_TEXT_ALIGN_CENTER, 0);
+    lv_obj_set_style_text_align(time_, LV_TEXT_ALIGN_CENTER, 0);
     lv_obj_set_style_text_align(date_, music ? LV_TEXT_ALIGN_RIGHT : LV_TEXT_ALIGN_CENTER, 0);
     put(time_, page_.time);
     put(date_, page_.date);
     put(weekday_, page_.weekday);
-    shown(time_, page_.header);
+    shown(time_, !music && page_.header);
+    for (lv_obj_t *part : {hours_, minutes_, suffix_, dots_[0], dots_[1]}) shown(part, music && page_.header);
     shown(date_, page_.header);
     shown(weekday_, music && page_.header);
-    if (music) {
-      // The time stands at the left, as wide as its digits, so the weekday and the date have the rest of the line.
-      lv_obj_set_width(time_, LV_SIZE_CONTENT);
-    }
 
     // The cells.
     for (int i = 0; i < MAX_ITEMS; ++i) {
@@ -261,7 +279,7 @@ class PageSaver : public tessera::Saver {
     for (int i = 0; i < KEYS; ++i) {
       shown(keys_[i], music && page_.key_shown[i]);
       if (!music || !page_.key_shown[i]) continue;
-      const Rect &k = page_.keys[i];
+      const Rect k = in_band(page_.keys[i]);
       put(keys_[i], k);
       lv_obj_t *icon = lv_obj_get_child(keys_[i], 0);
       lv_obj_set_width(icon, k.w);
@@ -299,6 +317,7 @@ class PageSaver : public tessera::Saver {
     ui::set_text(cell.value, value);
     ui::set_text(cell.name, label);
 
+    if (page_.kind != CellKind::WIDE && lv_obj_get_parent(cell.icon) != cell.box) lv_obj_set_parent(cell.icon, cell.box);
     if (page_.kind == CellKind::COMPACT) {
       // The icon at the left, the value over the name at its right.
       const int p = m.one * 6 / 5, s = m.icon_small, tx = p + s + m.one, tw = std::max(1, r.w - p - tx);
@@ -331,9 +350,16 @@ class PageSaver : public tessera::Saver {
       // A wide cell: the icon on a disc at the left, the value over the name.
       const int pad = m.small, disc = std::min(r.h - 2 * pad, m.one * 13 / 2);
       const int tx = pad + disc + m.small, tw = std::max(1, r.w - pad - tx);
+      // The largest of VALUE (when the cell is high enough), HEADLINE and TITLE that holds the whole value.
       const bool big = r.h - 2 * pad >= m.value + m.body;
-      Font vf = big ? Font::VALUE : Font::HEADLINE;
-      if (ui::text_width(value, vf) > tw) vf = big ? Font::HEADLINE : Font::TITLE;
+      Font vf = Font::TITLE;
+      for (Font f : {Font::VALUE, Font::HEADLINE}) {
+        if (f == Font::VALUE && !big) continue;
+        if (ui::text_width(value, f) <= tw) {
+          vf = f;
+          break;
+        }
+      }
       const int vh = vf == Font::VALUE ? m.value : (vf == Font::HEADLINE ? m.headline : m.title);
       const int top = (r.h - vh - m.body) / 2;
       put(cell.disc, {pad, (r.h - disc) / 2, disc, disc});
@@ -342,8 +368,9 @@ class PageSaver : public tessera::Saver {
       ui::set_font(cell.value, vf);
       lv_obj_set_style_text_align(cell.value, LV_TEXT_ALIGN_LEFT, 0);
       lv_obj_set_style_text_align(cell.name, LV_TEXT_ALIGN_LEFT, 0);
+      lv_obj_set_parent(cell.icon, cell.disc);
       lv_obj_set_width(cell.icon, disc);
-      lv_obj_set_pos(cell.icon, pad, (r.h - m.icon_small) / 2);
+      lv_obj_set_pos(cell.icon, 0, (disc - m.icon_small) / 2);
       lv_obj_set_width(cell.value, tw);
       lv_obj_set_pos(cell.value, tx, top);
       lv_obj_set_width(cell.name, tw);
@@ -354,7 +381,8 @@ class PageSaver : public tessera::Saver {
   // The time, the weekday and the date, in the screen's words and language.
   void paint_clock(uint32_t epoch) {
     const std::string time = tessera::clock_text(epoch);
-    ui::set_text(time_, music_ ? time : digits_only(time));
+    if (music_) paint_split_clock(time);
+    else ui::set_text(time_, digits_only(time));
     const tessera::LocalTime t = tessera::local_time(epoch);
     char key[12];
     std::snprintf(key, sizeof(key), "day_%d", t.weekday);
@@ -369,6 +397,33 @@ class PageSaver : public tessera::Saver {
       const std::string both = tessera::fill(plugin_->text("weekday_date"), "weekday", weekday);
       ui::set_text(date_, tessera::fill(both.c_str(), "date", date));
     }
+  }
+
+  // The time with the music: the hours, the two dots of the colon, the minutes, then AM or PM, from the left of the
+  // header, each part as wide as its text.
+  void paint_split_clock(const std::string &time) {
+    const ClockParts parts = clock_parts(time);
+    const Metrics &m = metrics_;
+    const int y = page_.time.y;
+    int x = page_.time.x;
+    const int hw = ui::text_width(parts.hours, Font::DIGITS);
+    ui::set_text(hours_, parts.hours);
+    put(hours_, {x, y, hw + 1, m.digits});
+    x += hw + 1;
+    const bool colon = !parts.minutes.empty();
+    for (int i = 0; i < 2; ++i) {
+      shown(dots_[i], colon && page_.header);
+      put(dots_[i], {x + (colon_.width - colon_.size) / 2, y + (i ? colon_.lower : colon_.upper), colon_.size,
+                     colon_.size});
+    }
+    if (colon) x += colon_.width;
+    const int mw = ui::text_width(parts.minutes, Font::DIGITS);
+    ui::set_text(minutes_, parts.minutes);
+    put(minutes_, {x, y, mw + 1, m.digits});
+    x += mw + 1 + m.one;
+    ui::set_text(suffix_, parts.suffix);
+    put(suffix_, {x, y + m.digits - m.body_large - m.one * 2, std::max(1, ui::text_width(parts.suffix, Font::BODY_LARGE) + 1),
+                  m.body_large});
   }
 
   // The bar and the two times: hidden for a stream without a length (a radio), painted only where they changed.
@@ -411,7 +466,8 @@ class PageSaver : public tessera::Saver {
   uint32_t features_ = 0, position_at_ = 0, epoch_ = 0;
   float duration_ = 0, position_ = 0;
   char player_[128] = "";
-  lv_obj_t *time_{}, *weekday_{}, *date_{}, *message_{};
+  lv_obj_t *time_{}, *hours_{}, *minutes_{}, *suffix_{}, *dots_[2]{}, *weekday_{}, *date_{}, *message_{};
+  Colon colon_;
   Cell cells_[MAX_ITEMS];
   lv_obj_t *band_{}, *cover_{}, *cover_icon_{}, *badge_icon_{}, *badge_{}, *title_{}, *elapsed_{}, *total_{};
   lv_obj_t *bar_{}, *fill_{}, *keys_[KEYS]{};
