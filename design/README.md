@@ -150,5 +150,6 @@ Home Assistant, trop long : « Éclaircies »), coupé de points s'il manque de 
 seconde rangée plus large). On garde la répartition dont la tuile la plus étroite est la plus proche de 2,2 fois plus
 large que haute, sans descendre sous 18 mm de large ni sous la hauteur d'une valeur et de son nom.
 
-Côté Home Assistant, un seul attribut de plus (le capteur en a 15 sur 16) : `weather`, une liste
-`[état, température, humidité, vent]` de l'entité météo choisie dans le modèle.
+Côté Home Assistant, un seul attribut de plus (le capteur en a 15 sur 16) : `weather`, une liste `[état, température]`
+de l'entité météo choisie dans le modèle (piste A retenue, intégrée à veille_v2 0.2.3 ; l'humidité et le vent de la
+piste B ne sont pas envoyés).
