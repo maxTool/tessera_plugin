@@ -1,0 +1,39 @@
+{
+  "_meta": { "name": "Français" },
+  "screen": {
+    "panel_empty": "Aucune entité à afficher. Dans Home Assistant, ajoutez l'étiquette Tessera veille aux entités voulues.",
+    "panel_waiting": "En attente de Home Assistant...",
+    "paused": "En pause",
+    "date": "{day} {month}",
+    "weekday_date": "{weekday} {date}",
+    "day_1": "Dimanche",
+    "day_2": "Lundi",
+    "day_3": "Mardi",
+    "day_4": "Mercredi",
+    "day_5": "Jeudi",
+    "day_6": "Vendredi",
+    "day_7": "Samedi",
+    "month_1": "janvier",
+    "month_2": "février",
+    "month_3": "mars",
+    "month_4": "avril",
+    "month_5": "mai",
+    "month_6": "juin",
+    "month_7": "juillet",
+    "month_8": "août",
+    "month_9": "septembre",
+    "month_10": "octobre",
+    "month_11": "novembre",
+    "month_12": "décembre"
+  },
+  "app": {
+    "name": "Veille",
+    "summary": "Une page de veille : l'heure, des entités Home Assistant et le titre Spotify avec ses commandes.",
+    "page_name": "Veille : page",
+    "page_example": "L'heure, la date, jusqu'à six entités choisies dans Home Assistant, et Spotify pendant la lecture",
+    "volume": "Touches de volume",
+    "volume_hint": "Volume - et + aux extrémités du bandeau. Maintenir Volume - pour couper le son.",
+    "colours": "Couleurs",
+    "colours_hint": "Icône en couleur d'accent quand l'entité est allumée ou ouverte, en rouge pour une alerte."
+  }
+}

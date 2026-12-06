@@ -1,0 +1,95 @@
+# Tessera Veille : le capteur que l'écran de veille « Veille : page » affiche.
+#
+# Un écran de veille de plugin ne lit qu'UNE entité (API des plugins Tessera). Ce capteur rassemble donc :
+# - les entités choisies (étiquette « Tessera veille », ou la liste de custom_templates/tessera_veille.jinja), 6 au
+#   plus, dans quatre attributs de même longueur que le plugin dessine en grille :
+#     labels : leurs noms        values : leurs valeurs (« 21,5 °C », « Ouvert », « Allumé »)
+#     icons  : leurs icônes      tones  : « on » (actif), « alert » (alerte) ou rien
+# - le lecteur Spotify que suit le bandeau musique (macro veille_lecteur du même fichier) : player, media_name,
+#   media_state, media_title, media_artist, media_duration, media_position, media_position_at (secondes depuis 1970),
+#   media_features et media_muted.
+#
+# Installation :
+#   1. Copier ce fichier dans <config>/packages/ et custom_templates/tessera_veille.jinja dans <config>/custom_templates/.
+#   2. configuration.yaml doit charger les packages :
+#        homeassistant:
+#          packages: !include_dir_named packages
+#   3. Redémarrer Home Assistant (la première fois), ensuite « Recharger les entités de modèle » suffit.
+#   4. Créer l'étiquette « Tessera veille » et la poser sur les entités à afficher (6 au plus).
+#
+# L'état du capteur est le nombre d'entités affichées.
+template:
+  - sensor:
+      - name: "Tessera veille"
+        unique_id: tessera_veille
+        icon: mdi:monitor
+        state: >
+          {% from 'tessera_veille.jinja' import veille_ids %}
+          {{ veille_ids() | from_json | count }}
+        attributes:
+          labels: >
+            {% from 'tessera_veille.jinja' import veille_items %}
+            {{ veille_items() | from_json | map(attribute='n') | list }}
+          values: >
+            {% from 'tessera_veille.jinja' import veille_items %}
+            {{ veille_items() | from_json | map(attribute='v') | list }}
+          icons: >
+            {% from 'tessera_veille.jinja' import veille_items %}
+            {{ veille_items() | from_json | map(attribute='i') | list }}
+          tones: >
+            {% from 'tessera_veille.jinja' import veille_items %}
+            {{ veille_items() | from_json | map(attribute='t') | list }}
+          player: >
+            {% from 'tessera_veille.jinja' import veille_lecteur %}
+            {{ veille_lecteur() }}
+          media_name: >
+            {% from 'tessera_veille.jinja' import veille_lecteur %}
+            {% set p = veille_lecteur() %}
+            {{ (state_attr(p, 'friendly_name') or '') if p else '' }}
+          media_state: >
+            {% from 'tessera_veille.jinja' import veille_lecteur %}
+            {% set p = veille_lecteur() %}
+            {{ states(p) if p else 'off' }}
+          media_title: >
+            {% from 'tessera_veille.jinja' import veille_lecteur %}
+            {% set p = veille_lecteur() %}
+            {{ (state_attr(p, 'media_title') or '') if p else '' }}
+          media_artist: >
+            {% from 'tessera_veille.jinja' import veille_lecteur %}
+            {% set p = veille_lecteur() %}
+            {{ (state_attr(p, 'media_artist') or '') if p else '' }}
+          media_duration: >
+            {% from 'tessera_veille.jinja' import veille_lecteur %}
+            {% set p = veille_lecteur() %}
+            {{ (state_attr(p, 'media_duration') | float(0)) if p else 0 }}
+          media_position: >
+            {% from 'tessera_veille.jinja' import veille_lecteur %}
+            {% set p = veille_lecteur() %}
+            {{ (state_attr(p, 'media_position') | float(0)) if p else 0 }}
+          media_position_at: >
+            {% from 'tessera_veille.jinja' import veille_lecteur %}
+            {% set p = veille_lecteur() %}
+            {{ (as_timestamp(state_attr(p, 'media_position_updated_at'), 0) | int) if p else 0 }}
+          media_features: >
+            {% from 'tessera_veille.jinja' import veille_lecteur %}
+            {% set p = veille_lecteur() %}
+            {{ (state_attr(p, 'supported_features') | int(0)) if p else 0 }}
+          media_muted: >
+            {% from 'tessera_veille.jinja' import veille_lecteur %}
+            {% set p = veille_lecteur() %}
+            {{ (state_attr(p, 'is_volume_muted') | bool(false)) if p else false }}
+
+# Le capteur suit les changements des entités affichées. Une étiquette posée ou retirée est prise en compte au
+# prochain changement de l'une d'elles ; pour l'appliquer tout de suite, cette automatisation le met à jour chaque
+# minute (facultatif : la supprimer si inutile).
+automation:
+  - id: tessera_veille_rafraichir
+    alias: "Tessera veille : rafraîchir la liste"
+    mode: single
+    triggers:
+      - trigger: time_pattern
+        minutes: "/1"
+    actions:
+      - action: homeassistant.update_entity
+        target:
+          entity_id: sensor.tessera_veille

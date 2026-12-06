@@ -27,8 +27,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        plugin: [veille_v1]
+        plugin: [veille_v1, veille_v2]
         board: [cyd, waveshare4b, jc8012p4a1v3]
+        # veille_v2 is drawn for the Waveshare 4B alone: only that screen is built and checked.
+        exclude:
+          - { plugin: veille_v2, board: cyd }
+          - { plugin: veille_v2, board: jc8012p4a1v3 }
     name: firmware (${{ matrix.plugin }}, ${{ matrix.board }})
     steps:
       - uses: actions/checkout@v5

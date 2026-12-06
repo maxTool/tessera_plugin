@@ -1,0 +1,140 @@
+{#- Tessera Veille : les entités que l'écran de veille affiche (6 au plus), comment les écrire, et le lecteur Spotify
+    que son bandeau musique suit.
+    À copier dans <config>/custom_templates/ puis Outils de développement > Actions > « Recharger les modèles
+    personnalisés » (homeassistant.reload_custom_templates).
+
+    CHOIX DES ENTITÉS
+    - Par défaut : toutes les entités qui portent l'étiquette « Tessera veille » (Paramètres > Zones, étiquettes et
+      zones > Étiquettes), triées par identifiant. N'importe quel domaine : sensor, binary_sensor, light, switch,
+      climate, cover, lock, person, weather, media_player...
+    - Pour un ordre précis : remplir LISTE ci-dessous, par exemple
+        {%- set liste = ['sensor.salon_temperature', 'light.salon', 'binary_sensor.porte_entree'] -%}
+      La liste remplace alors l'étiquette.
+
+    LECTEUR MUSIQUE
+    - Par défaut : le premier media_player dont l'identifiant contient « spotify ».
+    - Pour un autre lecteur : remplir LECTEUR dans la macro veille_lecteur(), par exemple
+        {%- set lecteur = 'media_player.spotify_maxime' -%} -#}
+
+{%- macro veille_ids() -%}
+  {%- set liste = [] -%}
+  {%- set ids = liste if liste else (label_entities('tessera_veille') | sort) -%}
+  {{- ids[:6] | to_json -}}
+{%- endmacro -%}
+
+{#- Le lecteur que suit le bandeau musique : LECTEUR s'il est rempli, sinon le premier lecteur Spotify ; vide sans
+    lecteur. -#}
+{%- macro veille_lecteur() -%}
+  {%- set lecteur = '' -%}
+  {%- set spotify = states.media_player | map(attribute='entity_id') | select('search', 'spotify') | list -%}
+  {{- lecteur if lecteur else (spotify[0] if spotify else '') -}}
+{%- endmacro -%}
+
+{#- Un nombre à la française : 21,5 ; 54 ; 1043,6. -#}
+{%- macro veille_nombre(x) -%}
+  {%- set r = (x | float(0)) | round(1) -%}
+  {%- if r == (r | int) -%}{{ r | int }}{%- else -%}{{ (r | string) | replace('.', ',') }}{%- endif -%}
+{%- endmacro -%}
+
+{#- Chaque entité : n (son nom), v (sa valeur avec l'unité), i (une icône Material Design Icons que l'écran connaît,
+    components/veille/icons.h), t (« on », « alert » ou rien). -#}
+{%- macro veille_items() -%}
+  {%- set capteurs = {
+      'temperature': 'thermometer', 'humidity': 'water-percent', 'power': 'flash', 'energy': 'lightning-bolt',
+      'battery': 'battery', 'carbon_dioxide': 'molecule-co2', 'pm25': 'air-filter', 'pm10': 'air-filter',
+      'pm1': 'air-filter', 'volatile_organic_compounds': 'air-filter', 'illuminance': 'sun-wireless',
+      'pressure': 'gauge', 'atmospheric_pressure': 'gauge', 'voltage': 'flash', 'current': 'flash', 'gas': 'fire',
+      'water': 'water', 'precipitation': 'weather-rainy', 'wind_speed': 'weather-windy', 'timestamp': 'clock-outline',
+      'duration': 'timer-outline' } -%}
+  {#- binary_sensor : [icône si on, icône si off] -#}
+  {%- set binaires = {
+      'door': ['door-open', 'door-closed'], 'opening': ['door-open', 'door-closed'],
+      'window': ['window-open', 'window-closed'], 'garage_door': ['garage-open', 'garage'],
+      'motion': ['motion-sensor', 'motion-sensor'], 'occupancy': ['motion-sensor', 'motion-sensor'],
+      'presence': ['home-account', 'home'], 'smoke': ['smoke-detector', 'smoke-detector'],
+      'carbon_monoxide': ['alert-circle', 'smoke-detector'], 'gas': ['alert-circle', 'fire'],
+      'moisture': ['water-alert', 'water'], 'problem': ['alert-circle', 'alert-circle'],
+      'safety': ['alert-circle', 'shield-home'], 'tamper': ['alert-circle', 'shield-home'],
+      'battery': ['battery-alert', 'battery'], 'lock': ['lock-open', 'lock'], 'plug': ['power-plug', 'power-plug-off'],
+      'power': ['flash', 'flash'], 'light': ['lightbulb', 'lightbulb'], 'connectivity': ['wifi', 'wifi'],
+      'running': ['fan', 'fan-off'], 'heat': ['fire', 'fire'], 'cold': ['snowflake', 'snowflake'],
+      'sound': ['bell', 'bell'], 'vibration': ['bell', 'bell'] } -%}
+  {%- set meteo = {
+      'sunny': 'weather-sunny', 'clear-night': 'weather-night', 'partlycloudy': 'weather-partly-cloudy',
+      'cloudy': 'weather-cloudy', 'rainy': 'weather-rainy', 'pouring': 'weather-pouring', 'snowy': 'weather-snowy',
+      'snowy-rainy': 'weather-snowy', 'hail': 'weather-snowy', 'fog': 'weather-fog', 'windy': 'weather-windy',
+      'windy-variant': 'weather-windy', 'lightning': 'weather-lightning', 'lightning-rainy': 'weather-lightning',
+      'exceptional': 'alert-circle' } -%}
+  {%- set alertes = ['smoke', 'carbon_monoxide', 'gas', 'moisture', 'problem', 'safety', 'tamper'] -%}
+  {%- set actifs = ['on', 'open', 'opening', 'home', 'playing', 'unlocked', 'cleaning', 'above_horizon', 'active'] -%}
+  {%- set ns = namespace(items=[]) -%}
+  {%- for id in veille_ids() | from_json -%}
+    {%- set domaine = id.split('.')[0] -%}
+    {%- set s = states(id) -%}
+    {%- set dc = state_attr(id, 'device_class') or '' -%}
+    {%- set unite = state_attr(id, 'unit_of_measurement') or '' -%}
+    {%- set nom = state_attr(id, 'friendly_name') or id -%}
+
+    {#- La valeur -#}
+    {%- if s in ['unavailable', 'unknown'] -%}
+      {%- set valeur = '-' -%}
+    {%- elif domaine == 'climate' and state_attr(id, 'current_temperature') is not none -%}
+      {%- set valeur = veille_nombre(state_attr(id, 'current_temperature')) ~ ' °C' -%}
+    {%- elif domaine == 'weather' and state_attr(id, 'temperature') is not none -%}
+      {%- set valeur = state_translated(id) ~ ', ' ~ veille_nombre(state_attr(id, 'temperature')) ~ '°' -%}
+    {%- elif domaine == 'media_player' and s in ['playing', 'paused'] and state_attr(id, 'media_title') -%}
+      {%- set valeur = state_attr(id, 'media_title') -%}
+    {%- elif dc == 'timestamp' -%}
+      {%- set valeur = as_timestamp(s, 0) | timestamp_custom('%d/%m %H:%M') -%}
+    {%- elif is_number(s) -%}
+      {%- set valeur = veille_nombre(s) ~ ((' ' ~ unite) if unite else '') -%}
+    {%- else -%}
+      {%- set valeur = state_translated(id) -%}
+    {%- endif -%}
+
+    {#- L'icône : celle de l'entité, sinon selon son domaine, sa classe et son état -#}
+    {%- set icone = (state_attr(id, 'icon') or '') | replace('mdi:', '') -%}
+    {%- if not icone -%}
+      {%- if domaine == 'sensor' -%}
+        {%- set icone = capteurs.get(dc, 'gauge') -%}
+      {%- elif domaine == 'binary_sensor' -%}
+        {%- set paire = binaires.get(dc, ['eye', 'eye']) -%}
+        {%- set icone = paire[0] if s == 'on' else paire[1] -%}
+      {%- elif domaine == 'light' -%}{%- set icone = 'lightbulb' -%}
+      {%- elif domaine == 'switch' -%}{%- set icone = 'power-plug' if s == 'on' else 'power-plug-off' -%}
+      {%- elif domaine == 'input_boolean' -%}{%- set icone = 'toggle-switch' -%}
+      {%- elif domaine == 'fan' -%}{%- set icone = 'fan' if s == 'on' else 'fan-off' -%}
+      {%- elif domaine == 'climate' -%}{%- set icone = 'thermostat' -%}
+      {%- elif domaine == 'water_heater' -%}{%- set icone = 'radiator' -%}
+      {%- elif domaine == 'cover' -%}
+        {%- set icone = ('garage-open' if s == 'open' else 'garage') if dc == 'garage'
+                        else ('window-shutter-open' if s in ['open', 'opening'] else 'window-shutter') -%}
+      {%- elif domaine == 'lock' -%}{%- set icone = 'lock-open' if s == 'unlocked' else 'lock' -%}
+      {%- elif domaine in ['person', 'device_tracker'] -%}{%- set icone = 'home-account' if s == 'home' else 'account' -%}
+      {%- elif domaine == 'media_player' -%}{%- set icone = 'spotify' if 'spotify' in id else 'speaker' -%}
+      {%- elif domaine == 'weather' -%}{%- set icone = meteo.get(s, 'weather-partly-cloudy') -%}
+      {%- elif domaine == 'alarm_control_panel' -%}{%- set icone = 'shield-off' if s == 'disarmed' else 'shield-home' -%}
+      {%- elif domaine == 'vacuum' -%}{%- set icone = 'robot-vacuum' -%}
+      {%- elif domaine == 'sun' -%}{%- set icone = 'weather-sunny' if s == 'above_horizon' else 'weather-night' -%}
+      {%- elif domaine == 'calendar' -%}{%- set icone = 'calendar' -%}
+      {%- elif domaine == 'timer' -%}{%- set icone = 'timer-outline' -%}
+      {%- elif domaine == 'camera' -%}{%- set icone = 'eye' -%}
+      {%- else -%}{%- set icone = 'gauge' -%}
+      {%- endif -%}
+    {%- endif -%}
+
+    {#- Le ton : alerte (fumée, fuite, alarme déclenchée), actif (allumé, ouvert, présent, en lecture), ou neutre -#}
+    {%- if (domaine == 'binary_sensor' and dc in alertes and s == 'on') or (domaine == 'alarm_control_panel' and s == 'triggered') -%}
+      {%- set ton = 'alert' -%}
+    {%- elif domaine == 'climate' -%}
+      {%- set ton = 'on' if state_attr(id, 'hvac_action') in ['heating', 'cooling'] else '' -%}
+    {%- elif s in actifs -%}
+      {%- set ton = 'on' -%}
+    {%- else -%}
+      {%- set ton = '' -%}
+    {%- endif -%}
+
+    {%- set ns.items = ns.items + [{'n': nom[:40], 'v': (valeur | string)[:40], 'i': icone, 't': ton}] -%}
+  {%- endfor -%}
+  {{- ns.items | to_json -}}
+{%- endmacro -%}

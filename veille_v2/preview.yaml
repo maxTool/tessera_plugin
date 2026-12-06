@@ -1,0 +1,90 @@
+# What tools/preview.py of tessera-plugins shows (docs/PREVIEW.md, "Screensavers"). The first one makes the store
+# picture. The page gets what sensor.tessera_veille (homeassistant/packages/tessera_veille.yaml) sends: the entities in
+# four lists, and the Spotify player in `player` and the `media_*` attributes.
+savers:
+  - saver: page
+    name: Spotify playing, six entities
+    data:
+      state: "6"
+      name: Tessera veille
+      entity: sensor.tessera_veille
+      attributes:
+        labels: [Nuageux, Salon, Lampe salon, Chambre, Cuisine, Extérieur]
+        values: ["12 °C", "21,5 °C", Allumée, "19 °C", Éteinte, "8,2 °C"]
+        icons: [weather-cloudy, thermometer, lightbulb, thermometer, lightbulb, thermometer]
+        tones: ["", "", "on", "", "", ""]
+        player: media_player.spotify_maxime
+        media_name: Spotify Maxime
+        media_state: playing
+        media_title: Evening Drive
+        media_artist: Nova Coast
+        media_duration: 214
+        media_position: 81
+        media_position_at: 0
+        media_features: 17467
+        media_muted: false
+  - saver: page
+    name: Spotify paused, an alert
+    data:
+      state: "6"
+      name: Tessera veille
+      entity: sensor.tessera_veille
+      attributes:
+        labels: [Salon, Chambre, Fenêtre bureau, Détecteur fumée, Garage, Maxime]
+        values: ["21,5 °C", "19 °C", Ouverte, Détecté, Fermé, Domicile]
+        icons: [thermometer, thermometer, window-open, smoke-detector, garage, home-account]
+        tones: ["", "", "on", "alert", "", "on"]
+        player: media_player.spotify_maxime
+        media_name: Spotify Maxime
+        media_state: paused
+        media_title: The Long Road Home Through the Valley of the Quiet Rivers
+        media_artist: Morning Radio
+        media_duration: 3753
+        media_position: 1210
+        media_position_at: 0
+        media_features: 17467
+        media_muted: true
+  - saver: page
+    name: No music, six entities
+    data:
+      state: "6"
+      name: Tessera veille
+      entity: sensor.tessera_veille
+      attributes:
+        labels: [Nuageux, Salon, Lampe salon, Chambre, Cuisine, Extérieur]
+        values: ["12 °C", "21,5 °C", Allumée, "19 °C", Éteinte, "8,2 °C"]
+        icons: [weather-cloudy, thermometer, lightbulb, thermometer, lightbulb, thermometer]
+        tones: ["", "", "on", "", "", ""]
+        player: media_player.spotify_maxime
+        media_state: idle
+  - saver: page
+    name: No music, four entities
+    data:
+      state: "4"
+      name: Tessera veille
+      entity: sensor.tessera_veille
+      attributes:
+        labels: [Extérieur, Production solaire, Porte d'entrée, Alarme]
+        values: ["8,2 °C", "2,4 kW", Fermée, Désactivée]
+        icons: [thermometer, solar-power, door-closed, shield-off]
+        tones: ["", "", "", ""]
+  - saver: page
+    name: A radio without volume, two entities
+    options: { volume: false }
+    data:
+      state: "2"
+      name: Tessera veille
+      entity: sensor.tessera_veille
+      attributes:
+        labels: [Extérieur, Salon]
+        values: ["8,2 °C", "21,5 °C"]
+        icons: [thermometer, thermometer]
+        tones: ["", ""]
+        player: media_player.radio
+        media_name: Radio
+        media_state: playing
+        media_title: Morning Radio
+        media_features: 16385
+  - saver: page
+    name: Nothing labelled yet
+    data: { state: "0", name: Tessera veille, entity: sensor.tessera_veille, attributes: { labels: [], values: [], icons: [], tones: [] } }

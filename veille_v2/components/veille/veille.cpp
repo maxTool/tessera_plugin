@@ -1,0 +1,425 @@
+#include "veille.h"
+#include "icons.h"
+#include "veille_logic.h"
+#include <algorithm>
+#include <cstdio>
+#include <cstring>
+#include <string>
+
+namespace esphome::veille {
+
+using tessera::Font;
+using tessera::Tone;
+namespace ui = tessera::ui;
+
+// =====================================================================================================================
+// The page: one step of its own (plugin API 0.14), drawn as design/v1 track A "Bandeau" for the Waveshare
+// ESP32-S3-Touch-LCD-4B (480x480), and laid out in proportion on any other glass (veille_logic.h, layout()).
+//
+// Its entity is the sensor of homeassistant/packages/tessera_veille.yaml. A saver reads one entity only, so the sensor
+// carries everything: the entities the person picked (by the label "Tessera veille"), as four lists of the same
+// length, `labels`, `values`, `icons` and `tones`; and the Spotify player it follows, in `player` and the `media_*`
+// attributes.
+//
+// While the player plays or pauses: the time and the date at the top, up to six entities in two rows of three, and the
+// band of the music at the bottom (the title and the artist, where the track stands, five keys that work without
+// waking the screen). Otherwise: the time in large digits and the entities over the rest of the glass.
+//
+// The cover: a step of its own may show Home Assistant's pictures of its own entity only. The sensor's `entity:`
+// picture keeps one address for every track, and the app keeps its painted picture by that address: the first cover
+// would stay on the glass. Spotify's own cover (/api/media_player_proxy/...) is not an address a plugin may name. So
+// the place of the cover shows the mark of the music until Tessera lets a step of its own follow a player's cover.
+// =====================================================================================================================
+
+// Icons of Tessera's set.
+constexpr uint32_t ICON_PLAY = 0xF040A, ICON_PAUSE = 0xF03E4, ICON_NEXT = 0xF04AD, ICON_PREVIOUS = 0xF04AE,
+                   ICON_VOLUME_UP = 0xF075D, ICON_VOLUME_DOWN = 0xF075E, ICON_MUTED = 0xF0581, ICON_SPOTIFY = 0xF04C7,
+                   ICON_MUSIC = 0xF075A;
+
+class PageSaver : public tessera::Saver {
+ public:
+  explicit PageSaver(tessera::Plugin *plugin) : plugin_(plugin) {}
+
+  void show(const tessera::SaverContext &c) override {
+    colours_ = c.options["colours"] | true;
+    volume_ = c.options["volume"] | true;
+    metrics_ = metrics_of(c.width, c.height);
+    const Metrics &m = metrics_;
+
+    // The header. Its fonts and places change with the music (place()).
+    time_ = ui::label(c.parent, Font::DIGITS, theme::INK);
+    weekday_ = ui::label(c.parent, Font::BODY_LARGE, theme::INK);
+    lv_obj_set_style_text_align(weekday_, LV_TEXT_ALIGN_RIGHT, 0);
+    date_ = ui::label(c.parent, Font::BODY_LARGE, theme::MUTED);
+
+    // The cells of the entities: a card, the icon, the value and the name.
+    for (auto &cell : cells_) {
+      cell.box = ui::block(c.parent, theme::CARD);
+      lv_obj_set_style_radius(cell.box, m.small, 0);
+      cell.disc = ui::block(cell.box, theme::TRACK);
+      lv_obj_set_style_radius(cell.disc, LV_RADIUS_CIRCLE, 0);
+      cell.icon = ui::label(cell.box, Font::ICON_SMALL, theme::MUTED);
+      lv_obj_set_style_text_align(cell.icon, LV_TEXT_ALIGN_CENTER, 0);
+      cell.value = ui::label(cell.box, Font::TITLE, theme::INK);
+      cell.name = ui::label(cell.box, Font::BODY, theme::MUTED);
+      lv_obj_add_flag(cell.box, LV_OBJ_FLAG_HIDDEN);
+    }
+    // What the page says while it has no entity to show.
+    message_ = ui::text(c.parent, Font::BODY_LARGE, theme::MUTED);
+    lv_obj_set_style_text_align(message_, LV_TEXT_ALIGN_CENTER, 0);
+    lv_obj_add_flag(message_, LV_OBJ_FLAG_HIDDEN);
+
+    // The band of the music.
+    band_ = ui::block(c.parent, theme::CARD);
+    lv_obj_set_style_radius(band_, m.gap, 0);
+    cover_ = ui::block(band_, theme::RAISED);
+    lv_obj_set_style_radius(cover_, m.one * 3 / 2, 0);
+    cover_icon_ = ui::label(cover_, Font::ICON, theme::MUTED);
+    lv_obj_set_style_text_align(cover_icon_, LV_TEXT_ALIGN_CENTER, 0);
+    ui::set_text(cover_icon_, ui::icon(ICON_MUSIC));
+    badge_icon_ = ui::label(band_, Font::ICON_SMALL, theme::MUTED);
+    badge_ = ui::label(band_, Font::BODY, theme::MUTED);
+    title_ = ui::label(band_, Font::TITLE, theme::INK);
+    elapsed_ = ui::label(band_, Font::BODY, theme::MUTED);
+    lv_obj_set_style_text_align(elapsed_, LV_TEXT_ALIGN_RIGHT, 0);
+    total_ = ui::label(band_, Font::BODY, theme::MUTED);
+    bar_ = ui::block(band_, theme::TRACK);
+    fill_ = ui::block(bar_, theme::ACCENT);
+    lv_obj_add_flag(fill_, LV_OBJ_FLAG_HIDDEN);
+    // The keys: round, an icon in each; play and pause in the accent.
+    for (int i = 0; i < KEYS; ++i) {
+      lv_obj_t *k = ui::block(c.parent, i == PLAY_PAUSE ? theme::ACCENT : theme::RAISED);
+      lv_obj_set_style_radius(k, LV_RADIUS_CIRCLE, 0);
+      lv_obj_t *icon = ui::label(k, Font::ICON, i == PLAY_PAUSE ? theme::ON_ACCENT : theme::INK);
+      lv_obj_set_style_text_align(icon, LV_TEXT_ALIGN_CENTER, 0);
+      lv_obj_add_flag(k, LV_OBJ_FLAG_HIDDEN);
+      ui::takes_taps(k);
+      keys_[i] = k;
+    }
+    place(false, 0);
+  }
+
+  void on_state(JsonObjectConst data) override {
+    JsonObjectConst a = data["attributes"];
+
+    // The music.
+    std::snprintf(player_, sizeof(player_), "%s", a["player"] | "");
+    const char *state = a["media_state"] | "";
+    playing_ = std::strcmp(state, "playing") == 0;
+    muted_ = a["media_muted"] | false;
+    features_ = a["media_features"] | 0u;
+    duration_ = a["media_duration"] | 0.0f;
+    position_ = a["media_position"] | 0.0f;
+    position_at_ = static_cast<uint32_t>(a["media_position_at"] | 0.0);
+    const bool music = music_shown(state, player_);
+
+    // The entities.
+    JsonArrayConst labels = a["labels"], values = a["values"], icons = a["icons"], tones = a["tones"];
+    const int n = labels.isNull() ? 0 : std::min<int>(labels.size(), MAX_ITEMS);
+    bool keys[KEYS];
+    keys_of(features_, volume_, keys);
+    if (music != music_ || n != count_ || std::memcmp(keys, keys_wanted_, sizeof(keys)) != 0) {
+      std::memcpy(keys_wanted_, keys, sizeof(keys));
+      place(music, n);
+    }
+    for (int i = 0; i < page_.shown; ++i) paint_cell(i, labels[i] | "", values[i] | "", icons[i] | "", tones[i] | "");
+    if (n == 0) {
+      // No entity yet: the sensor is new, or no entity carries the label. Say what to do, under the clock.
+      ui::set_text(message_, plugin_->text(data["wait"].isNull() ? "panel_empty" : "panel_waiting"));
+    }
+
+    if (music_) {
+      const bool spotify = std::strstr(player_, "spotify") != nullptr;
+      ui::set_text(badge_icon_, ui::icon(spotify ? ICON_SPOTIFY : ICON_MUSIC));
+      ui::set_tone(badge_icon_, spotify ? Tone::GOOD : Tone::NORMAL, theme::MUTED);
+      std::string badge = spotify ? "Spotify" : std::string(a["media_name"] | "");
+      if (!playing_) badge += std::string(badge.empty() ? "" : " \xC2\xB7 ") + plugin_->text("paused");
+      ui::set_text(badge_, badge);
+      ui::set_text(title_, track_text(a["media_title"] | "", a["media_artist"] | ""));
+      ui::set_text(lv_obj_get_child(keys_[PLAY_PAUSE], 0), ui::icon(playing_ ? ICON_PAUSE : ICON_PLAY));
+      ui::set_text(lv_obj_get_child(keys_[VOL_DOWN], 0), ui::icon(muted_ ? ICON_MUTED : ICON_VOLUME_DOWN));
+      ui::set_text(lv_obj_get_child(keys_[PREVIOUS], 0), ui::icon(ICON_PREVIOUS));
+      ui::set_text(lv_obj_get_child(keys_[NEXT], 0), ui::icon(ICON_NEXT));
+      ui::set_text(lv_obj_get_child(keys_[VOL_UP], 0), ui::icon(ICON_VOLUME_UP));
+      paint_progress(epoch_);
+    }
+  }
+
+  void on_tick(uint32_t epoch) override {
+    epoch_ = epoch;
+    if (!epoch) return;
+    paint_clock(epoch);
+    if (music_) paint_progress(epoch);
+  }
+
+  // The keys. Play and pause, and the mute, go through wish(): the player is not the step's entity, so the key shows
+  // its other face when Home Assistant reports it, through the sensor, in on_state. The rest go as actions.
+  void on_tap() override {
+    if (!music_ || !player_[0]) return;
+    const Key key = key_at(tessera::tap_point());
+    switch (key) {
+      case PLAY_PAUSE:
+        tessera::wish(player_, tessera::Wish::PLAYING, playing_ ? "0" : "1");
+        break;
+      case PREVIOUS:
+        tessera::action("media_player.media_previous_track", player_);
+        break;
+      case NEXT:
+        tessera::action("media_player.media_next_track", player_);
+        break;
+      case VOL_DOWN:
+      case VOL_UP:
+        // A muted player: the first tap on a volume key takes the mute off and changes nothing else.
+        if (muted_ && (features_ & VOLUME_MUTE)) tessera::wish(player_, tessera::Wish::MUTED, "0");
+        else tessera::action(key == VOL_UP ? "media_player.volume_up" : "media_player.volume_down", player_);
+        break;
+      default:
+        break;
+    }
+  }
+
+  // Volume down held for a second and a half mutes the player, or takes the mute off.
+  void on_hold() override {
+    if (music_ && player_[0] && key_at(tessera::tap_point()) == VOL_DOWN && (features_ & VOLUME_MUTE))
+      tessera::wish(player_, tessera::Wish::MUTED, muted_ ? "0" : "1");
+  }
+
+ private:
+  struct Cell {
+    lv_obj_t *box{}, *disc{}, *icon{}, *value{}, *name{};
+  };
+
+  // The board's sizes, through ui::mm() and its fonts (veille_logic.h, Metrics).
+  static Metrics metrics_of(int width, int height) {
+    Metrics m;
+    m.width = width, m.height = height;
+    m.margin = ui::mm(5), m.gap = ui::mm(3), m.small = ui::mm(2), m.one = ui::mm(1), m.key = ui::mm(10);
+    m.bar = std::max(ui::px(4), ui::mm(1));
+    m.wide_cell = ui::mm(24);
+    m.digits = ui::line_height(Font::DIGITS), m.digits_large = ui::line_height(Font::DIGITS_LARGE);
+    m.value = ui::line_height(Font::VALUE), m.headline = ui::line_height(Font::HEADLINE);
+    m.title = ui::line_height(Font::TITLE), m.body_large = ui::line_height(Font::BODY_LARGE);
+    m.body = ui::line_height(Font::BODY), m.icon = ui::line_height(Font::ICON);
+    m.icon_small = ui::line_height(Font::ICON_SMALL);
+    m.times = ui::text_width("00:00", Font::BODY);
+    return m;
+  }
+
+  static void put(lv_obj_t *obj, const Rect &r) {
+    lv_obj_set_pos(obj, r.x, r.y);
+    lv_obj_set_size(obj, std::max(1, r.w), std::max(1, r.h));
+  }
+  static void shown(lv_obj_t *obj, bool on) {
+    if (on) lv_obj_remove_flag(obj, LV_OBJ_FLAG_HIDDEN);
+    else lv_obj_add_flag(obj, LV_OBJ_FLAG_HIDDEN);
+  }
+  // A rectangle of the glass inside the band.
+  Rect in_band(Rect r) const { return {r.x - page_.band.x, r.y - page_.band.y, r.w, r.h}; }
+
+  // Where everything stands, with the music or without, for `n` entities: positions, sizes and fonts only.
+  void place(bool music, int n) {
+    music_ = music;
+    count_ = n;
+    page_ = layout(metrics_, n, music, keys_wanted_);
+    const Metrics &m = metrics_;
+
+    // The header.
+    ui::set_font(time_, music ? Font::DIGITS : Font::DIGITS_LARGE);
+    lv_obj_set_style_text_align(time_, music ? LV_TEXT_ALIGN_LEFT : LV_TEXT_ALIGN_CENTER, 0);
+    lv_obj_set_style_text_align(date_, music ? LV_TEXT_ALIGN_RIGHT : LV_TEXT_ALIGN_CENTER, 0);
+    put(time_, page_.time);
+    put(date_, page_.date);
+    put(weekday_, page_.weekday);
+    shown(time_, page_.header);
+    shown(date_, page_.header);
+    shown(weekday_, music && page_.header);
+    if (music) {
+      // The time stands at the left, as wide as its digits, so the weekday and the date have the rest of the line.
+      lv_obj_set_width(time_, LV_SIZE_CONTENT);
+    }
+
+    // The cells.
+    for (int i = 0; i < MAX_ITEMS; ++i) {
+      Cell &cell = cells_[i];
+      if (i >= page_.shown) {
+        lv_obj_add_flag(cell.box, LV_OBJ_FLAG_HIDDEN);
+        continue;
+      }
+      put(cell.box, cell_rect(page_, i, m.small));
+      shown(cell.disc, page_.kind == CellKind::WIDE);
+      lv_obj_remove_flag(cell.box, LV_OBJ_FLAG_HIDDEN);
+    }
+    if (n == 0) {
+      const Rect &g = page_.grid;
+      lv_obj_set_size(message_, std::max(1, g.w), std::max(1, std::min(g.h, 3 * m.body_large)));
+      lv_obj_set_pos(message_, g.x, g.y + std::max(0, (g.h - 3 * m.body_large) / 2));
+    }
+    shown(message_, n == 0 && page_.grid.h > m.body_large);
+
+    // The band.
+    shown(band_, music);
+    for (int i = 0; i < KEYS; ++i) {
+      shown(keys_[i], music && page_.key_shown[i]);
+      if (!music || !page_.key_shown[i]) continue;
+      const Rect &k = page_.keys[i];
+      put(keys_[i], k);
+      lv_obj_t *icon = lv_obj_get_child(keys_[i], 0);
+      lv_obj_set_width(icon, k.w);
+      lv_obj_set_pos(icon, 0, (k.h - m.icon) / 2);
+    }
+    if (!music) return;
+    put(band_, page_.band);
+    put(cover_, in_band(page_.cover));
+    lv_obj_set_width(cover_icon_, page_.cover.w);
+    lv_obj_set_pos(cover_icon_, 0, (page_.cover.h - m.icon) / 2);
+    put(badge_icon_, in_band(page_.badge_icon));
+    put(badge_, in_band(page_.badge));
+    put(title_, in_band(page_.title));
+    put(elapsed_, in_band(page_.elapsed));
+    put(total_, in_band(page_.total));
+    put(bar_, in_band(page_.bar));
+    lv_obj_set_style_radius(bar_, page_.bar.h / 2, 0);
+    lv_obj_set_style_radius(fill_, page_.bar.h / 2, 0);
+    lv_obj_set_size(fill_, 1, page_.bar.h);
+    lv_obj_set_pos(fill_, 0, 0);
+    fill_w_ = -1;
+    if (epoch_) paint_clock(epoch_);
+  }
+
+  // One entity in its cell: the icon in its tone, the value in the largest font that fits, the name.
+  void paint_cell(int i, const char *label, const char *value, const char *icon, const char *tone) {
+    Cell &cell = cells_[i];
+    const Metrics &m = metrics_;
+    const Rect r = cell_rect(page_, i, m.small);
+    const Mood mood = colours_ ? mood_of(tone) : Mood::NORMAL;
+    ui::set_text(cell.icon, ui::icon(icon_by_name(icon)));
+    ui::set_tone(cell.icon, mood == Mood::ON ? Tone::ACCENT : (mood == Mood::ALERT ? Tone::ALERT : Tone::NORMAL),
+                 page_.kind == CellKind::WIDE ? theme::INK : theme::MUTED);
+    ui::set_tone(cell.value, mood == Mood::ALERT ? Tone::ALERT : Tone::NORMAL, theme::INK);
+    ui::set_text(cell.value, value);
+    ui::set_text(cell.name, label);
+
+    if (page_.kind == CellKind::COMPACT) {
+      // The icon at the left, the value over the name at its right.
+      const int p = m.one * 6 / 5, s = m.icon_small, tx = p + s + m.one, tw = std::max(1, r.w - p - tx);
+      const int top = (r.h - m.title - m.body) / 2;
+      ui::set_font(cell.value, Font::TITLE);
+      lv_obj_set_style_text_align(cell.value, LV_TEXT_ALIGN_LEFT, 0);
+      lv_obj_set_style_text_align(cell.name, LV_TEXT_ALIGN_LEFT, 0);
+      lv_obj_set_width(cell.icon, s);
+      lv_obj_set_pos(cell.icon, p, (r.h - s) / 2);
+      lv_obj_set_width(cell.value, tw);
+      lv_obj_set_pos(cell.value, tx, top);
+      lv_obj_set_width(cell.name, tw);
+      lv_obj_set_pos(cell.name, tx, top + m.title);
+    } else if (page_.kind == CellKind::STACKED) {
+      // Icon, value and name stacked, in the middle of the cell.
+      const int w = std::max(1, r.w - 2 * m.one);
+      const Font vf = ui::text_width(value, Font::HEADLINE) <= w ? Font::HEADLINE : Font::TITLE;
+      const int vh = vf == Font::HEADLINE ? m.headline : m.title;
+      const int top = (r.h - (m.icon_small + vh + m.body)) / 2;
+      ui::set_font(cell.value, vf);
+      lv_obj_set_style_text_align(cell.value, LV_TEXT_ALIGN_CENTER, 0);
+      lv_obj_set_style_text_align(cell.name, LV_TEXT_ALIGN_CENTER, 0);
+      lv_obj_set_width(cell.icon, r.w);
+      lv_obj_set_pos(cell.icon, 0, top);
+      lv_obj_set_width(cell.value, w);
+      lv_obj_set_pos(cell.value, m.one, top + m.icon_small);
+      lv_obj_set_width(cell.name, w);
+      lv_obj_set_pos(cell.name, m.one, top + m.icon_small + vh);
+    } else {
+      // A wide cell: the icon on a disc at the left, the value over the name.
+      const int pad = m.small, disc = std::min(r.h - 2 * pad, m.one * 13 / 2);
+      const int tx = pad + disc + m.small, tw = std::max(1, r.w - pad - tx);
+      const bool big = r.h - 2 * pad >= m.value + m.body;
+      Font vf = big ? Font::VALUE : Font::HEADLINE;
+      if (ui::text_width(value, vf) > tw) vf = big ? Font::HEADLINE : Font::TITLE;
+      const int vh = vf == Font::VALUE ? m.value : (vf == Font::HEADLINE ? m.headline : m.title);
+      const int top = (r.h - vh - m.body) / 2;
+      put(cell.disc, {pad, (r.h - disc) / 2, disc, disc});
+      ui::set_fill(cell.disc, mood == Mood::ON ? Tone::ACCENT : Tone::NORMAL, theme::TRACK);
+      lv_obj_set_style_bg_opa(cell.disc, mood == Mood::ON ? LV_OPA_30 : LV_OPA_COVER, 0);
+      ui::set_font(cell.value, vf);
+      lv_obj_set_style_text_align(cell.value, LV_TEXT_ALIGN_LEFT, 0);
+      lv_obj_set_style_text_align(cell.name, LV_TEXT_ALIGN_LEFT, 0);
+      lv_obj_set_width(cell.icon, disc);
+      lv_obj_set_pos(cell.icon, pad, (r.h - m.icon_small) / 2);
+      lv_obj_set_width(cell.value, tw);
+      lv_obj_set_pos(cell.value, tx, top);
+      lv_obj_set_width(cell.name, tw);
+      lv_obj_set_pos(cell.name, tx, top + vh);
+    }
+  }
+
+  // The time, the weekday and the date, in the screen's words and language.
+  void paint_clock(uint32_t epoch) {
+    const std::string time = tessera::clock_text(epoch);
+    ui::set_text(time_, music_ ? time : digits_only(time));
+    const tessera::LocalTime t = tessera::local_time(epoch);
+    char key[12];
+    std::snprintf(key, sizeof(key), "day_%d", t.weekday);
+    const std::string weekday = plugin_->text(key);
+    std::snprintf(key, sizeof(key), "month_%d", t.month);
+    std::string date = tessera::fill(plugin_->text("date"), "month", plugin_->text(key));
+    date = tessera::fill(date.c_str(), "day", std::to_string(t.day));
+    ui::set_text(weekday_, weekday);
+    if (music_) {
+      ui::set_text(date_, date);
+    } else {
+      const std::string both = tessera::fill(plugin_->text("weekday_date"), "weekday", weekday);
+      ui::set_text(date_, tessera::fill(both.c_str(), "date", date));
+    }
+  }
+
+  // The bar and the two times: hidden for a stream without a length (a radio), painted only where they changed.
+  void paint_progress(uint32_t epoch) {
+    const bool known = duration_ > 0;
+    shown(bar_, known);
+    shown(elapsed_, known);
+    shown(total_, known);
+    if (!known) return;
+    const uint32_t pos = position_now(position_, position_at_, epoch, playing_, duration_);
+    const int w = progress_width(pos, duration_, page_.bar.w);
+    if (w != fill_w_) {
+      fill_w_ = w;
+      lv_obj_set_width(fill_, std::max(w, 1));
+      shown(fill_, w > 0);
+    }
+    ui::set_text(elapsed_, duration_text(pos));
+    ui::set_text(total_, duration_text(static_cast<uint32_t>(duration_)));
+  }
+
+  // The key under the finger (tap_point() is in the glass's pixels), with the bit of room around it a key takes.
+  Key key_at(tessera::Point p) const {
+    const int slack = ui::px(6);
+    for (int i = 0; i < KEYS; ++i) {
+      if (lv_obj_has_flag(keys_[i], LV_OBJ_FLAG_HIDDEN)) continue;
+      lv_area_t a;
+      lv_obj_get_coords(keys_[i], &a);
+      if (p.x >= a.x1 - slack && p.x <= a.x2 + slack && p.y >= a.y1 - slack && p.y <= a.y2 + slack)
+        return static_cast<Key>(i);
+    }
+    return NONE;
+  }
+
+  tessera::Plugin *plugin_;
+  Metrics metrics_;
+  Page page_;
+  bool colours_ = true, volume_ = true, music_ = false, playing_ = false, muted_ = false;
+  bool keys_wanted_[KEYS] = {};
+  int count_ = -1, fill_w_ = -1;
+  uint32_t features_ = 0, position_at_ = 0, epoch_ = 0;
+  float duration_ = 0, position_ = 0;
+  char player_[128] = "";
+  lv_obj_t *time_{}, *weekday_{}, *date_{}, *message_{};
+  Cell cells_[MAX_ITEMS];
+  lv_obj_t *band_{}, *cover_{}, *cover_icon_{}, *badge_icon_{}, *badge_{}, *title_{}, *elapsed_{}, *total_{};
+  lv_obj_t *bar_{}, *fill_{}, *keys_[KEYS]{};
+};
+
+void Veille::setup() {
+  // The id is the saver's id in the manifest, and its step must be the manifest's.
+  add_saver("page", tessera::SaverStep::OWN, [this]() { return new PageSaver(this); });
+}
+
+}  // namespace esphome::veille

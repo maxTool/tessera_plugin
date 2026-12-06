@@ -9,33 +9,38 @@ Chaque sous-dossier est une version autonome du plugin :
 | Dossier | Rôle |
 |---|---|
 | [`veille_v1/`](veille_v1/) | Version 0.1 : deux écrans de veille, **Veille : entités** (jusqu'à 8 entités de tout type, heure et date) et **Veille : Spotify** (pochette, titre, progression, touches précédent / lecture / suivant / volume) |
+| [`veille_v2/`](veille_v2/) | Version 0.2 : **une seule page**, **Veille : page** : heure et date, jusqu'à 6 entités, et pendant la lecture Spotify un bandeau titre · artiste, progression et touches volume - / précédent / lecture / suivant / volume +. Design piste A « Bandeau » ([`design/v1/`](design/v1/)) pour la Waveshare ESP32-S3-Touch-LCD-4B |
 
-## Architecture
+## Architecture (v2)
 
 ```
 Home Assistant                                 Tessera (app)                Écran ESP32
 ┌──────────────────────────────┐              ┌───────────────┐            ┌──────────────────────────┐
 │ Entités étiquetées           │              │ Étape de      │            │ Plugin « veille »        │
-│ « Tessera veille »           │──template──▶ │ veille        │──message──▶│  PanelSaver   (step own) │
-│  sensor.*, light.*, ...      │  sensor.     │ (step own)    │   ≤ 2,6 Ko │  grille d'entités        │
-│                              │  tessera_    │               │            │                          │
-│ media_player.spotify_*       │  veille      │ Étape Musique │──contrat──▶│  SpotifySaver (face      │
-│                              │◀─actions─────│ (media)       │   media    │  media) + touches        │
+│ « Tessera veille »           │──template──▶ │ veille        │──message──▶│  PageSaver (step own)    │
+│  sensor.*, light.*, ...      │  sensor.     │ (step own)    │            │  heure, entités,         │
+│ media_player.spotify_*       │  tessera_    │               │            │  bandeau Spotify         │
+│                              │  veille      │               │            │  + touches               │
+│                              │◀─actions media_player.* ─────────────────────────────────────────────│
 └──────────────────────────────┘              └───────────────┘            └──────────────────────────┘
 ```
 
 - **Contrainte de l'API Tessera** : un écran de veille de plugin ne lit qu'**une seule** entité. Le package Home
-  Assistant fourni (`veille_v1/homeassistant/`) regroupe donc toutes les entités choisies dans un capteur unique
-  (`sensor.tessera_veille`), dont les attributs portent noms, valeurs, icônes et tons.
-- **Spotify** : face de l'étape Musique de Tessera ; les touches fonctionnent sans réveiller l'écran
-  (`ui::takes_taps`), lecture/pause et sourdine via `tessera::wish()` (affichage immédiat), précédent/suivant/volume
-  via les actions `media_player.*`.
+  Assistant fourni (`veille_v2/homeassistant/`) regroupe donc tout dans un capteur unique (`sensor.tessera_veille`) :
+  les entités choisies dans `labels`, `values`, `icons` et `tones`, et le lecteur Spotify dans `player` et les
+  attributs `media_*`.
+- **Spotify** : les touches fonctionnent sans réveiller l'écran (`ui::takes_taps`) ; lecture/pause et sourdine via
+  `tessera::wish()`, précédent/suivant/volume via les actions `media_player.*`.
+- **Pochette** : pas encore. Dans Tessera 0.4.113, une étape propre ne peut afficher que les images de sa propre
+  entité ; l'image `entity:` du capteur garde la même adresse d'un titre à l'autre (l'application la garde en cache) et
+  l'adresse du lecteur Spotify (`/api/media_player_proxy/...`) n'est pas permise à un plugin.
 
 ## Installation sur un écran
 
 Le plugin se trouve dans un sous-dossier : dans Tessera, onglet **Plugins**, ajouter le lien
-`https://github.com/maxTool/tessera_plugin/tree/main/veille_v1`, puis suivre la section *Set up* de
-[`veille_v1/README.fr.md`](veille_v1/README.fr.md).
+`https://github.com/maxTool/tessera_plugin/tree/main/veille_v2`, puis suivre la section *Set up* de
+[`veille_v2/README.fr.md`](veille_v2/README.fr.md). Pour tester une branche avant sa fusion dans `main`, choisir
+**Tester une branche** et la nommer.
 
 > Toutes les versions gardent l'identifiant de plugin `veille` (un identifiant ne change jamais : les écrans et les
 > réglages de veille le référencent). N'installer qu'**un seul** dossier de version à la fois sur un même Tessera.
@@ -46,16 +51,18 @@ Outils et règles : dépôt [tessera-plugins](https://github.com/MaxGramser/tess
 (voir [`AGENTS.md`](AGENTS.md)).
 
 ```bash
-python3 ../tessera-plugins/tools/check.py veille_v1
+python3 ../tessera-plugins/tools/check.py veille_v2
 ```
 
 ```bash
-c++ -std=c++17 -Wall -Wextra -I veille_v1/components veille_v1/tests/test_logic.cpp -o /tmp/veille_test && /tmp/veille_test
+c++ -std=c++17 -Wall -Wextra -I veille_v2/components veille_v2/tests/test_logic.cpp -o /tmp/veille_test && /tmp/veille_test
 ```
 
 ## Compilation via GitHub Actions
 
-- [`check.yml`](.github/workflows/check.yml) : à chaque push, tests unitaires et validateur officiel `check.py`.
+- [`check.yml`](.github/workflows/check.yml) : à chaque push, tests unitaires et validateur officiel `check.py`, pour
+  chaque dossier de version.
 - [`build.yml`](.github/workflows/build.yml) : à chaque push et chaque lundi, compilation d'un firmware Tessera complet
-  avec le plugin, pour la CYD (ESP32), la Waveshare ESP32-S3-Touch-LCD-4B et la Guition 10,1" (ESP32-P4), contre la
-  dernière release de Tessera.
+  avec le plugin, contre la dernière release de Tessera : `veille_v1` pour la CYD (ESP32), la Waveshare
+  ESP32-S3-Touch-LCD-4B et la Guition 10,1" (ESP32-P4) ; `veille_v2` pour la Waveshare 4B seule, l'écran pour lequel
+  elle est dessinée.

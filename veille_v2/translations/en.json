@@ -1,0 +1,39 @@
+{
+  "_meta": { "name": "English" },
+  "screen": {
+    "panel_empty": "No entity to show yet. In Home Assistant, give the label Tessera veille to the entities you want here.",
+    "panel_waiting": "Waiting for Home Assistant...",
+    "paused": "Paused",
+    "date": "{month} {day}",
+    "weekday_date": "{weekday}, {date}",
+    "day_1": "Sunday",
+    "day_2": "Monday",
+    "day_3": "Tuesday",
+    "day_4": "Wednesday",
+    "day_5": "Thursday",
+    "day_6": "Friday",
+    "day_7": "Saturday",
+    "month_1": "January",
+    "month_2": "February",
+    "month_3": "March",
+    "month_4": "April",
+    "month_5": "May",
+    "month_6": "June",
+    "month_7": "July",
+    "month_8": "August",
+    "month_9": "September",
+    "month_10": "October",
+    "month_11": "November",
+    "month_12": "December"
+  },
+  "app": {
+    "name": "Veille",
+    "summary": "One screensaver page: the time, Home Assistant entities and Spotify's track with keys that work in standby.",
+    "page_name": "Veille: page",
+    "page_example": "The time, the date, up to six entities you pick in Home Assistant, and Spotify while it plays",
+    "volume": "Volume keys",
+    "volume_hint": "Volume - and + at the ends of the band. Hold Volume - to mute.",
+    "colours": "Colours",
+    "colours_hint": "The icon in the accent colour when the entity is on or open, in red for an alert."
+  }
+}

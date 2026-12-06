@@ -1,0 +1,19 @@
+# Changelog
+
+## 0.2.0
+- One screensaver page instead of two: the time and the date, up to six entities and, while Spotify plays or pauses,
+  a band at the bottom with the title and the artist, where the track stands, and keys for volume down, previous, play
+  and pause, next and volume up that work without waking the screen. Without music the time takes large digits and the
+  entities the rest of the glass. Drawn for the Waveshare ESP32-S3-Touch-LCD-4B (480x480); other screens get the same
+  page in proportion.
+- The separate Veille: Spotify face and the Veille: entities step are gone: add the step **Veille: page** instead.
+- The sensor of `homeassistant/` now also follows the Spotify player (`player` and the `media_*` attributes): copy both
+  files again. At most six entities.
+- No cover yet: a step of its own cannot follow a player's cover in Tessera 0.4.113; its place shows the mark of the
+  music.
+
+## 0.1.0
+- First version: two screensavers. Veille: entities shows the time, the date and up to eight Home Assistant entities
+  of any kind, gathered by the sensor of `homeassistant/packages/tessera_veille.yaml`. Veille: Spotify is a face of the
+  music step with the cover, the progress and keys for previous, play, next and the volume.
+- Before adding it: install the two files of `homeassistant/` and label your entities (README, "Set up").

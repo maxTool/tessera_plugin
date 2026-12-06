@@ -1,0 +1,249 @@
+#pragma once
+// The logic of the page without LVGL, so tests/test_logic.cpp checks it on a computer: where every part of the page
+// stands (design/v1/cotes.md, track A "Bandeau", drawn for the Waveshare ESP32-S3-Touch-LCD-4B), whether the music
+// shows, and the clock of the track.
+#include <algorithm>
+#include <cstdint>
+#include <cstdio>
+#include <cstring>
+#include <string>
+
+namespace esphome::veille {
+
+// The most entities the page shows (the template sends at most this many): two rows of three.
+constexpr int MAX_ITEMS = 6;
+
+// ---- Sizes of the board ----
+
+// What the layout needs of a board, in its pixels: millimetres through ui::mm() and the line heights of its fonts.
+// The C++ of the saver fills it from the screen (Metrics::of_screen in veille.cpp); the tests fill it with the 4B's.
+struct Metrics {
+  int width = 0, height = 0;  // the glass
+  int margin = 0;             // ui::mm(5): the edge of the glass
+  int gap = 0;                // ui::mm(3): between the header and the rest, the radius of the band
+  int small = 0;              // ui::mm(2): between two cells, inside the band
+  int one = 0;                // ui::mm(1)
+  int key = 0;                // ui::mm(10): a key, the cover
+  int bar = 0;                // the progress bar's height
+  int wide_cell = 0;          // ui::mm(24): a cell at least this wide takes its icon on a disc at the left
+  int digits = 0, digits_large = 0, value = 0, headline = 0, title = 0, body_large = 0, body = 0, icon = 0,
+      icon_small = 0;         // line heights of Font::DIGITS, DIGITS_LARGE, VALUE, HEADLINE, TITLE, BODY_LARGE, BODY,
+                              // ICON, ICON_SMALL
+  int times = 0;              // ui::text_width("00:00", Font::BODY): the width of a time beside the bar
+};
+
+struct Rect {
+  int x = 0, y = 0, w = 0, h = 0;
+  bool operator==(const Rect &o) const { return x == o.x && y == o.y && w == o.w && h == o.h; }
+};
+
+// ---- The page ----
+
+// How a cell of an entity is drawn, by its size: icon, value and name stacked and centred (a narrow high cell), the
+// icon at the left of the value and the name (a narrow low cell), or the icon on a disc at the left (a wide cell).
+enum class CellKind : uint8_t { STACKED, COMPACT, WIDE };
+
+// The keys of the band, left to right.
+enum Key : uint8_t { VOL_DOWN, PREVIOUS, PLAY_PAUSE, NEXT, VOL_UP, KEYS, NONE = KEYS };
+
+struct Page {
+  bool music = false;
+  // The header: with the music, the time at the left (DIGITS) and the weekday and the date on two lines at the right;
+  // without, the time in the flip clock's digits (DIGITS_LARGE) in the middle, the date under it.
+  bool header = true;  // false: no room for it above the band (a small glass), the band alone
+  Rect time, weekday, date;
+  // The entities: up to `shown` cells, `cols` a row.
+  Rect grid;
+  int cols = 3, rows = 0, shown = 0, cell_w = 0, cell_h = 0;
+  CellKind kind = CellKind::COMPACT;
+  // The band of the music.
+  Rect band, cover, badge_icon, badge, title, elapsed, total, bar;
+  Rect keys[KEYS];
+  bool key_shown[KEYS] = {};
+};
+
+// Where the music's keys stand in `x`..`x + w`: the keys of `wanted` (volume down, previous, play, next, volume up),
+// `size` across, spaced by `gap` or less, the row in the middle. The volume keys go first when the row does not fit.
+inline void place_keys(Page &p, const bool wanted[KEYS], int x, int y, int w, int size, int gap, int least_gap) {
+  bool shown[KEYS];
+  for (int i = 0; i < KEYS; ++i) shown[i] = wanted[i];
+  for (int pass = 0; pass < 2; ++pass) {
+    int n = 0;
+    for (bool s : shown) n += s ? 1 : 0;
+    const int g = n > 1 ? std::min(gap, (w - n * size) / (n - 1)) : 0;
+    if (n > 1 && g < least_gap && pass == 0 && (shown[VOL_DOWN] || shown[VOL_UP])) {
+      shown[VOL_DOWN] = shown[VOL_UP] = false;
+      continue;
+    }
+    const int row = n * size + (n > 1 ? (n - 1) * g : 0);
+    int kx = x + (w - row) / 2;
+    for (int i = 0; i < KEYS; ++i) {
+      p.key_shown[i] = shown[i];
+      p.keys[i] = shown[i] ? Rect{kx, y, size, size} : Rect{};
+      if (shown[i]) kx += size + g;
+    }
+    return;
+  }
+}
+
+// The cells of `n` entities in `area`, `cols` a row (fewer when there are fewer), as many rows as fit.
+inline void place_grid(Page &p, int n, Rect area, int cols, const Metrics &m) {
+  p.grid = area;
+  if (n > MAX_ITEMS) n = MAX_ITEMS;
+  const int least = m.title + m.body + 2;  // a compact cell's value and name
+  int rows = 0;
+  if (n > 0 && area.h >= least && area.w > 0) {
+    if (cols > n) cols = n;
+    rows = (n + cols - 1) / cols;
+    const int fit = (area.h + m.small) / (least + m.small);
+    if (rows > fit) rows = fit;
+  }
+  p.cols = cols < 1 ? 1 : cols;
+  p.rows = rows;
+  p.shown = rows ? std::min(n, rows * p.cols) : 0;
+  if (!p.shown) return;
+  p.cell_w = (area.w - (p.cols - 1) * m.small) / p.cols;
+  p.cell_h = (area.h - (rows - 1) * m.small) / rows;
+  const int stack = m.icon_small + m.headline + m.body;
+  if (p.cell_w >= m.wide_cell) p.kind = CellKind::WIDE;
+  else if (p.cell_h >= stack + 3 * m.one) p.kind = CellKind::STACKED;
+  else p.kind = CellKind::COMPACT;
+}
+
+// The cell `i` of the grid: a last row that is not full stands in the middle.
+inline Rect cell_rect(const Page &p, int i, int gap) {
+  const int col = i % p.cols, row = i / p.cols;
+  const int in_row = row == p.rows - 1 ? p.shown - row * p.cols : p.cols;
+  const int offset = (p.cols - in_row) * (p.cell_w + gap) / 2;
+  return {p.grid.x + offset + col * (p.cell_w + gap), p.grid.y + row * (p.cell_h + gap), p.cell_w, p.cell_h};
+}
+
+// The whole page for `n` entities, with the music or without, and the keys the player has (`wanted`).
+inline Page layout(const Metrics &m, int n, bool music, const bool wanted[KEYS]) {
+  Page p;
+  p.music = music;
+  const int M = m.margin, aw = m.width - 2 * M;
+  if (!music) {
+    // The time in the flip clock's digits, the date under its digits' base line, then the cells in two or three
+    // columns over the rest of the glass.
+    const int ty = M - m.small;
+    p.time = {M, ty, aw, m.digits_large};
+    const int dy = ty + m.digits_large - (m.digits_large * 10 + 50) / 100;
+    p.date = {M, dy, aw, m.body_large};
+    const int y = dy + m.body_large + m.gap;
+    place_grid(p, n, {M, y, aw, m.height - M - y}, n > 4 ? 3 : 2, m);
+    return p;
+  }
+  // The header: the time at the left, the weekday and the date at the right, in the middle of the time's height.
+  p.time = {M, M, aw, m.digits};
+  const int top = M + (m.digits - 2 * m.body_large) / 2 + m.one;
+  p.weekday = {M, top, aw, m.body_large};
+  p.date = {M, top + m.body_large, aw, m.body_large};
+  // The band at the bottom: the cover and the words, the bar between the times, the keys.
+  const int pad = m.small, cover = m.key;
+  const int band_h = pad + cover + m.small + m.body + m.small + m.key + pad;
+  int by = m.height - M - band_h;
+  const int grid_y = M + m.digits + m.small;
+  if (by < grid_y) {
+    // No room for the header above the band: the band alone, in the middle of the glass.
+    p.header = false;
+    by = std::max(0, (m.height - band_h) / 2);
+  }
+  p.band = {M, by, aw, band_h};
+  p.cover = {M + pad, by + pad, cover, cover};
+  const int tx = M + pad + cover + m.small, tw = aw - 2 * pad - cover - m.small;
+  const int half = m.one / 2;
+  const int badge_y = by + pad - half;
+  p.badge_icon = {tx, badge_y + m.body / 2 - m.icon_small / 2, m.icon_small, m.icon_small};
+  p.badge = {tx + m.icon_small + m.one, badge_y, tw - m.icon_small - m.one, m.body};
+  p.title = {tx, by + pad + m.body - half, tw, m.title};
+  const int py = by + pad + cover + m.small, inner_x = M + pad, inner_w = aw - 2 * pad;
+  const int times_w = m.times + m.small;
+  p.elapsed = {inner_x, py, m.times, m.body};
+  p.total = {inner_x + inner_w - times_w + m.small, py, m.times, m.body};
+  p.bar = {inner_x + times_w, py + (m.body - m.bar) / 2, std::max(1, inner_w - 2 * times_w), m.bar};
+  place_keys(p, wanted, inner_x, py + m.body + m.small, inner_w, m.key, m.small, m.one);
+  if (p.header) place_grid(p, n, {M, grid_y, aw, by - m.small - grid_y}, 3, m);
+  return p;
+}
+
+// ---- What the sensor says ----
+
+// What a cell says in a tone: "on" (lit, open, at home, playing), "alert" (smoke, a leak, a problem), "" for the rest.
+enum class Mood : uint8_t { NORMAL, ON, ALERT };
+inline Mood mood_of(const char *tone) {
+  if (!tone) return Mood::NORMAL;
+  if (std::strcmp(tone, "on") == 0) return Mood::ON;
+  if (std::strcmp(tone, "alert") == 0) return Mood::ALERT;
+  return Mood::NORMAL;
+}
+
+// Whether the band of the music shows: a player that plays, pauses or fills its buffer. Off, idle, standby, an
+// unavailable player or none at all give the page to the entities.
+inline bool music_shown(const char *state, const char *player) {
+  if (!player || !*player || !state) return false;
+  return std::strcmp(state, "playing") == 0 || std::strcmp(state, "paused") == 0 ||
+         std::strcmp(state, "buffering") == 0;
+}
+
+// The flip clock's digits hold 0-9 and the colon only: "9:47 PM" is drawn "9:47" (the 12-hour clock's AM or PM has no
+// glyph in them).
+inline std::string digits_only(const std::string &text) {
+  std::string out;
+  for (char c : text)
+    if ((c >= '0' && c <= '9') || c == ':') out += c;
+  return out;
+}
+
+// ---- The track ----
+
+// Home Assistant's MediaPlayerEntityFeature: the bits of `media_features` that decide the keys.
+constexpr uint32_t PAUSE = 1, VOLUME_SET = 4, VOLUME_MUTE = 8, PREVIOUS_TRACK = 16, NEXT_TRACK = 32,
+                   VOLUME_STEP = 1024, PLAY = 16384;
+
+// The keys a player has: a player that says nothing of its features gets previous, play and next. `volume`: the
+// person's option.
+inline void keys_of(uint32_t features, bool volume, bool out[KEYS]) {
+  const uint32_t f = features ? features : (PAUSE | PLAY | PREVIOUS_TRACK | NEXT_TRACK);
+  const bool vol = volume && (f & (VOLUME_SET | VOLUME_STEP));
+  out[VOL_DOWN] = out[VOL_UP] = vol;
+  out[PREVIOUS] = f & PREVIOUS_TRACK;
+  out[PLAY_PAUSE] = f & (PAUSE | PLAY);
+  out[NEXT] = f & NEXT_TRACK;
+}
+
+// Where the track stands now, in seconds: Home Assistant reports `position` at `position_at` (seconds since 1970);
+// while it plays the screen counts on from there. Never beyond `duration` (0: unknown), never below 0.
+inline uint32_t position_now(float position, uint32_t position_at, uint32_t epoch, bool playing, float duration) {
+  double p = position > 0 ? position : 0;
+  if (playing && epoch && position_at && epoch > position_at) p += double(epoch - position_at);
+  if (duration > 0 && p > duration) p = duration;
+  return static_cast<uint32_t>(p);
+}
+
+// A length of time as a player writes it: "3:07", "1:02:33".
+inline std::string duration_text(uint32_t seconds) {
+  char out[16];
+  const unsigned h = seconds / 3600, m = (seconds / 60) % 60, s = seconds % 60;
+  if (h) std::snprintf(out, sizeof(out), "%u:%02u:%02u", h, m, s);
+  else std::snprintf(out, sizeof(out), "%u:%02u", m, s);
+  return out;
+}
+
+// The width of the progress bar's fill, of a bar `width` pixels wide.
+inline int progress_width(uint32_t position, float duration, int width) {
+  if (duration <= 0 || width <= 0) return 0;
+  const double share = double(position) / duration;
+  const int w = static_cast<int>(share * width + 0.5);
+  return w < 0 ? 0 : (w > width ? width : w);
+}
+
+// The title and the artist on one line: "Evening Drive · Nova Coast", either alone when the other is missing.
+inline std::string track_text(const char *title, const char *artist) {
+  const std::string t = title ? title : "", a = artist ? artist : "";
+  if (t.empty()) return a;
+  if (a.empty()) return t;
+  return t + " \xC2\xB7 " + a;
+}
+
+}  // namespace esphome::veille
