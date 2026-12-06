@@ -122,3 +122,33 @@ chiffres et le point des secondes prennent la couleur ; les cartes restent CARD.
 | `green` | Vert | `theme::MARK_GREEN` |
 | `purple` | Violet | `theme::MARK_PURPLE` |
 | `red` | Rouge (nuit) | `Tone::ALERT` (`ui::set_tone`) |
+
+## v3 : la météo toujours visible et des tuiles qui suivent le nombre d'entités (480x480)
+
+Marge de 1 mm. La météo n'est plus une des entités : elle a sa ligne, avec ou sans lecteur, et les 6 entités au plus
+restent pour le reste.
+
+| Fichier | Contenu |
+|---|---|
+| `v3/planche_a.png` | Piste A, météo dans l'en-tête : 1 à 6 entités, en lecture puis sans musique (affiché x0,75). |
+| `v3/planche_b.png` | Piste B, bandeau météo : idem. |
+| `v3/nuancier_meteo.png` | Les 15 états de la météo de Home Assistant : icône, couleur (rôle du thème), libellé court. |
+| `v3/cotes.md` | Les zones des deux pistes, à 6 entités, en lecture et sans musique. |
+| `v3/maquettes.py` | Script qui régénère la v3 (reprend `v1/` et `v2/`). |
+
+**La météo sur une ligne** : l'icône de son état en ICON, colorée selon l'état (ambre pour le soleil, l'éclaircie et
+l'orage, violet pour la nuit claire, bleu pour la pluie, blanc pour les nuages, la neige et le vent, rouge pour
+l'exceptionnel), la température en HEADLINE, un libellé court du plugin en BODY_LARGE (traduit, plutôt que le texte de
+Home Assistant, trop long : « Éclaircies »), coupé de points s'il manque de place.
+
+- **A · Météo dans l'en-tête** : avec la musique, à droite des cartes de l'heure, sous la date ; sans musique, sur la
+  ligne de la date, à droite. Ne prend aucune hauteur.
+- **B · Bandeau météo** : une carte pleine largeur sous l'heure, avec l'humidité et le vent à droite. Plus visible,
+  mais 49 px de moins pour les tuiles.
+
+**Les tuiles** : 1, 2 ou 3 rangs, les plus pleins en haut, chaque rang sur toute la largeur (5 entités : 3 + 2, la
+seconde rangée plus large). On garde la répartition dont la tuile la plus étroite est la plus proche de 2,2 fois plus
+large que haute, sans descendre sous 18 mm de large ni sous la hauteur d'une valeur et de son nom.
+
+Côté Home Assistant, un seul attribut de plus (le capteur en a 15 sur 16) : `weather`, une liste
+`[état, température, humidité, vent]` de l'entité météo choisie dans le modèle.
