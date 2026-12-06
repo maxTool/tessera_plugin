@@ -37,6 +37,14 @@
     "volume": "Touches de volume",
     "volume_hint": "Volume - et + aux extrémités du bandeau. Maintenir Volume - pour couper le son.",
     "colours": "Couleurs",
-    "colours_hint": "Icône en couleur d'accent quand l'entité est allumée ou ouverte, en rouge pour une alerte."
+    "colours_hint": "Icône en couleur d'accent quand l'entité est allumée ou ouverte, en rouge pour une alerte.",
+    "clock_colour": "Couleur de l'heure",
+    "clock_colour_hint": "La couleur de l'heure sur ses cartes. Le rouge est le plus doux la nuit.",
+    "colour_amber": "Ambre",
+    "colour_white": "Blanc",
+    "colour_blue": "Bleu",
+    "colour_green": "Vert",
+    "colour_purple": "Violet",
+    "colour_red": "Rouge"
   }
 }

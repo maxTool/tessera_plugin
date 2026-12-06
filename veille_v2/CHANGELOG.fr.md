@@ -1,5 +1,12 @@
 # Journal des modifications
 
+## 0.2.1
+- L'heure s'affiche sur deux cartes à rabat, comme l'horloge à cartes de Tessera : les heures et les minutes chacune
+  sur sa carte, une charnière en travers et un point entre elles qui clignote avec les secondes. En grand au centre
+  sans musique, en haut à gauche avec.
+- Nouvelle option **Couleur de l'heure** : ambre (par défaut), blanc, bleu, vert, violet ou rouge, le plus doux la
+  nuit.
+
 ## 0.2.0
 - Une seule page de veille au lieu de deux : l'heure et la date, jusqu'à six entités et, pendant la lecture ou la
   pause de Spotify, un bandeau en bas avec le titre et l'artiste, la progression et les touches volume -, précédent,

@@ -5,7 +5,8 @@
 
 Une page de veille pour Tessera, **Veille : page**, une étape à part entière de la veille :
 
-- **L'heure et la date**, en haut.
+- **L'heure et la date**, en haut : l'heure sur deux cartes à rabat, dans la couleur de l'option **Couleur de l'heure**
+  (ambre, blanc, bleu, vert, violet ou rouge).
 - **Jusqu'à six entités Home Assistant** de tout type (capteurs, météo, lumières, portes, prises, thermostats, volets,
   serrures, personnes...), sur deux rangs de trois. Une entité allumée ou ouverte colore son icône en couleur
   d'accent ; fumée, fuite ou alarme déclenchée la passent en rouge.

@@ -37,6 +37,14 @@
     "volume": "Volume keys",
     "volume_hint": "Volume - and + at the ends of the band. Hold Volume - to mute.",
     "colours": "Colours",
-    "colours_hint": "The icon in the accent colour when the entity is on or open, in red for an alert."
+    "colours_hint": "The icon in the accent colour when the entity is on or open, in red for an alert.",
+    "clock_colour": "Clock colour",
+    "clock_colour_hint": "The colour of the time on its flip cards. Red is the softest at night.",
+    "colour_amber": "Amber",
+    "colour_white": "White",
+    "colour_blue": "Blue",
+    "colour_green": "Green",
+    "colour_purple": "Purple",
+    "colour_red": "Red"
   }
 }

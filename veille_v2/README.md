@@ -5,7 +5,8 @@
 
 One screensaver page for Tessera, **Veille: page**, a step of its own in the screensaver:
 
-- **The time and the date**, at the top.
+- **The time and the date**, at the top: the time on two flip cards, in the colour of the option **Clock colour**
+  (amber, white, blue, green, purple or red).
 - **Up to six Home Assistant entities** of any kind (sensors, weather, lights, doors, switches, thermostats, covers,
   locks, people...), two rows of three. An entity that is on or open lights its icon in the accent colour; smoke, a
   leak or a triggered alarm turns it red.

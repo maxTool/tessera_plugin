@@ -3,7 +3,7 @@
 # for previous, play and pause, next and the volume, without waking the screen.
 # Every field: docs/MANIFEST.md of tessera-plugins. Words are keys into translations/en.json, part "app".
 id: veille
-version: 0.2.0
+version: 0.2.1
 # Font::DIGITS_LARGE, the time without music, came with the plugin API 0.29.
 api: "0.29"
 icon: monitor
@@ -30,9 +30,9 @@ savers:
     name: page_name
     icon: monitor
     step: own
-    # The header (6 labels, 2 dots), 6 cells of two blocks and three labels, the band (5 blocks, 7 labels, the
-    # cover's place) and 5 keys with their icons, plus the copied lists.
-    memory: 5600
+    # The header (two flip cards with their digits and hinges, the dot, 3 labels), 6 cells of two blocks and three
+    # labels, the band (5 blocks, 7 labels, the cover's place) and 5 keys with their icons, plus the copied lists.
+    memory: 5800
     # The cover: the template image of homeassistant/packages/, served by Home Assistant under /api/image_proxy/.
     pictures: 1
     taps: true
@@ -44,3 +44,16 @@ savers:
     options:
       - { id: volume, kind: toggle, label: volume, hint: volume_hint, default: true }
       - { id: colours, kind: toggle, label: colours, hint: colours_hint, default: true }
+      # The colour of the time on its cards: a role of the theme each (veille.cpp, clock_colour_of).
+      - id: clock_colour
+        kind: choice
+        label: clock_colour
+        hint: clock_colour_hint
+        default: amber
+        choices:
+          - { value: amber, label: colour_amber }
+          - { value: white, label: colour_white }
+          - { value: blue, label: colour_blue }
+          - { value: green, label: colour_green }
+          - { value: purple, label: colour_purple }
+          - { value: red, label: colour_red }

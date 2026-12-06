@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.1
+- The time stands on two flip cards, as Tessera's flip clock: the hours and the minutes each on a card, a hinge
+  across them and a dot between them that blinks with the seconds. Large in the middle without music, at the top left
+  with it.
+- New option **Clock colour**: amber (the default), white, blue, green, purple or red, the softest at night.
+
 ## 0.2.0
 - One screensaver page instead of two: the time and the date, up to six entities and, while Spotify plays or pauses,
   a band at the bottom with the title and the artist, where the track stands, and keys for volume down, previous, play

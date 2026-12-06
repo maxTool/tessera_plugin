@@ -73,8 +73,8 @@ savers:
         icons: [thermometer, solar-power, door-closed, shield-off]
         tones: ["", "", "", ""]
   - saver: page
-    name: A radio without volume, two entities
-    options: { volume: false }
+    name: A radio without volume, two entities, the time in red
+    options: { volume: false, clock_colour: red }
     data:
       state: "2"
       name: Tessera veille

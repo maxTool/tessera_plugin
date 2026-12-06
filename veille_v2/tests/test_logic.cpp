@@ -24,7 +24,8 @@ static bool same(Rect r, int x, int y, int w, int h) {
   return ok;
 }
 
-// The Waveshare ESP32-S3-Touch-LCD-4B, as design/v1/cotes.md measures it (480x480, 6.69 px a millimetre).
+// The Waveshare ESP32-S3-Touch-LCD-4B, as design/v1/cotes.md and design/v2/cotes.md measure it (480x480, 6.69 px a
+// millimetre).
 static Metrics waveshare4b() {
   Metrics m;
   m.width = m.height = 480;
@@ -32,6 +33,7 @@ static Metrics waveshare4b() {
   m.digits = 76, m.digits_large = 177, m.value = 46, m.headline = 33, m.title = 22, m.body_large = 26, m.body = 19,
   m.icon = 43, m.icon_small = 27;
   m.times = 39;
+  m.pair = 73, m.pair_large = 171;
   return m;
 }
 
@@ -43,6 +45,7 @@ static Metrics cyd() {
   m.digits = 48, m.digits_large = 88, m.value = 30, m.headline = 24, m.title = 18, m.body_large = 20, m.body = 16,
   m.icon = 30, m.icon_small = 20;
   m.times = 32;
+  m.pair = 55, m.pair_large = 100;
   return m;
 }
 
@@ -51,9 +54,13 @@ static const bool ALL_KEYS[KEYS] = {true, true, true, true, true};
 static void test_playing_4b() {
   const Page p = layout(waveshare4b(), 6, true, ALL_KEYS);
   CHECK(p.music && p.header);
-  // cotes.md: the time at 33,33, the weekday and the date right-aligned at y 52 and 78 (their labels take the right
-  // half, so they never lie over the time).
-  CHECK(same(p.time, 33, 33, 207, 76));
+  // design/v2/cotes.md: two cards of 87x90 from 33,33, 13 px apart, the dot of 10 px between them; the weekday and the
+  // date right-aligned at y 52 and 78 (their labels take the right half, so they never lie over the cards).
+  CHECK(!p.large && p.card_pad == 7);
+  CHECK(same(p.cards[0], 33, 33, 87, 90));
+  CHECK(same(p.cards[1], 133, 33, 87, 90));
+  CHECK(same(p.dot, 121, 73, 10, 10));
+  CHECK(same(p.suffix, 140, 97, 73, 19));  // inside the minutes' card, at its foot
   CHECK(same(p.weekday, 240, 52, 207, 26));
   CHECK(same(p.date, 240, 78, 207, 26));
   CHECK(same(p.band, 33, 242, 414, 205));
@@ -72,22 +79,34 @@ static void test_playing_4b() {
   // Six entities, three a row, as cotes.md: 129x47 at 33, 175, 317 and 122, 182.
   CHECK(p.shown == 6 && p.cols == 3 && p.rows == 2);
   CHECK(p.kind == CellKind::COMPACT);
-  CHECK(same(cell_rect(p, 0, 13), 33, 122, 129, 47));
-  CHECK(same(cell_rect(p, 2, 13), 317, 122, 129, 47));
-  CHECK(same(cell_rect(p, 4, 13), 175, 182, 129, 47));
-  CHECK(same(cell_rect(p, 5, 13), 317, 182, 129, 47));
+  // Two rows of three compact cells, 7 px apart, between the cards and the band.
+  CHECK(p.shown == 6 && p.kind == CellKind::COMPACT);
+  CHECK(same(cell_rect(p, 0), 33, 130, 133, 49));
+  CHECK(same(cell_rect(p, 2), 313, 130, 133, 49));
+  CHECK(same(cell_rect(p, 4), 173, 186, 133, 49));
+  CHECK(same(cell_rect(p, 5), 313, 186, 133, 49));
+  CHECK(cell_rect(p, 5).y + 49 + 7 == p.band.y);
 }
 
 static void test_without_music_4b() {
   const Page p = layout(waveshare4b(), 6, false, ALL_KEYS);
   CHECK(!p.music);
-  CHECK(same(p.time, 33, 20, 414, 159));  // its digits' line of 177 px, its label stopping where the date starts
-  CHECK(same(p.date, 33, 179, 414, 26));
+  // The cards in DIGITS_LARGE, 197x203, 20 px apart, filling the width; the date under them.
+  CHECK(p.large && p.card_pad == 13);
+  CHECK(same(p.cards[0], 33, 33, 197, 203));
+  CHECK(same(p.cards[1], 250, 33, 197, 203));
+  CHECK(same(p.dot, 235, 129, 10, 10));
+  CHECK(same(p.date, 33, 249, 414, 26));
   CHECK(p.shown == 6 && p.cols == 3 && p.rows == 2);
-  CHECK(p.kind == CellKind::STACKED);
-  CHECK(same(cell_rect(p, 0, 13), 33, 225, 129, 104));
-  CHECK(same(cell_rect(p, 3, 13), 33, 342, 129, 104));
-  CHECK(same(cell_rect(p, 5, 13), 317, 342, 129, 104));
+  CHECK(p.kind == CellKind::COMPACT);
+  CHECK(same(cell_rect(p, 0), 33, 288, 129, 73));
+  CHECK(same(cell_rect(p, 3), 33, 374, 129, 73));
+  CHECK(same(cell_rect(p, 5), 317, 374, 129, 73));
+  // Digits a pixel wider than measured: DIGITS_LARGE still, held tighter.
+  Metrics wider = waveshare4b();
+  wider.pair_large = 172;
+  const Page tight = layout(wider, 6, false, ALL_KEYS);
+  CHECK(tight.large && tight.card_pad == 7 && tight.cards[1].x + tight.cards[1].w <= 447);
   // Four entities: two columns of wide cells.
   const Page four = layout(waveshare4b(), 4, false, ALL_KEYS);
   CHECK(four.cols == 2 && four.rows == 2 && four.kind == CellKind::WIDE);
@@ -102,7 +121,7 @@ static void test_fewer_entities_4b() {
   // Five: the last row of two in the middle.
   const Page five = layout(waveshare4b(), 5, true, ALL_KEYS);
   CHECK(five.shown == 5);
-  CHECK(same(cell_rect(five, 3, 13), 33 + (129 + 13) / 2, 182, 129, 47));
+  CHECK(same(cell_rect(five, 3), 33 + (133 + 7) / 2, 186, 133, 49));
   // More than six: six.
   CHECK(layout(waveshare4b(), 9, true, ALL_KEYS).shown == 6);
 }
@@ -137,7 +156,7 @@ static void test_small_glass() {
   // Without the music the cells fit under the clock, or are left out.
   const Page rest = layout(m, 6, false, ALL_KEYS);
   for (int i = 0; i < rest.shown; ++i) {
-    const Rect c = cell_rect(rest, i, m.small);
+    const Rect c = cell_rect(rest, i);
     CHECK(c.y + c.h <= m.height && c.x + c.w <= m.width);
   }
 }
@@ -149,7 +168,7 @@ static void test_large_glass() {
   const Page p = layout(m, 6, true, ALL_KEYS);
   CHECK(p.header && p.shown == 6 && p.kind == CellKind::WIDE);
   CHECK(p.band.x + p.band.w <= 1280 && p.band.y + p.band.h <= 800);
-  const Rect last = cell_rect(p, 5, m.small);
+  const Rect last = cell_rect(p, 5);
   CHECK(last.y + last.h <= p.band.y);
 }
 
@@ -162,8 +181,6 @@ static void test_state() {
   CHECK(!music_shown(nullptr, nullptr));
   CHECK(mood_of("on") == Mood::ON && mood_of("alert") == Mood::ALERT && mood_of("") == Mood::NORMAL);
   CHECK(mood_of(nullptr) == Mood::NORMAL);
-  CHECK(digits_only("9:47 PM") == "9:47");
-  CHECK(digits_only("21:47") == "21:47");
   CHECK(track_text("Evening Drive", "Nova Coast") == "Evening Drive \xC2\xB7 Nova Coast");
   CHECK(track_text("Evening Drive", "") == "Evening Drive");
   CHECK(track_text(nullptr, "Nova Coast") == "Nova Coast");
@@ -176,10 +193,6 @@ static void test_clock() {
   CHECK(c.hours == "9" && c.minutes == "47" && c.suffix == "PM");
   c = clock_parts("--");
   CHECK(c.hours == "--" && c.minutes.empty());
-  // The colon of a 64 px digit whose ink runs from 15 to 61 of its 76 px line: two dots of 6 px, inside the line.
-  const Colon k = colon_for(15, 61, 76);
-  CHECK(k.size == 6 && k.width == 18);
-  CHECK(k.upper > 15 && k.lower > k.upper + k.size && k.lower + k.size <= 61);
   CHECK(std::string(widest_time(214)) == "00:00" && std::string(widest_time(3753)) == "0:00:00");
 }
 

@@ -1,6 +1,7 @@
 #pragma once
 // The logic of the page without LVGL, so tests/test_logic.cpp checks it on a computer: where every part of the page
-// stands (design/v1/cotes.md, track A "Bandeau", drawn for the Waveshare ESP32-S3-Touch-LCD-4B), whether the music
+// stands (design/v1/cotes.md, track A "Bandeau", drawn for the Waveshare ESP32-S3-Touch-LCD-4B, with the time on two
+// flip cards of design/v2/cotes.md), whether the music
 // shows, and the clock of the track.
 #include <algorithm>
 #include <cstdint>
@@ -31,6 +32,7 @@ struct Metrics {
                               // ICON, ICON_SMALL
   int times = 0;              // the width of a time beside the bar: ui::text_width("00:00", Font::BODY), or of
                               // "0:00:00" for a track of an hour or more
+  int pair = 0, pair_large = 0;  // the width of "88" in Font::DIGITS and DIGITS_LARGE: a flip card's digits
 };
 
 struct Rect {
@@ -49,13 +51,19 @@ enum Key : uint8_t { VOL_DOWN, PREVIOUS, PLAY_PAUSE, NEXT, VOL_UP, KEYS, NONE = 
 
 struct Page {
   bool music = false;
-  // The header: with the music, the time at the left (DIGITS) and the weekday and the date on two lines at the right;
-  // without, the time in the flip clock's digits (DIGITS_LARGE) in the middle, the date under it.
+  // The header: the time on two flip cards (the hours, the minutes) with a dot between them, as Tessera's flip_clock.
+  // With the music, the cards in DIGITS at the left and the weekday and the date on two lines at the right; without,
+  // the cards in DIGITS_LARGE (`large`) in the middle and the date under them.
   bool header = true;  // false: no room for it above the band (a small glass), the band alone
-  Rect time, weekday, date;
-  // The entities: up to `shown` cells, `cols` a row.
+  bool large = false;  // the cards' digits: DIGITS_LARGE, else DIGITS
+  Rect cards[2];       // the hours' card, the minutes' card
+  int card_pad = 0;    // from the top of a card to the top of its digits' line
+  Rect dot;            // the seconds' dot, in the middle of the room between the cards
+  Rect suffix;         // AM or PM of a 12-hour clock, at the foot of the minutes' card, inside it
+  Rect weekday, date;
+  // The entities: up to `shown` cells, `cols` a row, `cell_gap` between two.
   Rect grid;
-  int cols = 3, rows = 0, shown = 0, cell_w = 0, cell_h = 0;
+  int cols = 3, rows = 0, shown = 0, cell_w = 0, cell_h = 0, cell_gap = 0;
   CellKind kind = CellKind::COMPACT;
   // The band of the music.
   Rect band, cover, badge_icon, badge, title, elapsed, total, bar;
@@ -87,24 +95,26 @@ inline void place_keys(Page &p, const bool wanted[KEYS], int x, int y, int w, in
   }
 }
 
-// The cells of `n` entities in `area`, `cols` a row (fewer when there are fewer), as many rows as fit.
-inline void place_grid(Page &p, int n, Rect area, int cols, const Metrics &m) {
+// The cells of `n` entities in `area`, `cols` a row (fewer when there are fewer), `gap` between two, as many rows as
+// fit.
+inline void place_grid(Page &p, int n, Rect area, int cols, int gap, const Metrics &m) {
   p.grid = area;
+  p.cell_gap = gap;
   if (n > MAX_ITEMS) n = MAX_ITEMS;
   const int least = m.title + m.body + 2;  // a compact cell's value and name
   int rows = 0;
   if (n > 0 && area.h >= least && area.w > 0) {
     if (cols > n) cols = n;
     rows = (n + cols - 1) / cols;
-    const int fit = (area.h + m.small) / (least + m.small);
+    const int fit = (area.h + gap) / (least + gap);
     if (rows > fit) rows = fit;
   }
   p.cols = cols < 1 ? 1 : cols;
   p.rows = rows;
   p.shown = rows ? std::min(n, rows * p.cols) : 0;
   if (!p.shown) return;
-  p.cell_w = (area.w - (p.cols - 1) * m.small) / p.cols;
-  p.cell_h = (area.h - (rows - 1) * m.small) / rows;
+  p.cell_w = (area.w - (p.cols - 1) * gap) / p.cols;
+  p.cell_h = (area.h - (rows - 1) * gap) / rows;
   const int stack = m.icon_small + m.headline + m.body;
   if (p.cell_w >= m.wide_cell) p.kind = CellKind::WIDE;
   else if (p.cell_h >= stack + 3 * m.one) p.kind = CellKind::STACKED;
@@ -112,7 +122,8 @@ inline void place_grid(Page &p, int n, Rect area, int cols, const Metrics &m) {
 }
 
 // The cell `i` of the grid: a last row that is not full stands in the middle.
-inline Rect cell_rect(const Page &p, int i, int gap) {
+inline Rect cell_rect(const Page &p, int i) {
+  const int gap = p.cell_gap;
   const int col = i % p.cols, row = i / p.cols;
   const int in_row = row == p.rows - 1 ? p.shown - row * p.cols : p.cols;
   const int offset = (p.cols - in_row) * (p.cell_w + gap) / 2;
@@ -120,32 +131,54 @@ inline Rect cell_rect(const Page &p, int i, int gap) {
 }
 
 // The whole page for `n` entities, with the music or without, and the keys the player has (`wanted`).
+// The two flip cards from `x`, `y`: each as wide as "88" and as high as a line of its digits, with `pad` around them,
+// `gap` between them; the dot in the middle of the gap, the suffix at the foot of the minutes' card.
+inline void place_cards(Page &p, const Metrics &m, bool large, int x, int y, int pad, int gap) {
+  p.large = large;
+  p.card_pad = pad;
+  const int w = (large ? m.pair_large : m.pair) + 2 * pad, h = (large ? m.digits_large : m.digits) + 2 * pad;
+  p.cards[0] = {x, y, w, h};
+  p.cards[1] = {x + w + gap, y, w, h};
+  const int d = std::max(3, m.one * 3 / 2);
+  p.dot = {x + w + (gap - d) / 2, y + (h - d) / 2, d, d};
+  p.suffix = {p.cards[1].x + pad, y + h - pad - m.body, std::max(1, w - 2 * pad), m.body};
+}
+
+
+// The whole page for `n` entities, with the music or without, and the keys the player has (`wanted`).
 inline Page layout(const Metrics &m, int n, bool music, const bool wanted[KEYS]) {
   Page p;
   p.music = music;
   const int M = m.margin, aw = m.width - 2 * M;
   if (!music) {
-    // The time in the flip clock's digits, the date under its digits' base line, then the cells in two or three
-    // columns over the rest of the glass.
-    const int ty = M - m.small;
-    const int dy = ty + m.digits_large - (m.digits_large * 10 + 50) / 100;
-    // The time's label ends where the date starts: the date stands under the digits' base line, in the room below it.
-    p.time = {M, ty, aw, dy - ty};
+    // The cards in the middle at the top, in DIGITS_LARGE where they fit the width, the date under them, then the
+    // cells in two or three columns over the rest of the glass.
+    // DIGITS_LARGE with room around the digits, else DIGITS_LARGE held tighter, else DIGITS.
+    bool large = true;
+    int pad = m.small, gap = m.gap;
+    if (2 * (m.pair_large + 2 * pad) + gap > aw) pad = m.one, gap = m.small;
+    if (2 * (m.pair_large + 2 * pad) + gap > aw) large = false;
+    const int w = 2 * ((large ? m.pair_large : m.pair) + 2 * pad) + gap;
+    place_cards(p, m, large, M + (aw - w) / 2, M, pad, gap);
+    const int dy = M + p.cards[0].h + m.small;
     p.date = {M, dy, aw, m.body_large};
-    const int y = dy + m.body_large + m.gap;
-    place_grid(p, n, {M, y, aw, m.height - M - y}, n > 4 ? 3 : 2, m);
+    const int y = dy + m.body_large + m.small;
+    place_grid(p, n, {M, y, aw, m.height - M - y}, n > 4 ? 3 : 2, m.small, m);
     return p;
   }
-  // The header: the time at the left, the weekday and the date at the right half, in the middle of the time's height.
-  p.time = {M, M, aw / 2, m.digits};
-  const int top = M + (m.digits - 2 * m.body_large) / 2 + m.one;
+  // The header: the cards in DIGITS at the left, the weekday and the date at the right half, in the middle of the
+  // cards' height. The header and the rows of cells hold tighter than without the music (ui::mm(1)), so six entities
+  // keep their two rows on the 4B.
+  place_cards(p, m, false, M, M, m.one, m.small);
+  const int card_h = p.cards[0].h;
+  const int top = M + (card_h - 2 * m.body_large) / 2;
   p.weekday = {M + aw / 2, top, aw - aw / 2, m.body_large};
   p.date = {M + aw / 2, top + m.body_large, aw - aw / 2, m.body_large};
   // The band at the bottom: the cover and the words, the bar between the times, the keys.
   const int pad = m.small, cover = m.key;
   const int band_h = pad + cover + m.small + m.body + m.small + m.key + pad;
   int by = m.height - M - band_h;
-  const int grid_y = M + m.digits + m.small;
+  const int grid_y = M + card_h + m.one;
   if (by < grid_y) {
     // No room for the header above the band: the band alone, in the middle of the glass.
     p.header = false;
@@ -168,7 +201,7 @@ inline Page layout(const Metrics &m, int n, bool music, const bool wanted[KEYS])
   p.total = {inner_x + inner_w - times_w + m.small, py, m.times, m.body};
   p.bar = {inner_x + times_w, py + (m.body - m.bar) / 2, std::max(1, inner_w - 2 * times_w), m.bar};
   place_keys(p, wanted, inner_x, py + m.body + m.small, inner_w, m.key, m.small, m.one);
-  if (p.header) place_grid(p, n, {M, grid_y, aw, by - m.small - grid_y}, 3, m);
+  if (p.header) place_grid(p, n, {M, grid_y, aw, by - m.one - grid_y}, 3, m.one, m);
   return p;
 }
 
@@ -189,15 +222,6 @@ inline bool music_shown(const char *state, const char *player) {
   if (!player || !*player || !state) return false;
   return std::strcmp(state, "playing") == 0 || std::strcmp(state, "paused") == 0 ||
          std::strcmp(state, "buffering") == 0;
-}
-
-// The flip clock's digits hold 0-9 and the colon only: "9:47 PM" is drawn "9:47" (the 12-hour clock's AM or PM has no
-// glyph in them).
-inline std::string digits_only(const std::string &text) {
-  std::string out;
-  for (char c : text)
-    if ((c >= '0' && c <= '9') || c == ':') out += c;
-  return out;
 }
 
 // ---- The track ----
@@ -229,24 +253,8 @@ inline uint32_t position_now(float position, uint32_t position_at, uint32_t epoc
 // The longest time the bar's ends write for a track of `duration` seconds, to measure their width.
 inline const char *widest_time(float duration) { return duration >= 3600 ? "0:00:00" : "00:00"; }
 
-// The colon of the time in Font::DIGITS, which has no glyph for it: two dots in the room between the hours and the
-// minutes. `top` and `bottom` are where a digit's ink starts and ends in its line; `size` is the dot's side.
-struct Colon {
-  int width = 0, size = 0, upper = 0, lower = 0;  // the room it takes, the dots' side, their tops in the line
-};
-inline Colon colon_for(int top, int bottom, int line) {
-  Colon c;
-  const int h = std::max(1, bottom - top);
-  c.size = std::max(3, h / 7);
-  c.width = c.size * 3;
-  c.upper = top + h * 3 / 10 - c.size / 2;
-  c.lower = top + h * 8 / 10 - c.size / 2;
-  if (c.lower + c.size > line) c.lower = line - c.size;
-  return c;
-}
-
 // A time as the screen writes it ("21:47", "9:47 PM") in three parts: the hours, the minutes, and what follows them
-// (" PM"), for a clock that draws its colon itself.
+// (" PM"), for the two flip cards and the suffix.
 struct ClockParts {
   std::string hours, minutes, suffix;
 };

@@ -25,6 +25,10 @@ namespace ui = tessera::ui;
 // band of the music at the bottom (the title and the artist, where the track stands, five keys that work without
 // waking the screen). Otherwise: the time in large digits and the entities over the rest of the glass.
 //
+// The time stands on two flip cards, as Tessera's flip_clock draws it (design/v2): the hours and the minutes each on a
+// card, a black hinge across its middle, and a dot between the cards, lit in the even seconds. The digits and the dot
+// take the colour of the option `clock_colour`, a role of the theme (clock_colour_of).
+//
 // The cover: a step of its own may show Home Assistant's pictures of its own entity, and a picture Home Assistant
 // serves under /api/image_proxy/ is one. Spotify's own (/api/media_player_proxy/...) is not, so the package of
 // homeassistant/ copies it into the template image `image.tessera_veille_pochette`, and the sensor sends that image's
@@ -38,6 +42,21 @@ constexpr uint32_t ICON_PLAY = 0xF040A, ICON_PAUSE = 0xF03E4, ICON_NEXT = 0xF04A
                    ICON_VOLUME_UP = 0xF075D, ICON_VOLUME_DOWN = 0xF075E, ICON_MUTED = 0xF0581, ICON_SPOTIFY = 0xF04C7,
                    ICON_MUSIC = 0xF075A;
 
+// The colour of the time: the option `clock_colour`, as a role of the theme and a tone (red is the alert's tone, the
+// only red a saver may take). Never a colour as a number.
+struct ClockColour {
+  theme::Role role = theme::MARK_AMBER;
+  Tone tone = Tone::NORMAL;
+};
+static ClockColour clock_colour_of(const char *value) {
+  if (std::strcmp(value, "white") == 0) return {theme::INK, Tone::NORMAL};
+  if (std::strcmp(value, "blue") == 0) return {theme::ACCENT, Tone::NORMAL};
+  if (std::strcmp(value, "green") == 0) return {theme::MARK_GREEN, Tone::NORMAL};
+  if (std::strcmp(value, "purple") == 0) return {theme::MARK_PURPLE, Tone::NORMAL};
+  if (std::strcmp(value, "red") == 0) return {theme::INK, Tone::ALERT};
+  return {theme::MARK_AMBER, Tone::NORMAL};  // "amber", the default
+}
+
 class PageSaver : public tessera::Saver {
  public:
   explicit PageSaver(tessera::Plugin *plugin) : plugin_(plugin) {}
@@ -48,17 +67,23 @@ class PageSaver : public tessera::Saver {
     metrics_ = metrics_of(c.width, c.height);
     const Metrics &m = metrics_;
 
-    // The header. Without music the time is one label in DIGITS_LARGE; with it, the hours and the minutes in DIGITS,
-    // which has no colon: two dots stand between them (colon_for), and AM or PM after them in BODY_LARGE.
-    time_ = ui::label(c.parent, Font::DIGITS_LARGE, theme::INK);
-    hours_ = ui::label(c.parent, Font::DIGITS, theme::INK);
-    minutes_ = ui::label(c.parent, Font::DIGITS, theme::INK);
-    suffix_ = ui::label(c.parent, Font::BODY_LARGE, theme::MUTED);
-    for (auto &dot : dots_) {
-      dot = ui::block(c.parent, theme::INK);
-      lv_obj_set_style_radius(dot, LV_RADIUS_CIRCLE, 0);
+    // The header: two flip cards, each with its digits and the hinge over them (a child made after the digits lies
+    // over them), the dot between the cards, and AM or PM of a 12-hour clock at the foot of the minutes' card.
+    const ClockColour colour = clock_colour_of(c.options["clock_colour"] | "amber");
+    for (int i = 0; i < 2; ++i) {
+      cards_[i] = ui::block(c.parent, theme::CARD);
+      lv_obj_set_style_radius(cards_[i], m.small, 0);
+      digits_[i] = ui::label(cards_[i], Font::DIGITS, colour.role);
+      ui::set_tone(digits_[i], colour.tone, colour.role);
+      lv_obj_set_style_text_align(digits_[i], LV_TEXT_ALIGN_CENTER, 0);
+      hinges_[i] = ui::block(cards_[i], theme::CAMERA_PAGE);  // black in both looks, as flip_clock's
+      lv_obj_set_style_radius(hinges_[i], 0, 0);
     }
-    colon_ = colon_of(m);
+    dot_ = ui::block(c.parent, colour.role);
+    ui::set_fill(dot_, colour.tone, colour.role);
+    lv_obj_set_style_radius(dot_, LV_RADIUS_CIRCLE, 0);
+    suffix_ = ui::label(c.parent, Font::BODY, theme::MUTED);
+    lv_obj_set_style_text_align(suffix_, LV_TEXT_ALIGN_RIGHT, 0);
     weekday_ = ui::label(c.parent, Font::BODY_LARGE, theme::INK);
     lv_obj_set_style_text_align(weekday_, LV_TEXT_ALIGN_RIGHT, 0);
     date_ = ui::label(c.parent, Font::BODY_LARGE, theme::MUTED);
@@ -169,7 +194,13 @@ class PageSaver : public tessera::Saver {
   void on_tick(uint32_t epoch) override {
     epoch_ = epoch;
     if (!epoch) return;
-    paint_clock(epoch);
+    // The dot: lit in the even seconds. Only its own small box is drawn again; the cards only when the minute turns.
+    const bool lit = page_.header && epoch % 2 == 0;
+    if (lit != dot_lit_) {
+      dot_lit_ = lit;
+      shown(dot_, lit);
+    }
+    if (epoch / 60 != minute_) paint_clock(epoch);
     if (music_) paint_progress(epoch);
   }
 
@@ -223,16 +254,8 @@ class PageSaver : public tessera::Saver {
     m.body = ui::line_height(Font::BODY), m.icon = ui::line_height(Font::ICON);
     m.icon_small = ui::line_height(Font::ICON_SMALL);
     m.times = ui::text_width("00:00", Font::BODY);
+    m.pair = ui::text_width("88", Font::DIGITS), m.pair_large = ui::text_width("88", Font::DIGITS_LARGE);
     return m;
-  }
-
-  // Where a digit's ink stands in the line of Font::DIGITS, for the dots of the colon.
-  static Colon colon_of(const Metrics &m) {
-    const lv_font_t *face = ui::font(Font::DIGITS);
-    lv_font_glyph_dsc_t g{};
-    if (!face || !lv_font_get_glyph_dsc(face, &g, '0', 0)) return colon_for(m.digits / 5, m.digits * 4 / 5, m.digits);
-    const int base = m.digits - face->base_line;  // the base line, from the top of the line
-    return colon_for(base - g.ofs_y - g.box_h, base - g.ofs_y, m.digits);
   }
 
   static void put(lv_obj_t *obj, const Rect &r) {
@@ -253,14 +276,25 @@ class PageSaver : public tessera::Saver {
     page_ = layout(metrics_, n, music, keys_wanted_);
     const Metrics &m = metrics_;
 
-    // The header.
-    lv_obj_set_style_text_align(time_, LV_TEXT_ALIGN_CENTER, 0);
+    // The header: the cards, their digits' font and the hinge across the middle of the digits' line.
+    const Font digits = page_.large ? Font::DIGITS_LARGE : Font::DIGITS;
+    const int line = page_.large ? m.digits_large : m.digits;
+    const int hinge = std::max(2, ui::px(2));
+    for (int i = 0; i < 2; ++i) {
+      put(cards_[i], page_.cards[i]);
+      ui::set_font(digits_[i], digits);
+      put(digits_[i], {0, page_.card_pad, page_.cards[i].w, line});
+      put(hinges_[i], {0, page_.card_pad + (line - hinge) / 2, page_.cards[i].w, hinge});
+      shown(cards_[i], page_.header);
+    }
+    put(dot_, page_.dot);
+    dot_lit_ = false;
+    shown(dot_, false);
+    put(suffix_, page_.suffix);
+    shown(suffix_, page_.header);
     lv_obj_set_style_text_align(date_, music ? LV_TEXT_ALIGN_RIGHT : LV_TEXT_ALIGN_CENTER, 0);
-    put(time_, page_.time);
     put(date_, page_.date);
     put(weekday_, page_.weekday);
-    shown(time_, !music && page_.header);
-    for (lv_obj_t *part : {hours_, minutes_, suffix_, dots_[0], dots_[1]}) shown(part, music && page_.header);
     shown(date_, page_.header);
     shown(weekday_, music && page_.header);
 
@@ -271,7 +305,7 @@ class PageSaver : public tessera::Saver {
         lv_obj_add_flag(cell.box, LV_OBJ_FLAG_HIDDEN);
         continue;
       }
-      put(cell.box, cell_rect(page_, i, m.small));
+      put(cell.box, cell_rect(page_, i));
       shown(cell.disc, page_.kind == CellKind::WIDE);
       lv_obj_remove_flag(cell.box, LV_OBJ_FLAG_HIDDEN);
     }
@@ -293,6 +327,8 @@ class PageSaver : public tessera::Saver {
       lv_obj_set_width(icon, k.w);
       lv_obj_set_pos(icon, 0, (k.h - m.icon) / 2);
     }
+    minute_ = UINT32_MAX;  // the cards and the date again, with their new places
+    if (epoch_) paint_clock(epoch_);
     if (!music) return;
     put(band_, page_.band);
     put(cover_, in_band(page_.cover));
@@ -313,14 +349,13 @@ class PageSaver : public tessera::Saver {
     lv_obj_set_size(fill_, 1, page_.bar.h);
     lv_obj_set_pos(fill_, 0, 0);
     fill_w_ = -1;
-    if (epoch_) paint_clock(epoch_);
   }
 
   // One entity in its cell: the icon in its tone, the value in the largest font that fits, the name.
   void paint_cell(int i, const char *label, const char *value, const char *icon, const char *tone) {
     Cell &cell = cells_[i];
     const Metrics &m = metrics_;
-    const Rect r = cell_rect(page_, i, m.small);
+    const Rect r = cell_rect(page_, i);
     const Mood mood = colours_ ? mood_of(tone) : Mood::NORMAL;
     ui::set_text(cell.icon, ui::icon(icon_by_name(icon)));
     ui::set_tone(cell.icon, mood == Mood::ON ? Tone::ACCENT : (mood == Mood::ALERT ? Tone::ALERT : Tone::NORMAL),
@@ -390,11 +425,15 @@ class PageSaver : public tessera::Saver {
     }
   }
 
-  // The time, the weekday and the date, in the screen's words and language.
+  // The time on the cards, the weekday and the date, in the screen's words and language: once a minute.
   void paint_clock(uint32_t epoch) {
-    const std::string time = tessera::clock_text(epoch);
-    if (music_) paint_split_clock(time);
-    else ui::set_text(time_, digits_only(time));
+    minute_ = epoch / 60;
+    // "21:47", or "9:47 PM" on 12 hours: the hours and the minutes on the cards (digits only, which both fonts of the
+    // cards hold), what follows them at the foot of the minutes' card.
+    const ClockParts parts = clock_parts(tessera::clock_text(epoch));
+    ui::set_text(digits_[0], parts.hours);
+    ui::set_text(digits_[1], parts.minutes);
+    ui::set_text(suffix_, parts.suffix);
     const tessera::LocalTime t = tessera::local_time(epoch);
     char key[12];
     std::snprintf(key, sizeof(key), "day_%d", t.weekday);
@@ -418,33 +457,6 @@ class PageSaver : public tessera::Saver {
     if (!cover_picture_ || mark == cover_mark_) return;
     cover_mark_ = mark;
     ui::set_picture(cover_picture_, address, tessera::Fit::COVER);
-  }
-
-  // The time with the music: the hours, the two dots of the colon, the minutes, then AM or PM, from the left of the
-  // header, each part as wide as its text.
-  void paint_split_clock(const std::string &time) {
-    const ClockParts parts = clock_parts(time);
-    const Metrics &m = metrics_;
-    const int y = page_.time.y;
-    int x = page_.time.x;
-    const int hw = ui::text_width(parts.hours, Font::DIGITS);
-    ui::set_text(hours_, parts.hours);
-    put(hours_, {x, y, hw + 1, m.digits});
-    x += hw + 1;
-    const bool colon = !parts.minutes.empty();
-    for (int i = 0; i < 2; ++i) {
-      shown(dots_[i], colon && page_.header);
-      put(dots_[i], {x + (colon_.width - colon_.size) / 2, y + (i ? colon_.lower : colon_.upper), colon_.size,
-                     colon_.size});
-    }
-    if (colon) x += colon_.width;
-    const int mw = ui::text_width(parts.minutes, Font::DIGITS);
-    ui::set_text(minutes_, parts.minutes);
-    put(minutes_, {x, y, mw + 1, m.digits});
-    x += mw + 1 + m.one;
-    ui::set_text(suffix_, parts.suffix);
-    put(suffix_, {x, y + m.digits - m.body_large - m.one * 2, std::max(1, ui::text_width(parts.suffix, Font::BODY_LARGE) + 1),
-                  m.body_large});
   }
 
   // The bar and the two times: hidden for a stream without a length (a radio), painted only where they changed.
@@ -484,11 +496,11 @@ class PageSaver : public tessera::Saver {
   bool colours_ = true, volume_ = true, music_ = false, playing_ = false, muted_ = false;
   bool keys_wanted_[KEYS] = {};
   int count_ = -1, fill_w_ = -1;
-  uint32_t features_ = 0, position_at_ = 0, epoch_ = 0;
+  bool dot_lit_ = false;
+  uint32_t features_ = 0, position_at_ = 0, epoch_ = 0, minute_ = UINT32_MAX;
   float duration_ = 0, position_ = 0;
   char player_[128] = "";
-  lv_obj_t *time_{}, *hours_{}, *minutes_{}, *suffix_{}, *dots_[2]{}, *weekday_{}, *date_{}, *message_{};
-  Colon colon_;
+  lv_obj_t *cards_[2]{}, *digits_[2]{}, *hinges_[2]{}, *dot_{}, *suffix_{}, *weekday_{}, *date_{}, *message_{};
   Cell cells_[MAX_ITEMS];
   uint32_t cover_mark_ = UINT32_MAX;  // never a mark: the first address always goes
   lv_obj_t *cover_picture_{};
