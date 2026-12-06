@@ -30,9 +30,15 @@ même page en proportion ; sur un petit écran (CYD), le bandeau musique occupe 
    `lecteur` dans la macro `veille_lecteur()` de `tessera_veille.jinja`.
    Le package crée aussi l'image **Tessera veille pochette** (`image.tessera_veille_pochette`), qui recopie la
    pochette du lecteur pour que l'écran ait le droit de l'afficher. Elle télécharge la pochette auprès de Home
-   Assistant lui-même, à `http://127.0.0.1:8123`. Si Home Assistant répond en HTTPS (`ssl_certificate` sous `http:`)
-   ou sur un autre port, adapter l'`url` de cette image dans `tessera_veille.yaml` (par exemple
-   `https://127.0.0.1:8443` ; `verify_ssl: false` accepte son certificat).
+   Assistant lui-même, à l'adresse de la macro `veille_base_url()` en tête de `tessera_veille.jinja`, seul endroit à
+   régler :
+   - Home Assistant sert lui-même le HTTPS (`ssl_certificate` dans la section `http:` de `configuration.yaml`) :
+     `https://127.0.0.1:8123`, la valeur par défaut (`verify_ssl: false` de l'image accepte un certificat établi pour
+     votre nom de domaine et non pour 127.0.0.1) ;
+   - HTTPS assuré par un proxy inverse (NGINX, Caddy, Cloudflare...) ou Nabu Casa, Home Assistant en HTTP en local :
+     `http://127.0.0.1:8123` ;
+   - en dernier recours, l'adresse externe, par exemple `https://ha.example.org` (dépend du DNS et du NAT en
+     boucle).
 4. Ajouter le plugin à un écran dans Tessera. L'écran recompile une fois.
 5. Dans les Réglages de l'écran, Veille : ajouter l'étape **Veille : page** et lui choisir le capteur
    **Tessera veille** (`sensor.tessera_veille`).

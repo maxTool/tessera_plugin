@@ -28,10 +28,15 @@ page in proportion; on a small one (the CYD) the band of the music takes the gla
 3. The band follows the first `media_player` whose id holds `spotify`. For another player, fill in `lecteur` in the
    macro `veille_lecteur()` of `tessera_veille.jinja`.
    The package also makes the image **Tessera veille pochette** (`image.tessera_veille_pochette`), which copies the
-   player's cover so the screen may show it. It fetches the cover from Home Assistant itself at
-   `http://127.0.0.1:8123`. When your Home Assistant answers in HTTPS (`ssl_certificate` under `http:`) or on another
-   port, change the `url` of that image in `tessera_veille.yaml` (`https://127.0.0.1:8443`, for example;
-   `verify_ssl: false` takes its certificate).
+   player's cover so the screen may show it. It fetches the cover from Home Assistant itself, at the address of the
+   macro `veille_base_url()` at the top of `tessera_veille.jinja`, the one place to set it:
+   - Home Assistant serves HTTPS itself (`ssl_certificate` in the `http:` section of `configuration.yaml`):
+     `https://127.0.0.1:8123`, the default (`verify_ssl: false` of the image takes a certificate made for your domain
+     name, not for 127.0.0.1);
+   - HTTPS by a reverse proxy (NGINX, Caddy, Cloudflare...) or Nabu Casa, Home Assistant in plain HTTP at home:
+     `http://127.0.0.1:8123`;
+   - as a last resort, your outside address, such as `https://ha.example.org` (it needs your DNS and your router to
+     loop back).
 4. Add the plugin to a screen in Tessera. The screen builds once.
 5. In the screen's Settings, Screensaver: add the step **Veille: page** and choose the sensor **Tessera veille**
    (`sensor.tessera_veille`) for it.
