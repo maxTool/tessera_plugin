@@ -18,6 +18,10 @@ git clone https://github.com/MaxGramser/tessera-plugins ../tessera-plugins
   hold the layout to the dimensions of `design/v1/cotes.md` and, for the time, `design/v2/cotes.md`.
 - See what it draws: `python3 ../tessera-plugins/tools/preview.py veille_v2 --board waveshare4b --strict`
   (`--setup` once first; `../tessera-plugins/docs/PREVIEW.md`), then `tools/store_image.py veille_v2` for `store.png`.
+- Every time what the page draws changes: copy the bench's new pictures over the README's visuals
+  (`veille_v2/.preview/waveshare4b/saver-1-*-dark.png` to `veille_v2/preview/page_lecture.png`, `saver-3-*-dark.png` to
+  `veille_v2/preview/page_sans_musique.png`, shown at the top of `README.md` and `README.fr.md`), with `store.png`, in
+  the same commit.
 - The Home Assistant side (the sensor the page reads) is in `veille_v2/homeassistant/`: keep its attribute names
   (`labels`, `values`, `icons`, `tones`, `weather`, `player`, `media_*`, `cover_a`, `cover_b`) and the image
   `image.tessera_veille_pochette` (its id is in `COVER_PATH` of `veille_logic.h`) in step with the manifest and
