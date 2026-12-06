@@ -19,7 +19,9 @@ git clone https://github.com/MaxGramser/tessera-plugins ../tessera-plugins
 - See what it draws: `python3 ../tessera-plugins/tools/preview.py veille_v2 --board waveshare4b --strict`
   (`--setup` once first; `../tessera-plugins/docs/PREVIEW.md`), then `tools/store_image.py veille_v2` for `store.png`.
 - The Home Assistant side (the sensor the page reads) is in `veille_v2/homeassistant/`: keep its attribute names
-  (`labels`, `values`, `icons`, `tones`, `player`, `media_*`) in step with the manifest and `PageSaver::on_state`,
+  (`labels`, `values`, `icons`, `tones`, `player`, `media_*`, `cover_a`, `cover_b`) and the image
+  `image.tessera_veille_pochette` (its id is in `COVER_PATH` of `veille_logic.h`) in step with the manifest and
+  `PageSaver::on_state`,
   and every icon name it sends in `components/veille/icons.h`.
 - A new version: copy the last folder to `veille_v<N+1>/`, raise `version` in its manifest and add its heading to its
   `CHANGELOG.md`; never change the id.

@@ -1,6 +1,10 @@
 # What tools/preview.py of tessera-plugins shows (docs/PREVIEW.md, "Screensavers"). The first one makes the store
 # picture. The page gets what sensor.tessera_veille (homeassistant/packages/tessera_veille.yaml) sends: the entities in
-# four lists, and the Spotify player in `player` and the `media_*` attributes.
+# four lists, the Spotify player in `player` and the `media_*` attributes, and the token of the cover's image in
+# `cover_a` and `cover_b` (a made-up one here). The cover is the file below for the address the saver builds from them
+# (veille_logic.h, cover_address); the paused track has no cover, as a player without one.
+pictures:
+  "/api/image_proxy/image.tessera_veille_pochette?token=3f1c3f1c3f1c3f1c3f1c3f1c3f1c3f1c9e2d9e2d9e2d9e2d9e2d9e2d9e2d9e2d&v=b80c8319": preview/cover.png
 savers:
   - saver: page
     name: Spotify playing, six entities
@@ -14,7 +18,6 @@ savers:
         icons: [weather-cloudy, thermometer, lightbulb, thermometer, lightbulb, thermometer]
         tones: ["", "", "on", "", "", ""]
         player: media_player.spotify_maxime
-        media_name: Spotify Maxime
         media_state: playing
         media_title: Evening Drive
         media_artist: Nova Coast
@@ -23,6 +26,8 @@ savers:
         media_position_at: 0
         media_features: 17467
         media_muted: false
+        cover_a: "3f1c3f1c3f1c3f1c3f1c3f1c3f1c3f1c"
+        cover_b: "9e2d9e2d9e2d9e2d9e2d9e2d9e2d9e2d"
   - saver: page
     name: Spotify paused, an alert
     data:
@@ -35,7 +40,6 @@ savers:
         icons: [thermometer, thermometer, window-open, smoke-detector, garage, home-account]
         tones: ["", "", "on", "alert", "", "on"]
         player: media_player.spotify_maxime
-        media_name: Spotify Maxime
         media_state: paused
         media_title: The Long Road Home Through the Valley of the Quiet Rivers
         media_artist: Morning Radio
@@ -81,7 +85,6 @@ savers:
         icons: [thermometer, thermometer]
         tones: ["", ""]
         player: media_player.radio
-        media_name: Radio
         media_state: playing
         media_title: Morning Radio
         media_features: 16385

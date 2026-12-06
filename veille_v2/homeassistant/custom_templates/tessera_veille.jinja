@@ -30,6 +30,16 @@
   {{- lecteur if lecteur else (spotify[0] if spotify else '') -}}
 {%- endmacro -%}
 
+{#- Le jeton d'accès de l'image image.tessera_veille_pochette, lu dans son entity_picture
+    (/api/image_proxy/image.tessera_veille_pochette?token=...), quand le lecteur joue ou est en pause et a une pochette ;
+    vide sinon. Le capteur l'envoie en deux moitiés (cover_a, cover_b). -#}
+{%- macro veille_jeton_pochette() -%}
+  {%- set p = veille_lecteur() -%}
+  {%- set actif = p and states(p) in ['playing', 'paused', 'buffering'] and state_attr(p, 'entity_picture') -%}
+  {%- set pic = (state_attr('image.tessera_veille_pochette', 'entity_picture') or '') if actif else '' -%}
+  {{- (pic.split('token=')[1].split('&')[0]) if 'token=' in pic else '' -}}
+{%- endmacro -%}
+
 {#- Un nombre à la française : 21,5 ; 54 ; 1043,6. -#}
 {%- macro veille_nombre(x) -%}
   {%- set r = (x | float(0)) | round(1) -%}

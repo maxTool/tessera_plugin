@@ -9,7 +9,7 @@ One screensaver page for Tessera, **Veille: page**, a step of its own in the scr
 - **Up to six Home Assistant entities** of any kind (sensors, weather, lights, doors, switches, thermostats, covers,
   locks, people...), two rows of three. An entity that is on or open lights its icon in the accent colour; smoke, a
   leak or a triggered alarm turns it red.
-- **Spotify**, while it plays or pauses: a band at the bottom with the title and the artist, a bar of where the track
+- **Spotify**, while it plays or pauses: a band at the bottom with the cover, the title and the artist, a bar of where the track
   stands between its two times, and five keys that work without waking the screen: volume down, previous, play and
   pause, next, volume up. When nothing plays the band goes, the time takes large digits and the entities the rest of
   the glass.
@@ -27,6 +27,11 @@ page in proportion; on a small one (the CYD) the band of the music takes the gla
    `tessera_veille.jinja` instead.
 3. The band follows the first `media_player` whose id holds `spotify`. For another player, fill in `lecteur` in the
    macro `veille_lecteur()` of `tessera_veille.jinja`.
+   The package also makes the image **Tessera veille pochette** (`image.tessera_veille_pochette`), which copies the
+   player's cover so the screen may show it. It fetches the cover from Home Assistant itself at
+   `http://127.0.0.1:8123`. When your Home Assistant answers in HTTPS (`ssl_certificate` under `http:`) or on another
+   port, change the `url` of that image in `tessera_veille.yaml` (`https://127.0.0.1:8443`, for example;
+   `verify_ssl: false` takes its certificate).
 4. Add the plugin to a screen in Tessera. The screen builds once.
 5. In the screen's Settings, Screensaver: add the step **Veille: page** and choose the sensor **Tessera veille**
    (`sensor.tessera_veille`) for it.
@@ -40,7 +45,14 @@ page in proportion; on a small one (the CYD) the band of the music takes the gla
 - The icon is the entity's own `icon` when the screen's icon set has it, else one by its domain and device class.
 - The keys take a tap without waking the screen; a tap anywhere else wakes it. Hold volume down to mute. Play and
   pause change their face once Home Assistant reports the new state, a moment after the tap.
-- No cover yet: a step of its own cannot follow a player's cover in Tessera 0.4.113, so its place shows the mark of the
+- The cover: a step of its own may show only Home Assistant's own pictures of its entity, and Spotify's cover
+  (`/api/media_player_proxy/...`) is not one. The image `image.tessera_veille_pochette` copies it, and the sensor
+  sends the image's access token in two halves (`cover_a`, `cover_b`: an attribute stops at 48 characters on its way
+  to the screen). The image's token changes about every 5 minutes, so the screen fetches the same cover again then.
+  Without a cover (no player, a radio, a board without pictures such as the CYD) the place shows the mark of the
   music.
+- To check the cover in Home Assistant: Developer tools, States. `image.tessera_veille_pochette` shows the cover while
+  Spotify plays; `sensor.tessera_veille` has `cover_a` and `cover_b` filled in (32 characters each) while it plays
+  or pauses, empty otherwise.
 - Updating from 0.1.0: copy both files of `homeassistant/` again, then replace the steps Veille: entities and Music
   playing with its face Veille: Spotify by the one step Veille: page.

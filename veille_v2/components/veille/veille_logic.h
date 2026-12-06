@@ -284,6 +284,42 @@ inline int progress_width(uint32_t position, float duration, int width) {
   return w < 0 ? 0 : (w > width ? width : w);
 }
 
+// ---- The cover ----
+
+// A step of its own may show Home Assistant's pictures of its entity: a picture Home Assistant serves under
+// /api/image_proxy/ is one. The template image `image.tessera_veille_pochette` of homeassistant/packages/ holds the
+// cover of the player; its address needs the image's access token, which the sensor sends in two halves (`cover_a`,
+// `cover_b`): an attribute's text stops at 48 bytes on its way to the screen, the token is 64 characters.
+constexpr const char *COVER_PATH = "/api/image_proxy/image.tessera_veille_pochette?token=";
+constexpr size_t MAX_ADDRESS = 512;  // the longest address the app takes for a picture
+
+// A short mark of the track ("Evening Drive|Nova Coast"), so the address changes with every track: the image's own
+// address stays the same while its token lasts, and the app keeps a picture by its address.
+inline uint32_t track_mark(const char *title, const char *artist) {
+  uint32_t h = 2166136261u;  // FNV-1a
+  auto add = [&h](const char *t) {
+    for (; t && *t; ++t) h = (h ^ static_cast<uint8_t>(*t)) * 16777619u;
+  };
+  add(title);
+  add("|");
+  add(artist);
+  return h;
+}
+
+// The address of the cover, or "" when there is none to show: a half missing (no player, no cover, the sensor of an
+// older package), a token with something else than letters, digits, '-' and '_', or an address too long.
+inline std::string cover_address(const char *a, const char *b, uint32_t mark) {
+  if (!a || !b || !*a || !*b) return "";
+  const std::string token = std::string(a) + b;
+  for (char c : token)
+    if (!((c >= '0' && c <= '9') || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '-' || c == '_'))
+      return "";
+  char v[16];
+  std::snprintf(v, sizeof(v), "&v=%08x", static_cast<unsigned>(mark));
+  std::string out = std::string(COVER_PATH) + token + v;
+  return out.size() <= MAX_ADDRESS ? out : "";
+}
+
 // The title and the artist on one line: "Evening Drive · Nova Coast", either alone when the other is missing.
 inline std::string track_text(const char *title, const char *artist) {
   const std::string t = title ? title : "", a = artist ? artist : "";

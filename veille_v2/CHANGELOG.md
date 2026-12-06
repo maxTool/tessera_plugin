@@ -9,8 +9,8 @@
 - The separate Veille: Spotify face and the Veille: entities step are gone: add the step **Veille: page** instead.
 - The sensor of `homeassistant/` now also follows the Spotify player (`player` and the `media_*` attributes): copy both
   files again. At most six entities.
-- No cover yet: a step of its own cannot follow a player's cover in Tessera 0.4.113; its place shows the mark of the
-  music.
+- The cover of the track, through the new image `image.tessera_veille_pochette` of the package (README, "Set up"):
+  a step of its own may show Home Assistant's own pictures only. Without a cover, the mark of the music.
 
 ## 0.1.0
 - First version: two screensavers. Veille: entities shows the time, the date and up to eight Home Assistant entities

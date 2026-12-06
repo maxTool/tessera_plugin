@@ -5,9 +5,17 @@
 #   plus, dans quatre attributs de même longueur que le plugin dessine en grille :
 #     labels : leurs noms        values : leurs valeurs (« 21,5 °C », « Ouvert », « Allumé »)
 #     icons  : leurs icônes      tones  : « on » (actif), « alert » (alerte) ou rien
-# - le lecteur Spotify que suit le bandeau musique (macro veille_lecteur du même fichier) : player, media_name,
-#   media_state, media_title, media_artist, media_duration, media_position, media_position_at (secondes depuis 1970),
-#   media_features et media_muted.
+# - le lecteur Spotify que suit le bandeau musique (macro veille_lecteur du même fichier) : player, media_state,
+#   media_title, media_artist, media_duration, media_position, media_position_at (secondes depuis 1970),
+#   media_features et media_muted ;
+# - sa pochette : l'image image.tessera_veille_pochette (plus bas) la recopie, et cover_a et cover_b portent les deux
+#   moitiés du jeton d'accès de cette image (un attribut est coupé à 48 caractères en route vers l'écran ; le plugin
+#   reconstruit l'adresse /api/image_proxy/...). Vides sans lecteur actif ou sans pochette.
+#
+# POCHETTE : l'image télécharge la pochette par l'adresse interne de Home Assistant, http://127.0.0.1:8123. Si Home
+# Assistant écoute en HTTPS (ssl_certificate dans http:) ou sur un autre port, adapter l'url de l'image plus bas, par
+# exemple https://127.0.0.1:8443 (verify_ssl: false accepte le certificat). Le jeton de l'image change toutes les
+# 5 minutes environ : l'écran retélécharge alors la même pochette.
 #
 # Installation :
 #   1. Copier ce fichier dans <config>/packages/ et custom_templates/tessera_veille.jinja dans <config>/custom_templates/.
@@ -42,10 +50,6 @@ template:
           player: >
             {% from 'tessera_veille.jinja' import veille_lecteur %}
             {{ veille_lecteur() }}
-          media_name: >
-            {% from 'tessera_veille.jinja' import veille_lecteur %}
-            {% set p = veille_lecteur() %}
-            {{ (state_attr(p, 'friendly_name') or '') if p else '' }}
           media_state: >
             {% from 'tessera_veille.jinja' import veille_lecteur %}
             {% set p = veille_lecteur() %}
@@ -78,6 +82,25 @@ template:
             {% from 'tessera_veille.jinja' import veille_lecteur %}
             {% set p = veille_lecteur() %}
             {{ (state_attr(p, 'is_volume_muted') | bool(false)) if p else false }}
+          cover_a: >
+            {% from 'tessera_veille.jinja' import veille_jeton_pochette %}
+            {{ veille_jeton_pochette()[:32] }}
+          cover_b: >
+            {% from 'tessera_veille.jinja' import veille_jeton_pochette %}
+            {{ veille_jeton_pochette()[32:80] }}
+
+  # La pochette du lecteur, servie par Home Assistant sous /api/image_proxy/image.tessera_veille_pochette : l'adresse
+  # que l'écran a le droit de demander. Elle suit l'entity_picture du lecteur (/api/media_player_proxy/..., qui change
+  # à chaque titre). Voir POCHETTE en tête de fichier pour HTTPS ou un autre port.
+  - image:
+      - name: "Tessera veille pochette"
+        unique_id: tessera_veille_pochette
+        verify_ssl: false
+        url: >
+          {% from 'tessera_veille.jinja' import veille_lecteur %}
+          {% set p = veille_lecteur() %}
+          {% set pic = state_attr(p, 'entity_picture') if p else none %}
+          {{ ('http://127.0.0.1:8123' ~ pic) if pic else '' }}
 
 # Le capteur suit les changements des entités affichées. Une étiquette posée ou retirée est prise en compte au
 # prochain changement de l'une d'elles ; pour l'appliquer tout de suite, cette automatisation le met à jour chaque

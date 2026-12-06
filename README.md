@@ -9,7 +9,7 @@ Chaque sous-dossier est une version autonome du plugin :
 | Dossier | Rôle |
 |---|---|
 | [`veille_v1/`](veille_v1/) | Version 0.1 : deux écrans de veille, **Veille : entités** (jusqu'à 8 entités de tout type, heure et date) et **Veille : Spotify** (pochette, titre, progression, touches précédent / lecture / suivant / volume) |
-| [`veille_v2/`](veille_v2/) | Version 0.2 : **une seule page**, **Veille : page** : heure et date, jusqu'à 6 entités, et pendant la lecture Spotify un bandeau titre · artiste, progression et touches volume - / précédent / lecture / suivant / volume +. Design piste A « Bandeau » ([`design/v1/`](design/v1/)) pour la Waveshare ESP32-S3-Touch-LCD-4B |
+| [`veille_v2/`](veille_v2/) | Version 0.2 : **une seule page**, **Veille : page** : heure et date, jusqu'à 6 entités, et pendant la lecture Spotify un bandeau pochette, titre · artiste, progression et touches volume - / précédent / lecture / suivant / volume +. Design piste A « Bandeau » ([`design/v1/`](design/v1/)) pour la Waveshare ESP32-S3-Touch-LCD-4B |
 
 ## Architecture (v2)
 
@@ -31,9 +31,11 @@ Home Assistant                                 Tessera (app)                Écr
   attributs `media_*`.
 - **Spotify** : les touches fonctionnent sans réveiller l'écran (`ui::takes_taps`) ; lecture/pause et sourdine via
   `tessera::wish()`, précédent/suivant/volume via les actions `media_player.*`.
-- **Pochette** : pas encore. Dans Tessera 0.4.113, une étape propre ne peut afficher que les images de sa propre
-  entité ; l'image `entity:` du capteur garde la même adresse d'un titre à l'autre (l'application la garde en cache) et
-  l'adresse du lecteur Spotify (`/api/media_player_proxy/...`) n'est pas permise à un plugin.
+- **Pochette** : une étape propre ne peut afficher que les images de Home Assistant liées à son entité, et
+  l'adresse du lecteur Spotify (`/api/media_player_proxy/...`) n'en fait pas partie. Le package crée donc une image de
+  modèle `image.tessera_veille_pochette` qui recopie la pochette (servie sous `/api/image_proxy/`, adresse permise) ;
+  le capteur envoie son jeton en deux moitiés (`cover_a`, `cover_b`, un attribut étant coupé à 48 caractères) et le
+  plugin reconstruit l'adresse, avec une marque du titre pour qu'elle change à chaque morceau.
 
 ## Installation sur un écran
 

@@ -25,10 +25,12 @@ namespace ui = tessera::ui;
 // band of the music at the bottom (the title and the artist, where the track stands, five keys that work without
 // waking the screen). Otherwise: the time in large digits and the entities over the rest of the glass.
 //
-// The cover: a step of its own may show Home Assistant's pictures of its own entity only. The sensor's `entity:`
-// picture keeps one address for every track, and the app keeps its painted picture by that address: the first cover
-// would stay on the glass. Spotify's own cover (/api/media_player_proxy/...) is not an address a plugin may name. So
-// the place of the cover shows the mark of the music until Tessera lets a step of its own follow a player's cover.
+// The cover: a step of its own may show Home Assistant's pictures of its own entity, and a picture Home Assistant
+// serves under /api/image_proxy/ is one. Spotify's own (/api/media_player_proxy/...) is not, so the package of
+// homeassistant/ copies it into the template image `image.tessera_veille_pochette`, and the sensor sends that image's
+// token in two halves (`cover_a`, `cover_b`). The saver builds the address (cover_address) with a mark of the track,
+// so a new track is a new address. Without it (no player, no cover, a board without pictures) the place shows the mark
+// of the music.
 // =====================================================================================================================
 
 // Icons of Tessera's set.
@@ -86,6 +88,9 @@ class PageSaver : public tessera::Saver {
     cover_icon_ = ui::label(cover_, Font::ICON, theme::MUTED);
     lv_obj_set_style_text_align(cover_icon_, LV_TEXT_ALIGN_CENTER, 0);
     ui::set_text(cover_icon_, ui::icon(ICON_MUSIC));
+    // The cover over the mark of the music, on a board that shows pictures: no block of its own, so the mark stays
+    // until the picture is there.
+    if (ui::pictures()) cover_picture_ = ui::picture(cover_, tessera::Placeholder::NONE);
     badge_icon_ = ui::label(band_, Font::ICON_SMALL, theme::MUTED);
     badge_ = ui::label(band_, Font::BODY, theme::MUTED);
     title_ = ui::label(band_, Font::TITLE, theme::INK);
@@ -141,14 +146,17 @@ class PageSaver : public tessera::Saver {
       ui::set_text(message_, plugin_->text(data["wait"].isNull() ? "panel_empty" : "panel_waiting"));
     }
 
+    if (!music_) paint_cover("");
     if (music_) {
       const bool spotify = std::strstr(player_, "spotify") != nullptr;
       ui::set_text(badge_icon_, ui::icon(spotify ? ICON_SPOTIFY : ICON_MUSIC));
       ui::set_tone(badge_icon_, spotify ? Tone::GOOD : Tone::NORMAL, theme::MUTED);
-      std::string badge = spotify ? "Spotify" : std::string(a["media_name"] | "");
+      std::string badge = spotify ? "Spotify" : plugin_->text("music");
       if (!playing_) badge += std::string(badge.empty() ? "" : " \xC2\xB7 ") + plugin_->text("paused");
       ui::set_text(badge_, badge);
-      ui::set_text(title_, track_text(a["media_title"] | "", a["media_artist"] | ""));
+      const char *title = a["media_title"] | "", *artist = a["media_artist"] | "";
+      ui::set_text(title_, track_text(title, artist));
+      paint_cover(cover_address(a["cover_a"] | "", a["cover_b"] | "", track_mark(title, artist)));
       ui::set_text(lv_obj_get_child(keys_[PLAY_PAUSE], 0), ui::icon(playing_ ? ICON_PAUSE : ICON_PLAY));
       ui::set_text(lv_obj_get_child(keys_[VOL_DOWN], 0), ui::icon(muted_ ? ICON_MUTED : ICON_VOLUME_DOWN));
       ui::set_text(lv_obj_get_child(keys_[PREVIOUS], 0), ui::icon(ICON_PREVIOUS));
@@ -288,6 +296,10 @@ class PageSaver : public tessera::Saver {
     if (!music) return;
     put(band_, page_.band);
     put(cover_, in_band(page_.cover));
+    if (cover_picture_) {
+      put(cover_picture_, {0, 0, page_.cover.w, page_.cover.h});
+      lv_obj_set_style_radius(cover_picture_, m.one * 3 / 2, 0);
+    }
     lv_obj_set_width(cover_icon_, page_.cover.w);
     lv_obj_set_pos(cover_icon_, 0, (page_.cover.h - m.icon) / 2);
     put(badge_icon_, in_band(page_.badge_icon));
@@ -399,6 +411,15 @@ class PageSaver : public tessera::Saver {
     }
   }
 
+  // The cover's place asks for its picture only when the address changed (a new track, a new token).
+  void paint_cover(const std::string &address) {
+    // A mark of the address is kept, not the address: nothing of the saver's own in the chip's memory but numbers.
+    const uint32_t mark = address.empty() ? 0 : track_mark(address.c_str(), "") | 1u;
+    if (!cover_picture_ || mark == cover_mark_) return;
+    cover_mark_ = mark;
+    ui::set_picture(cover_picture_, address, tessera::Fit::COVER);
+  }
+
   // The time with the music: the hours, the two dots of the colon, the minutes, then AM or PM, from the left of the
   // header, each part as wide as its text.
   void paint_split_clock(const std::string &time) {
@@ -469,6 +490,8 @@ class PageSaver : public tessera::Saver {
   lv_obj_t *time_{}, *hours_{}, *minutes_{}, *suffix_{}, *dots_[2]{}, *weekday_{}, *date_{}, *message_{};
   Colon colon_;
   Cell cells_[MAX_ITEMS];
+  uint32_t cover_mark_ = UINT32_MAX;  // never a mark: the first address always goes
+  lv_obj_t *cover_picture_{};
   lv_obj_t *band_{}, *cover_{}, *cover_icon_{}, *badge_icon_{}, *badge_{}, *title_{}, *elapsed_{}, *total_{};
   lv_obj_t *bar_{}, *fill_{}, *keys_[KEYS]{};
 };

@@ -9,8 +9,8 @@
 - Les écrans Veille : Spotify et Veille : entités sont remplacés par l'étape **Veille : page**.
 - Le capteur de `homeassistant/` suit aussi le lecteur Spotify (`player` et les attributs `media_*`) : recopier les
   deux fichiers. Six entités au plus.
-- Pas encore de pochette : dans Tessera 0.4.113, une étape propre ne peut pas suivre la pochette d'un lecteur ; son
-  emplacement affiche le symbole de la musique.
+- La pochette du titre, par la nouvelle image `image.tessera_veille_pochette` du package (README, « Set up ») : une
+  étape propre ne peut afficher que les images de Home Assistant. Sans pochette, le symbole de la musique.
 
 ## 0.1.0
 - Première version : deux écrans de veille. Veille : entités affiche l'heure, la date et jusqu'à huit entités Home

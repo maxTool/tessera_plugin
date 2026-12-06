@@ -1,9 +1,12 @@
 {
-  "_meta": { "name": "English" },
+  "_meta": {
+    "name": "English"
+  },
   "screen": {
     "panel_empty": "No entity to show yet. In Home Assistant, give the label Tessera veille to the entities you want here.",
     "panel_waiting": "Waiting for Home Assistant...",
     "paused": "Paused",
+    "music": "Music",
     "date": "{month} {day}",
     "weekday_date": "{weekday}, {date}",
     "day_1": "Sunday",

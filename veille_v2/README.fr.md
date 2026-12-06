@@ -9,7 +9,7 @@ Une page de veille pour Tessera, **Veille : page**, une étape à part entière 
 - **Jusqu'à six entités Home Assistant** de tout type (capteurs, météo, lumières, portes, prises, thermostats, volets,
   serrures, personnes...), sur deux rangs de trois. Une entité allumée ou ouverte colore son icône en couleur
   d'accent ; fumée, fuite ou alarme déclenchée la passent en rouge.
-- **Spotify**, en lecture ou en pause : un bandeau en bas avec le titre et l'artiste, une barre de progression entre
+- **Spotify**, en lecture ou en pause : un bandeau en bas avec la pochette, le titre et l'artiste, une barre de progression entre
   les deux durées, et cinq touches utilisables sans réveiller l'écran : volume -, précédent, lecture/pause, suivant,
   volume +. Sans musique, le bandeau disparaît, l'heure passe en grands chiffres et les entités prennent le reste de
   l'écran.
@@ -28,6 +28,11 @@ même page en proportion ; sur un petit écran (CYD), le bandeau musique occupe 
    `tessera_veille.jinja`.
 3. Le bandeau suit le premier `media_player` dont l'identifiant contient `spotify`. Pour un autre lecteur, remplir
    `lecteur` dans la macro `veille_lecteur()` de `tessera_veille.jinja`.
+   Le package crée aussi l'image **Tessera veille pochette** (`image.tessera_veille_pochette`), qui recopie la
+   pochette du lecteur pour que l'écran ait le droit de l'afficher. Elle télécharge la pochette auprès de Home
+   Assistant lui-même, à `http://127.0.0.1:8123`. Si Home Assistant répond en HTTPS (`ssl_certificate` sous `http:`)
+   ou sur un autre port, adapter l'`url` de cette image dans `tessera_veille.yaml` (par exemple
+   `https://127.0.0.1:8443` ; `verify_ssl: false` accepte son certificat).
 4. Ajouter le plugin à un écran dans Tessera. L'écran recompile une fois.
 5. Dans les Réglages de l'écran, Veille : ajouter l'étape **Veille : page** et lui choisir le capteur
    **Tessera veille** (`sensor.tessera_veille`).
@@ -42,7 +47,14 @@ même page en proportion ; sur un petit écran (CYD), le bandeau musique occupe 
   classe d'appareil.
 - Les touches répondent sans réveiller l'écran ; un appui ailleurs le réveille. Maintenir Volume - coupe le son.
   Lecture/pause change d'aspect dès que Home Assistant signale le nouvel état, un instant après l'appui.
-- Pas encore de pochette : dans Tessera 0.4.113, une étape propre ne peut pas suivre la pochette d'un lecteur ; son
-  emplacement affiche le symbole de la musique.
+- La pochette : une étape propre ne peut afficher que les images de Home Assistant liées à son entité, et la
+  pochette Spotify (`/api/media_player_proxy/...`) n'en fait pas partie. L'image `image.tessera_veille_pochette` la
+  recopie, et le capteur envoie le jeton d'accès de cette image en deux moitiés (`cover_a`, `cover_b` : un attribut
+  est coupé à 48 caractères en route vers l'écran). Le jeton de l'image change toutes les 5 minutes environ : l'écran
+  retélécharge alors la même pochette. Sans pochette (aucun lecteur, une radio, un écran sans images comme la CYD),
+  l'emplacement affiche le symbole de la musique.
+- Pour vérifier la pochette dans Home Assistant : Outils de développement, États. `image.tessera_veille_pochette`
+  montre la pochette pendant la lecture ; `sensor.tessera_veille` a `cover_a` et `cover_b` remplis (32 caractères
+  chacun) en lecture ou en pause, vides sinon.
 - Mise à jour depuis 0.1.0 : recopier les deux fichiers de `homeassistant/`, puis remplacer les étapes Veille :
   entités et Musique en cours (face Veille : Spotify) par la seule étape Veille : page.

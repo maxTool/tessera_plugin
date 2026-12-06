@@ -4,6 +4,7 @@
 #include "veille/veille_logic.h"
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include <string>
 
 using namespace esphome::veille;
@@ -182,6 +183,30 @@ static void test_clock() {
   CHECK(std::string(widest_time(214)) == "00:00" && std::string(widest_time(3753)) == "0:00:00");
 }
 
+static void test_cover() {
+  const std::string a(32, 'a'), b(32, 'b');
+  const uint32_t mark = track_mark("Evening Drive", "Nova Coast");
+  const std::string address = cover_address(a.c_str(), b.c_str(), mark);
+  CHECK(address.rfind("/api/image_proxy/image.tessera_veille_pochette?token=" + a + b + "&v=", 0) == 0);
+  CHECK(address.size() == std::strlen(COVER_PATH) + 64 + 11);
+  // Another track, another address; the same track, the same.
+  CHECK(cover_address(a.c_str(), b.c_str(), track_mark("Morning", "Nova Coast")) != address);
+  CHECK(cover_address(a.c_str(), b.c_str(), track_mark("Evening Drive", "Nova Coast")) == address);
+  CHECK(track_mark("ab", "c") != track_mark("a", "bc"));
+  // A half missing: no cover.
+  CHECK(cover_address("", b.c_str(), mark).empty());
+  CHECK(cover_address(a.c_str(), "", mark).empty());
+  CHECK(cover_address(nullptr, nullptr, mark).empty());
+  // Something else than a token: no cover.
+  CHECK(cover_address("abc&x=1", "def", mark).empty());
+  CHECK(cover_address("../..", "def", mark).empty());
+  // Too long for the app: no cover; at the limit: the address.
+  const size_t room = MAX_ADDRESS - std::strlen(COVER_PATH) - 11;
+  const std::string half(room / 2, 'x'), rest(room - room / 2, 'y');
+  CHECK(cover_address(half.c_str(), rest.c_str(), mark).size() == MAX_ADDRESS);
+  CHECK(cover_address(half.c_str(), (rest + "y").c_str(), mark).empty());
+}
+
 static void test_track() {
   CHECK(position_now(81, 1000, 1010, true, 214) == 91);
   CHECK(position_now(81, 1000, 1010, false, 214) == 81);
@@ -212,6 +237,7 @@ int main() {
   test_large_glass();
   test_state();
   test_clock();
+  test_cover();
   test_track();
   test_icons();
   if (failures) {

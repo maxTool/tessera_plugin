@@ -30,13 +30,15 @@ savers:
     name: page_name
     icon: monitor
     step: own
-    # The header (3 labels), 6 cells of two blocks and three labels, the band (5 blocks, 7 labels) and 5 keys with
-    # their icons, plus the copied lists.
-    memory: 5200
+    # The header (6 labels, 2 dots), 6 cells of two blocks and three labels, the band (5 blocks, 7 labels, the
+    # cover's place) and 5 keys with their icons, plus the copied lists.
+    memory: 5600
+    # The cover: the template image of homeassistant/packages/, served by Home Assistant under /api/image_proxy/.
+    pictures: 1
     taps: true
     domains: [sensor]
-    attributes: [labels, values, icons, tones, player, media_name, media_state, media_title, media_artist,
-                 media_duration, media_position, media_position_at, media_features, media_muted]
+    attributes: [labels, values, icons, tones, player, media_state, media_title, media_artist, media_duration,
+                 media_position, media_position_at, media_features, media_muted, cover_a, cover_b]
     when: always
     example: page_example
     options:

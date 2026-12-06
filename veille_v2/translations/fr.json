@@ -1,9 +1,12 @@
 {
-  "_meta": { "name": "Français" },
+  "_meta": {
+    "name": "Français"
+  },
   "screen": {
     "panel_empty": "Aucune entité à afficher. Dans Home Assistant, ajoutez l'étiquette Tessera veille aux entités voulues.",
     "panel_waiting": "En attente de Home Assistant...",
     "paused": "En pause",
+    "music": "Musique",
     "date": "{day} {month}",
     "weekday_date": "{weekday} {date}",
     "day_1": "Dimanche",
