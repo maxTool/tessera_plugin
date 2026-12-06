@@ -5,18 +5,21 @@
 
 Une page de veille pour Tessera, **Veille : page**, une étape à part entière de la veille :
 
-![Pendant la lecture de Spotify : l'heure, la météo, cinq entités et le bandeau musique](preview/page_lecture.png) ![Sans musique : l'heure en grand, la météo à côté de la date et six entités](preview/page_sans_musique.png)
+![Pendant la lecture de Spotify : l'heure, la météo, cinq entités et le bandeau musique](preview/page_lecture.png) ![Sans musique : l'heure en grand, la date, le bandeau météo et six entités](preview/page_sans_musique.png)
 
 *Sur une Waveshare ESP32-S3-Touch-LCD-4B (480x480) : pendant la lecture de Spotify, et sans musique.*
 
-- **La météo**, toujours, sur une ligne à côté de l'heure : une icône dans la couleur de son état, la température et
-  quelques mots. L'entité météo qui porte l'étiquette (ou la première de Home Assistant) la donne.
-- **L'heure et la date**, en haut : l'heure sur deux cartes à rabat, dans la couleur de l'option **Couleur de l'heure**
+- **La météo**, toujours, dans un bandeau sous l'heure : une icône dans la couleur de son état, la température,
+  quelques mots, l'humidité et le vent. L'entité météo qui porte l'étiquette (ou la première de Home Assistant) la donne.
+- **L'heure**, toujours au centre, **et la date** à sa droite : l'heure sur deux cartes à rabat, dans la couleur de l'option **Couleur de l'heure**
   (ambre, blanc, bleu, vert, violet ou rouge).
 - **Jusqu'à six entités Home Assistant** de tout type (capteurs, météo, lumières, portes, prises, thermostats, volets,
   serrures, personnes...), sur deux rangs de trois. Une entité allumée ou ouverte colore son icône en couleur
-  d'accent ; fumée, fuite ou alarme déclenchée la passent en rouge. Leurs noms sont ceux de Home Assistant, ou les
-  vôtres (options **Noms des entités** et **Noms personnalisés** : un nom à vous, ou aucun).
+  d'accent ; fumée, fuite ou alarme déclenchée la passent en rouge. Leurs noms et icônes sont ceux de Home Assistant, ou
+  les vôtres (options **Noms des entités** et **Noms et icônes** : « mdi:sofa Salon », « mdi:sofa », « Salon », ou
+  « - » pour aucun nom). Les icônes sont celles du jeu de Tessera, 359 icônes Material Design : la liste est dans
+  [tile_icon_names.h](https://github.com/MaxGramser/homeassistant_espscreen/blob/main/components/smart_display/tile_icon_names.h) ;
+  une autre icône garde celle de l'entité.
 - **Spotify**, en lecture ou en pause : un bandeau en bas avec la pochette, le titre et l'artiste, une barre de progression entre
   les deux durées, et cinq touches utilisables sans réveiller l'écran : volume -, précédent, lecture/pause, suivant,
   volume +. Sans musique, le bandeau disparaît, l'heure passe en grands chiffres et les entités prennent le reste de

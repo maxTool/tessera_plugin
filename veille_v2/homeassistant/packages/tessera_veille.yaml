@@ -5,7 +5,8 @@
 #   plus, dans quatre attributs de même longueur que le plugin dessine en grille :
 #     labels : leurs noms        values : leurs valeurs (« 21,5 °C », « Ouvert », « Allumé »)
 #     icons  : leurs icônes      tones  : « on » (actif), « alert » (alerte) ou rien
-# - la météo de la ligne à part (macro veille_meteo) : weather, [état, température] (« partlycloudy », « 12 °C ») ;
+# - la météo du bandeau météo (macro veille_meteo) : weather, [état, température, humidité, vent] (« partlycloudy »,
+#   « 12 °C », « 78 % », « 15 km/h ») ;
 # - le lecteur Spotify que suit le bandeau musique (macro veille_lecteur du même fichier) : player, media_state,
 #   media_title, media_artist, media_duration, media_position, media_position_at (secondes depuis 1970),
 #   media_features et media_muted ;

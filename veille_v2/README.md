@@ -5,18 +5,21 @@
 
 One screensaver page for Tessera, **Veille: page**, a step of its own in the screensaver:
 
-![While Spotify plays: the time, the weather, five entities and the band of the music](preview/page_lecture.png) ![Without music: the time in large digits, the weather beside the date and six entities](preview/page_sans_musique.png)
+![While Spotify plays: the time, the weather, five entities and the band of the music](preview/page_lecture.png) ![Without music: the time in large digits, the date, the band of the weather and six entities](preview/page_sans_musique.png)
 
 *On a Waveshare ESP32-S3-Touch-LCD-4B (480x480): while Spotify plays, and without music.*
 
-- **The weather**, always, on one line beside the time: an icon in the colour of its state, the temperature and short
-  words. The weather entity carrying the label (or the first of Home Assistant) gives it.
-- **The time and the date**, at the top: the time on two flip cards, in the colour of the option **Clock colour**
+- **The weather**, always, in a band under the time: an icon in the colour of its state, the temperature, short words,
+  the humidity and the wind. The weather entity carrying the label (or the first of Home Assistant) gives it.
+- **The time**, always in the middle, **and the date** at its right: the time on two flip cards, in the colour of the option **Clock colour**
   (amber, white, blue, green, purple or red).
 - **Up to six Home Assistant entities** of any kind (sensors, weather, lights, doors, switches, thermostats, covers,
   locks, people...), two rows of three. An entity that is on or open lights its icon in the accent colour; smoke, a
-  leak or a triggered alarm turns it red. Their names are Home Assistant's, or your own (options **Entity names**
-  and **Custom names**: a name of your own, or none).
+  leak or a triggered alarm turns it red. Their names and icons are Home Assistant's, or your own (options
+  **Entity names** and **Names and icons**: "mdi:sofa Living room", "mdi:sofa", "Living room", or "-" for no name).
+  The icons are those of Tessera's set, 359 Material Design Icons: the list is in
+  [tile_icon_names.h](https://github.com/MaxGramser/homeassistant_espscreen/blob/main/components/smart_display/tile_icon_names.h);
+  another icon keeps the entity's own.
 - **Spotify**, while it plays or pauses: a band at the bottom with the cover, the title and the artist, a bar of where the track
   stands between its two times, and five keys that work without waking the screen: volume down, previous, play and
   pause, next, volume up. When nothing plays the band goes, the time takes large digits and the entities the rest of

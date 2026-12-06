@@ -12,7 +12,7 @@
       La liste remplace alors l'étiquette.
 
     MÉTÉO
-    - Une entité weather n'est jamais une des 6 entités : elle a sa ligne, toujours visible, à côté de l'heure.
+    - Une entité weather n'est jamais une des 6 entités : elle a son bandeau, toujours visible, sous l'heure.
     - Par défaut : la première entité weather qui porte l'étiquette « Tessera veille » (ou de LISTE), sinon la première
       entité weather de Home Assistant.
     - Pour une autre : remplir METEO dans la macro veille_meteo(), par exemple
@@ -35,9 +35,10 @@
   {{- ids[:6] | to_json -}}
 {%- endmacro -%}
 
-{#- La météo de la ligne à part : METEO si elle est remplie, sinon la première entité weather choisie, sinon la première
-    de Home Assistant. Sa sortie : [état, température] (« partlycloudy », « 12 °C »), ou [] sans entité weather ou
-    quand elle est indisponible. L'écran dessine l'icône et ses propres mots selon l'état. -#}
+{#- La météo du bandeau météo : METEO si elle est remplie, sinon la première entité weather choisie, sinon la première
+    de Home Assistant. Sa sortie : [état, température, humidité, vent] (« partlycloudy », « 12 °C », « 78 % »,
+    « 15 km/h » ; l'humidité ou le vent vide quand l'entité ne les donne pas), ou [] sans entité weather ou quand elle
+    est indisponible. L'écran dessine l'icône et ses propres mots selon l'état. -#}
 {%- macro veille_meteo() -%}
   {%- set meteo = '' -%}
   {%- set choisies = veille_choisies() | from_json | select('match', 'weather[.]') | list -%}
@@ -46,7 +47,11 @@
   {%- set t = state_attr(id, 'temperature') if id else none -%}
   {%- if id and states(id) not in ['unavailable', 'unknown'] and t is not none -%}
     {%- set unite = state_attr(id, 'temperature_unit') or '°C' -%}
-    {{- [states(id), veille_nombre(t) ~ ' ' ~ unite] | to_json -}}
+    {%- set h = state_attr(id, 'humidity') -%}
+    {%- set v = state_attr(id, 'wind_speed') -%}
+    {%- set humidite = (veille_nombre(h) ~ ' %') if h is not none else '' -%}
+    {%- set vent = (veille_nombre(v) ~ ' ' ~ (state_attr(id, 'wind_speed_unit') or 'km/h')) if v is not none else '' -%}
+    {{- [states(id), veille_nombre(t) ~ ' ' ~ unite, humidite, vent] | to_json -}}
   {%- else -%}
     {{- [] | to_json -}}
   {%- endif -%}

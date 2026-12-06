@@ -10,6 +10,8 @@
 #include <cstring>
 #include <string>
 
+#include "icons.h"
+
 namespace esphome::veille {
 
 // The most entities the page shows (the template sends at most this many): two rows of three.
@@ -55,20 +57,21 @@ enum Key : uint8_t { VOL_DOWN, PREVIOUS, PLAY_PAUSE, NEXT, VOL_UP, KEYS, NONE = 
 
 struct Page {
   bool music = false;
-  // The header: the time on two flip cards (the hours, the minutes) with a dot between them, as Tessera's flip_clock.
-  // With the music, the cards in DIGITS at the left and, at their right, the date over the line of the weather; without,
-  // the cards in DIGITS_LARGE (`large`) in the middle and, under them, the date at the left and the weather at the right
-  // of one line (design/v3, track A).
+  // The header: the time on two flip cards (the hours, the minutes) with a dot between them, as Tessera's flip_clock,
+  // always in the middle (design/v4). With the music, the cards in DIGITS and, at their right, the weekday over the
+  // date; without, the cards in DIGITS_LARGE (`large`) and, under them, the weekday and the date on one line at the
+  // right. Under the header, the band of the weather across the glass.
   bool header = true;  // false: no room for it above the band (a small glass), the band alone
   bool large = false;  // the cards' digits: DIGITS_LARGE, else DIGITS
   Rect cards[2];       // the hours' card, the minutes' card
   int card_pad = 0;    // from the top of a card to the top of its digits' line
   Rect dot;            // the seconds' dot, in the middle of the room between the cards
   Rect suffix;         // AM or PM of a 12-hour clock, at the foot of the minutes' card, inside it
-  Rect date;
-  Align date_align = Align::CENTER;
-  // The weather, on one line: its icon, its temperature and its words, right-aligned in `weather` (whose left part the
-  // date may take: the saver measures the date). Empty while the sensor sends no weather.
+  Rect weekday, date;  // with the music the weekday over the date; without, the date's line holds both
+  Align date_align = Align::RIGHT;
+  // The band of the weather (a card across the glass): its icon, its temperature and its words at the left, the
+  // humidity and the wind at the right (the saver lays them out by their widths). Left out while the sensor sends no
+  // weather.
   bool weather_shown = false;
   Rect weather;
   // The entities: `shown` cells in `rows` rows of `row_count[]` cells (the fullest first), each row across the whole
@@ -169,8 +172,9 @@ inline void place_cards(Page &p, const Metrics &m, bool large, int x, int y, int
 }
 
 
-// The height of the line of the weather: its icon and its temperature side by side.
-inline int weather_line(const Metrics &m) { return std::max(m.icon, m.headline); }
+// The height of the band of the weather: its icon (the highest of its parts) and half a millimetre above and under it,
+// so that with the music two rows of cells still fit under it on the 4B.
+inline int weather_band(const Metrics &m) { return std::max(m.icon, m.headline) + m.one; }
 
 // The whole page for `n` entities, with the music or without, the keys the player has (`wanted`), and whether the
 // sensor sends the weather.
@@ -189,32 +193,40 @@ inline Page layout(const Metrics &m, int n, bool music, const bool wanted[KEYS],
     if (2 * (m.pair_large + 2 * pad) + gap > aw) large = false;
     const int w = 2 * ((large ? m.pair_large : m.pair) + 2 * pad) + gap;
     place_cards(p, m, large, M + (aw - w) / 2, M, pad, gap);
-    // Under the cards: the date in the middle, or the date at the left and the weather at the right of one line.
-    const int dy = M + p.cards[0].h + m.small;
-    const int line = weather ? weather_line(m) : m.body_large;
-    p.date = {M + m.one, dy + (line - m.body_large) / 2, aw - 2 * m.one, m.body_large};
-    p.date_align = weather ? Align::LEFT : Align::CENTER;
-    if (weather) p.weather = {M + m.one, dy, aw - 2 * m.one, line};
-    const int y = dy + line + m.small;
+    // Under the cards: the weekday and the date on one line at the right, then the band of the weather.
+    const int dy = M + p.cards[0].h + m.one;
+    p.date = {M, dy, aw - m.one, m.body_large};
+    p.date_align = Align::RIGHT;
+    int y = dy + m.body_large + m.one;
+    if (weather) {
+      p.weather = {M, y, aw, weather_band(m)};
+      y += p.weather.h + m.small;
+    } else {
+      y += m.small - m.one;
+    }
     place_grid(p, n, {M, y, aw, m.height - M - y}, m.small, m);
     return p;
   }
-  // The header: the cards in DIGITS at the left; at their right, the date over the line of the weather, both
-  // right-aligned, in the middle of the cards' height. The header and the rows of cells hold tighter than without the
-  // music (ui::mm(1)), so six entities keep their two rows on the 4B.
-  place_cards(p, m, false, M, M, m.one, m.small);
+  // The header: the cards in DIGITS in the middle; in the room at their right, the weekday over the date,
+  // right-aligned, in the middle of the cards' height; under them the band of the weather. The header and the rows of
+  // cells hold tighter than without the music (ui::mm(1)), so six entities keep their two rows on the 4B.
+  const int cards_w = 2 * (m.pair + 2 * m.one) + m.small;
+  place_cards(p, m, false, M + (aw - cards_w) / 2, M, m.one, m.small);
   const int card_h = p.cards[0].h;
   const int rx = p.cards[1].x + p.cards[1].w + m.gap, rw = std::max(1, M + aw - rx);
-  const int line = weather ? weather_line(m) : 0;
-  const int top = M + (card_h - m.body_large - line) / 2;
-  p.date = {rx, top, rw, m.body_large};
+  const int top = M + (card_h - 2 * m.body_large) / 2;
+  p.weekday = {rx, top, rw, m.body_large};
+  p.date = {rx, top + m.body_large, rw, m.body_large};
   p.date_align = Align::RIGHT;
-  if (weather) p.weather = {rx, top + m.body_large, rw, line};
+  int grid_y = M + card_h + m.one;
+  if (weather) {
+    p.weather = {M, grid_y, aw, weather_band(m)};
+    grid_y += p.weather.h + m.one;
+  }
   // The band at the bottom: the cover and the words, the bar between the times, the keys.
   const int pad = m.small, cover = m.key;
   const int band_h = pad + cover + m.small + m.body + m.small + m.key + pad;
   int by = m.height - M - band_h;
-  const int grid_y = M + card_h + m.one;
   if (by < grid_y) {
     // No room for the header above the band: the band alone, in the middle of the glass.
     p.header = false;
@@ -252,17 +264,45 @@ inline Mood mood_of(const char *tone) {
   return Mood::NORMAL;
 }
 
-// The name a cell shows under its value, "" for none: none when the person turned the names off (`names`) or gave
-// this entity a dash ("-"), the person's own name (`own`, the option name_1 to name_6 of its place) when there is one,
-// else Home Assistant's (`home`). The spaces around the person's are not kept.
+// What a person wrote in the option of an entity's place (name_1 to name_6): an icon of Material Design Icons first,
+// written "mdi:sofa", then a name ("mdi:sofa Salon", "mdi:sofa", "Salon", "-" for no name). The spaces around both are
+// not kept.
+struct Own {
+  std::string icon, name;  // the icon without "mdi:", "" for none; the name, "" for none written
+};
+inline Own own_of(const char *text) {
+  Own o;
+  std::string t = text ? text : "";
+  auto trim = [](std::string v) {
+    const size_t first = v.find_first_not_of(' ');
+    return first == std::string::npos ? std::string() : v.substr(first, v.find_last_not_of(' ') - first + 1);
+  };
+  t = trim(t);
+  if (t.compare(0, 4, "mdi:") == 0) {
+    const size_t space = t.find(' ');
+    o.icon = t.substr(4, space == std::string::npos ? std::string::npos : space - 4);
+    t = space == std::string::npos ? "" : trim(t.substr(space));
+  }
+  o.name = t;
+  return o;
+}
+
+// The name a cell shows under its value, "" for none: none when the person turned the names off (`names`) or wrote a
+// dash ("-") for this entity, the person's own name (`own`, the option of its place) when there is one, else Home
+// Assistant's (`home`).
 inline std::string name_for(const char *home, const char *own, bool names) {
   if (!names) return "";
-  std::string mine = own ? own : "";
-  const size_t first = mine.find_first_not_of(' ');
-  mine = first == std::string::npos ? "" : mine.substr(first, mine.find_last_not_of(' ') - first + 1);
-  if (mine == "-") return "";
-  if (!mine.empty()) return mine;
+  const Own o = own_of(own);
+  if (o.name == "-") return "";
+  if (!o.name.empty()) return o.name;
   return home ? home : "";
+}
+
+// The icon of a cell: the person's own ("mdi:sofa" in the option of its place) when Tessera's set holds it, else the
+// one Home Assistant sends (`home`), else the generic icon.
+inline uint32_t icon_for(const char *home, const char *own) {
+  const uint32_t mine = icon_named(own_of(own).icon.c_str());
+  return mine ? mine : icon_by_name(home);
 }
 
 // ---- The weather ----

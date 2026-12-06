@@ -56,19 +56,19 @@ static const bool ALL_KEYS[KEYS] = {true, true, true, true, true};
 static void test_playing_4b() {
   const Page p = layout(waveshare4b(), 6, true, ALL_KEYS, true);
   CHECK(p.music && p.header);
-  // design/v2/cotes.md, a margin of ui::mm(1): two cards of 87x90 from 7,7, 13 px apart, the dot of 10 px between them;
-  // design/v3 track A: at their right, the date over the line of the weather (icon and temperature, 43 px high), both
-  // right-aligned from 20 px after the cards to the margin.
+  // design/v4, a margin of ui::mm(1): two cards of 87x90 in the middle from 146,7, 13 px apart, the dot of 10 px
+  // between them; at their right, from 20 px after them to the margin, the weekday over the date, right-aligned; under
+  // them the band of the weather across the glass, 50 px high.
   CHECK(!p.large && p.card_pad == 7);
-  CHECK(same(p.cards[0], 7, 7, 87, 90));
-  CHECK(same(p.cards[1], 107, 7, 87, 90));
-  CHECK(same(p.dot, 95, 47, 10, 10));
-  CHECK(same(p.suffix, 114, 71, 73, 19));  // inside the minutes' card, at its foot
-  CHECK(same(p.date, 214, 17, 259, 26) && p.date_align == Align::RIGHT);
-  CHECK(p.weather_shown && same(p.weather, 214, 43, 259, 43));
-  // Without the weather, the date alone in the middle of the cards' height.
+  CHECK(same(p.cards[0], 146, 7, 87, 90));
+  CHECK(same(p.cards[1], 246, 7, 87, 90));
+  CHECK(same(p.dot, 234, 47, 10, 10));
+  CHECK(same(p.suffix, 253, 71, 73, 19));  // inside the minutes' card, at its foot
+  CHECK(same(p.weekday, 353, 26, 120, 26) && same(p.date, 353, 52, 120, 26) && p.date_align == Align::RIGHT);
+  CHECK(p.weather_shown && same(p.weather, 7, 104, 466, 50));
+  // Without the weather, no band: the cells right under the cards.
   const Page alone = layout(waveshare4b(), 6, true, ALL_KEYS, false);
-  CHECK(!alone.weather_shown && same(alone.date, 214, 39, 259, 26));
+  CHECK(!alone.weather_shown && same(cell_rect(alone, 0), 7, 104, 150, 75));
   CHECK(same(p.band, 7, 268, 466, 205));
   CHECK(same(p.cover, 20, 281, 67, 67));
   CHECK(same(p.badge_icon, 100, 274, 27, 27));
@@ -82,30 +82,32 @@ static void test_playing_4b() {
     CHECK(p.key_shown[i]);
     CHECK(same(p.keys[i], xs[i], 393, 67, 67));
   }
-  // Six entities: two rows of three compact cells, 7 px apart, between the cards and the band.
+  // Six entities: two rows of three compact cells, 7 px apart, between the band of the weather and the band of the
+  // music.
   CHECK(p.rows == 2 && p.row_count[0] == 3 && p.row_count[1] == 3 && p.shown == 6);
   CHECK(kind_of(cell_rect(p, 0), waveshare4b()) == CellKind::COMPACT);
-  CHECK(same(cell_rect(p, 0), 7, 104, 150, 75));
-  CHECK(same(cell_rect(p, 2), 321, 104, 150, 75));
-  CHECK(same(cell_rect(p, 4), 164, 186, 150, 75));
-  CHECK(same(cell_rect(p, 5), 321, 186, 150, 75));
-  CHECK(cell_rect(p, 5).y + 75 + 7 == p.band.y);
+  CHECK(same(cell_rect(p, 0), 7, 161, 150, 46));
+  CHECK(same(cell_rect(p, 2), 321, 161, 150, 46));
+  CHECK(same(cell_rect(p, 4), 164, 214, 150, 46));
+  CHECK(same(cell_rect(p, 5), 321, 214, 150, 46));
+  CHECK(cell_rect(p, 5).y + 46 + 7 <= p.band.y);
 }
 
 static void test_without_music_4b() {
   const Page p = layout(waveshare4b(), 6, false, ALL_KEYS);
   CHECK(!p.music && !p.weather_shown);
-  // The cards in DIGITS_LARGE, 197x203, 20 px apart, in the middle of the width; the date under them, in the middle.
+  // The cards in DIGITS_LARGE, 197x203, 20 px apart, in the middle of the width; under them the weekday and the date
+  // at the right.
   CHECK(p.large && p.card_pad == 13);
   CHECK(same(p.cards[0], 33, 7, 197, 203));
   CHECK(same(p.cards[1], 250, 7, 197, 203));
   CHECK(same(p.dot, 235, 103, 10, 10));
-  CHECK(same(p.date, 14, 223, 452, 26) && p.date_align == Align::CENTER);
+  CHECK(same(p.date, 7, 217, 459, 26) && p.date_align == Align::RIGHT);
   CHECK(p.shown == 6 && p.rows == 2 && p.row_count[0] == 3);
-  CHECK(kind_of(cell_rect(p, 0), waveshare4b()) == CellKind::COMPACT);
-  CHECK(same(cell_rect(p, 0), 7, 262, 146, 99));
-  CHECK(same(cell_rect(p, 3), 7, 374, 146, 99));
-  CHECK(same(cell_rect(p, 5), 325, 374, 146, 99));
+  CHECK(kind_of(cell_rect(p, 0), waveshare4b()) == CellKind::STACKED);
+  CHECK(same(cell_rect(p, 0), 7, 256, 146, 102));
+  CHECK(same(cell_rect(p, 3), 7, 371, 146, 102));
+  CHECK(same(cell_rect(p, 5), 325, 371, 146, 102));
   // Digits a pixel wider than measured: the same cards, one more pixel each.
   Metrics wider = waveshare4b();
   wider.pair_large = 172;
@@ -118,32 +120,31 @@ static void test_without_music_4b() {
   // Four entities: two rows of two wide cells.
   const Page four = layout(waveshare4b(), 4, false, ALL_KEYS);
   CHECK(four.rows == 2 && four.row_count[0] == 2 && four.row_count[1] == 2);
-  CHECK(same(cell_rect(four, 3), 246, 374, 226, 99) && kind_of(cell_rect(four, 3), waveshare4b()) == CellKind::WIDE);
-  // With the weather: the date at the left and the weather at the right of one line of 43 px, the cells under it.
+  CHECK(same(cell_rect(four, 3), 246, 371, 226, 102) && kind_of(cell_rect(four, 3), waveshare4b()) == CellKind::WIDE);
+  // With the weather: its band under the date, the cells under it.
   const Page w = layout(waveshare4b(), 6, false, ALL_KEYS, true);
-  CHECK(w.weather_shown && same(w.weather, 14, 223, 452, 43));
-  CHECK(same(w.date, 14, 231, 452, 26) && w.date_align == Align::LEFT);
-  CHECK(w.rows == 2 && same(cell_rect(w, 0), 7, 279, 146, 90) && same(cell_rect(w, 5), 325, 382, 146, 90));
+  CHECK(w.weather_shown && same(w.weather, 7, 250, 466, 50));
+  CHECK(same(w.date, 7, 217, 459, 26));
+  CHECK(w.rows == 2 && same(cell_rect(w, 0), 7, 313, 146, 73) && same(cell_rect(w, 5), 325, 399, 146, 73));
   // None: no cell.
   CHECK(layout(waveshare4b(), 0, false, ALL_KEYS).shown == 0);
 }
 
 static void test_fewer_entities_4b() {
-  // The rows follow the number of entities (design/v3): with the music, 1: one cell over the whole grid; 2: one row
-  // of two; 3: two, then one across; 4: two and two; 5: three, then two wider ones.
+  // The rows follow the number of entities (design/v3, v4): with the music and the weather, in 466x100 px, 1: one
+  // cell over the whole grid; 2 and 3: one row; 4: two and two; 5: three, then two wider ones.
   const Metrics m = waveshare4b();
   const Page one = layout(m, 1, true, ALL_KEYS, true);
-  CHECK(one.rows == 1 && same(cell_rect(one, 0), 7, 104, 466, 157));
+  CHECK(one.rows == 1 && same(cell_rect(one, 0), 7, 161, 466, 100));
   const Page two = layout(m, 2, true, ALL_KEYS, true);
-  CHECK(two.rows == 1 && same(cell_rect(two, 1), 243, 104, 229, 157));
+  CHECK(two.rows == 1 && same(cell_rect(two, 1), 243, 161, 229, 100));
   const Page three = layout(m, 3, true, ALL_KEYS, true);
-  CHECK(three.rows == 2 && three.row_count[0] == 2 && three.row_count[1] == 1);
-  CHECK(same(cell_rect(three, 2), 7, 186, 466, 75));
+  CHECK(three.rows == 1 && three.row_count[0] == 3);
   const Page four = layout(m, 4, true, ALL_KEYS, true);
   CHECK(four.rows == 2 && four.row_count[0] == 2 && four.row_count[1] == 2);
   const Page five = layout(m, 5, true, ALL_KEYS, true);
   CHECK(five.shown == 5 && five.row_count[0] == 3 && five.row_count[1] == 2);
-  CHECK(same(cell_rect(five, 3), 7, 186, 229, 75) && same(cell_rect(five, 4), 243, 186, 229, 75));
+  CHECK(same(cell_rect(five, 3), 7, 214, 229, 46) && same(cell_rect(five, 4), 243, 214, 229, 46));
   CHECK(kind_of(cell_rect(five, 4), m) == CellKind::WIDE && kind_of(cell_rect(five, 0), m) == CellKind::COMPACT);
   // Every cell inside the grid, whatever the number.
   for (int n = 1; n <= MAX_ITEMS; ++n)
@@ -230,6 +231,32 @@ static void test_weather() {
   CHECK(weather_look("unavailable").icon == 0 && weather_look("").icon == 0 && weather_look(nullptr).icon == 0);
 }
 
+static void test_own() {
+  // An icon of Material Design Icons first ("mdi:sofa"), then a name; either alone; a dash for no name.
+  Own o = own_of("mdi:sofa Salon");
+  CHECK(o.icon == "sofa" && o.name == "Salon");
+  o = own_of("  mdi:ceiling-light   Lampe du salon ");
+  CHECK(o.icon == "ceiling-light" && o.name == "Lampe du salon");
+  o = own_of("mdi:sofa");
+  CHECK(o.icon == "sofa" && o.name.empty());
+  o = own_of("Salon");
+  CHECK(o.icon.empty() && o.name == "Salon");
+  o = own_of("mdi:sofa -");
+  CHECK(o.icon == "sofa" && o.name == "-");
+  CHECK(own_of(nullptr).icon.empty() && own_of("").name.empty());
+  // The icon: the person's when Tessera's set holds it, else Home Assistant's, else the generic one.
+  CHECK(icon_for("thermometer", "mdi:sofa Salon") == 0xF04B9);
+  CHECK(icon_for("thermometer", "mdi:not-an-icon") == 0xF050F);
+  CHECK(icon_for("thermometer", "Salon") == 0xF050F);
+  CHECK(icon_for("", "") == ICON_FALLBACK);
+  // The name keeps working with an icon in front.
+  CHECK(name_for("Salon", "mdi:sofa", true) == "Salon");
+  CHECK(name_for("Salon", "mdi:sofa Séjour", true) == "Séjour");
+  CHECK(name_for("Salon", "mdi:sofa -", true).empty());
+  // Every icon of Tessera's set has a name the table finds.
+  CHECK(icon_named("ceiling-light") == 0xF0769 && icon_named("mdi:heat-wave") == 0xF1A45 && icon_named("x") == 0);
+}
+
 static void test_names() {
   // Home Assistant's name, the person's own instead, a dash for none, and none at all when the names are off.
   CHECK(name_for("Salon", "", true) == "Salon");
@@ -307,6 +334,7 @@ int main() {
   test_large_glass();
   test_state();
   test_names();
+  test_own();
   test_weather();
   test_clock();
   test_cover();

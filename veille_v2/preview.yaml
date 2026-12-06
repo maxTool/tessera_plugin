@@ -1,6 +1,6 @@
 # What tools/preview.py of tessera-plugins shows (docs/PREVIEW.md, "Screensavers"). The first one makes the store
 # picture. The page gets what sensor.tessera_veille (homeassistant/packages/tessera_veille.yaml) sends: the entities in
-# four lists, the weather in `weather` ([state, temperature]), the Spotify player in `player` and the `media_*`
+# four lists, the weather in `weather` ([state, temperature, humidity, wind]), the Spotify player in `player` and the `media_*`
 # attributes, and the token of the cover's image in
 # `cover_a` and `cover_b` (a made-up one here). The cover is the file below for the address the saver builds from them
 # (veille_logic.h, cover_address); the paused track has no cover, as a player without one.
@@ -18,7 +18,7 @@ savers:
         values: ["21,5 °C", Allumée, "19 °C", Éteinte, "8,2 °C"]
         icons: [thermometer, lightbulb, thermometer, lightbulb, thermometer]
         tones: ["", "on", "", "", ""]
-        weather: [partlycloudy, "12 °C"]
+        weather: [partlycloudy, "12 °C", "78 %", "15 km/h"]
         player: media_player.spotify_maxime
         media_state: playing
         media_title: Evening Drive
@@ -41,7 +41,7 @@ savers:
         values: ["21,5 °C", "19 °C", Ouverte, Détecté, Fermé, Domicile]
         icons: [thermometer, thermometer, window-open, smoke-detector, garage, home-account]
         tones: ["", "", "on", "alert", "", "on"]
-        weather: [rainy, "9 °C"]
+        weather: [rainy, "9 °C", "94 %", "22 km/h"]
         player: media_player.spotify_maxime
         media_state: paused
         media_title: The Long Road Home Through the Valley of the Quiet Rivers
@@ -52,8 +52,8 @@ savers:
         media_features: 17467
         media_muted: true
   - saver: page
-    name: No music, six entities, names of my own and one without
-    options: { name_1: Dehors, name_3: Lampe, name_5: "-" }
+    name: No music, six entities, names and icons of my own, one without a name
+    options: { name_1: "mdi:sofa Séjour", name_2: "mdi:ceiling-light", name_5: "-" }
     data:
       state: "6"
       name: Tessera veille
@@ -63,7 +63,7 @@ savers:
         values: ["21,5 °C", Allumée, "19 °C", Éteinte, "8,2 °C", Fermée]
         icons: [thermometer, lightbulb, thermometer, lightbulb, thermometer, door-closed]
         tones: ["", "on", "", "", "", ""]
-        weather: [sunny, "24 °C"]
+        weather: [sunny, "24 °C", "41 %", ""]
         player: media_player.spotify_maxime
         media_state: idle
   - saver: page
@@ -78,7 +78,7 @@ savers:
         values: ["8,2 °C", "2,4 kW", Fermée, Désactivée]
         icons: [thermometer, solar-power, door-closed, shield-off]
         tones: ["", "", "", ""]
-        weather: [clear-night, "6 °C"]
+        weather: [clear-night, "6 °C", "", ""]
   - saver: page
     name: A radio without volume, two entities, the time in red, a storm
     options: { volume: false, clock_colour: red }
@@ -91,7 +91,7 @@ savers:
         values: ["8,2 °C", "21,5 °C"]
         icons: [thermometer, thermometer]
         tones: ["", ""]
-        weather: [lightning-rainy, "17 °C"]
+        weather: [lightning-rainy, "17 °C", "88 %", "41 km/h"]
         player: media_player.radio
         media_state: playing
         media_title: Morning Radio
