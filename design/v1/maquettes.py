@@ -249,6 +249,8 @@ def chip(g, x, y, w, h, e, i, card=True, big=False):
     tx = x + pad + disc + SMALL
     w_ = x + w - pad - tx
     fonts = ['VALUE', 'HEADLINE'] if big and h - 2 * pad >= lh('VALUE') + lh('BODY') else ['HEADLINE', 'TITLE']
+    # Une valeur et son nom tiennent dans la hauteur de la tuile : sinon une police plus petite (TITLE au moins).
+    fonts = [f for f in fonts if lh(f) + lh('BODY') <= h - 2] or ['TITLE']
     vf = fit(value, w_, fonts)
     nf = 'BODY_LARGE' if big and vf == 'VALUE' else 'BODY'
     top = y + (h - lh(vf) - lh(nf)) // 2

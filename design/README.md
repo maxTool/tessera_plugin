@@ -153,3 +153,21 @@ large que haute, sans descendre sous 18 mm de large ni sous la hauteur d'une val
 Côté Home Assistant, un seul attribut de plus (le capteur en a 15 sur 16) : `weather`, une liste `[état, température]`
 de l'entité météo choisie dans le modèle (piste A retenue, intégrée à veille_v2 0.2.3 ; l'humidité et le vent de la
 piste B ne sont pas envoyés).
+
+## v4 : bandeau météo, heure toujours au centre, icônes au choix (480x480)
+
+La piste B de la v3 (bandeau météo pleine largeur, avec l'humidité et le vent) au lieu de la piste A ; l'heure toujours
+au centre ; le jour et la date à droite ; les icônes des entités au choix de la personne.
+
+| Fichier | Contenu |
+|---|---|
+| `v4/planche_v4.png` | 2, 4 et 6 entités, en lecture puis sans musique. |
+| `v4/cotes.md` | Les zones à 6 entités, en lecture et sans musique. |
+| `v4/maquettes.py` | Script qui régénère la v4 (reprend `v3/`). |
+
+- **Avec la musique** : les cartes de l'heure en DIGITS au centre, le jour et la date sur deux lignes dans la place à
+  leur droite ; dessous, le bandeau météo, les tuiles et le bandeau musique.
+- **Sans musique** : les cartes en DIGITS_LARGE au centre ; dessous, le jour et la date alignés à droite ; le bandeau
+  météo ; les tuiles.
+- **Icônes au choix** : le salon prend `mdi:sofa`, la lampe `mdi:ceiling-light`. Une tuile basse prend une valeur plus
+  petite (TITLE) pour que sa valeur et son nom tiennent dans sa hauteur.
