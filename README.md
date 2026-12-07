@@ -60,6 +60,11 @@ Pour tester une branche avant sa fusion dans `main`, choisir **Tester une branch
 [`docs/ICONES.md`](docs/ICONES.md) montre les 359 icônes que l'écran sait afficher, dessinées avec leur nom, par
 famille : celles à écrire dans les options **Noms, icônes et couleurs** de Glance Screensaver et Glance Minimal (`Salon = mdi:sofa Séjour #ambre`). Le mode d'emploi des icônes et des couleurs est dans [`veille_v2/README.fr.md`](veille_v2/README.fr.md#icônes-et-couleurs).
 
+## Mes réglages
+
+[`docs/MES_REGLAGES.md`](docs/MES_REGLAGES.md) garde les listes **Tuiles** de mon écran, pour Glance Screensaver et
+Glance Minimal, une ligne par bloc à copier.
+
 ## Développement
 
 Outils et règles : dépôt [tessera-plugins](https://github.com/MaxGramser/tessera-plugins), à cloner à côté de celui-ci
