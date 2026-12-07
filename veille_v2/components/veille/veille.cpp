@@ -412,12 +412,12 @@ class PageSaver : public tessera::Saver {
     const Metrics &m = metrics_;
     const Rect r = cell_rect(page_, i);
     const CellKind kind = kind_of(r, m);  // each cell by its own size: the rows may not share one width
-    // The tone and the cell's own colours from Home Assistant ("on|amber|blue", veille_logic.h, cell_look): the text
-    // and the ground of this tile when the template names them, else the options of the group Colours.
-    const CellLook look = cell_look(tone);
-    const Mood mood = colours_ ? look.mood : Mood::NORMAL;
-    const Hue text_hue = look.has_text ? look.text : text_hue_;
-    const Ground ground = look.has_ground ? look.ground : ground_;
+    // The tile's own colours, written last in the option of its place ("mdi:sofa Salon #ambre/bleu",
+    // veille_logic.h, cell_colours), else the options of the group Colours.
+    const CellColours own = cell_colours(own_names_[i]);
+    const Mood mood = colours_ ? mood_of(tone) : Mood::NORMAL;
+    const Hue text_hue = own.has_text ? own.text : text_hue_;
+    const Ground ground = own.has_ground ? own.ground : ground_;
     ui::set_fill(cell.box, Tone::NORMAL, ground_role(ground));
     lv_obj_set_style_bg_opa(cell.box, ground == Ground::NONE ? LV_OPA_TRANSP : LV_OPA_COVER, 0);
     // The icon: the person's own ("mdi:sofa" in the option of its place) when Tessera's set holds it, else Home

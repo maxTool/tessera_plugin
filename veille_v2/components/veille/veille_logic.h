@@ -268,6 +268,7 @@ inline Mood mood_of(const char *tone) {
 // not kept.
 struct Own {
   std::string icon, name;  // the icon without "mdi:", "" for none; the name, "" for none written
+  std::string colour;      // the colours written last after a '#' ("ambre/bleu"), without the '#'; "" for none
 };
 inline Own own_of(const char *text) {
   Own o;
@@ -277,6 +278,12 @@ inline Own own_of(const char *text) {
     return first == std::string::npos ? std::string() : v.substr(first, v.find_last_not_of(' ') - first + 1);
   };
   t = trim(t);
+  // The colours, last: "#ambre", "#ambre/bleu", "#/bleu" (cell_colours).
+  const size_t hash = t.rfind('#');
+  if (hash != std::string::npos && (hash == 0 || t[hash - 1] == ' ') && t.find(' ', hash) == std::string::npos) {
+    o.colour = t.substr(hash + 1);
+    t = trim(t.substr(0, hash));
+  }
   if (t.compare(0, 4, "mdi:") == 0) {
     const size_t space = t.find(' ');
     o.icon = t.substr(4, space == std::string::npos ? std::string::npos : space - 4);
@@ -498,50 +505,47 @@ inline Ground ground_of(const char *value) {
 
 // ---- A cell's own colours ----
 
-// The tone of a cell as the template of homeassistant/ sends it, "mood|text|ground" (macro veille_couleur, which may
-// follow the entity's state): "on", "alert|red|amber", "|green|blue", "||none". Each part may be empty or missing;
-// a colour it does not name leaves the option of the group Colours (text_colour, tile_colour) in place.
-struct CellLook {
-  Mood mood = Mood::NORMAL;
+// The colours a person writes last in the option of an entity's place (name_1 to name_6), after a '#': the text's
+// colour, then a '/' and the tile's ground, either may be left out: "mdi:sofa Salon #ambre/bleu", "Salon #vert",
+// "#/aucun". French or English words, any case. Text: blanc, ambre, bleu, vert, violet, rouge (white, amber, blue,
+// green, purple, red). Ground: carte, gris, bleu, ambre, aucun (card, grey or raised, blue, amber, none). A word it
+// does not know leaves the option of the group Colours (text_colour, tile_colour) in place.
+struct CellColours {
   bool has_text = false, has_ground = false;
   Hue text = Hue::WHITE;
   Ground ground = Ground::CARD;
 };
-inline CellLook cell_look(const char *tone) {
-  CellLook look;
-  look.mood = mood_of(tone);
-  if (!tone) return look;
-  const char *a = std::strchr(tone, '|');
-  if (!a) return look;
-  ++a;
-  const char *b = std::strchr(a, '|');
-  char part[16];
-  // The text's colour, between the two bars.
-  const size_t n = b ? static_cast<size_t>(b - a) : std::strlen(a);
-  if (n > 0 && n < sizeof(part)) {
-    std::memcpy(part, a, n);
-    part[n] = 0;
-    const Hue none = static_cast<Hue>(0xFF);
-    const Hue h = hue_of(part, none);
-    if (h != none) {
-      look.has_text = true;
-      look.text = h;
+inline CellColours cell_colours(const char *own) {
+  CellColours c;
+  const std::string written = own_of(own).colour;
+  if (written.empty()) return c;
+  std::string w;
+  for (char ch : written) w += (ch >= 'A' && ch <= 'Z') ? static_cast<char>(ch - 'A' + 'a') : ch;
+  const size_t slash = w.find('/');
+  const std::string text = w.substr(0, slash), ground = slash == std::string::npos ? "" : w.substr(slash + 1);
+  static const struct {
+    const char *word;
+    Hue hue;
+  } TEXTS[] = {{"blanc", Hue::WHITE}, {"white", Hue::WHITE},   {"ambre", Hue::AMBER},   {"amber", Hue::AMBER},
+               {"bleu", Hue::BLUE},   {"blue", Hue::BLUE},     {"vert", Hue::GREEN},    {"green", Hue::GREEN},
+               {"violet", Hue::PURPLE}, {"purple", Hue::PURPLE}, {"rouge", Hue::RED},   {"red", Hue::RED}};
+  for (const auto &t : TEXTS)
+    if (text == t.word) {
+      c.has_text = true;
+      c.text = t.hue;
     }
-  }
-  // The ground, after the second bar.
-  if (b && b[1]) {
-    const char *g = b + 1;
-    const size_t m = std::strlen(g);
-    if (m < sizeof(part)) {
-      std::memcpy(part, g, m + 1);
-      if (std::strcmp(part, "card") == 0 || std::strcmp(part, "raised") == 0 || std::strcmp(part, "blue") == 0 ||
-          std::strcmp(part, "amber") == 0 || std::strcmp(part, "none") == 0) {
-        look.has_ground = true;
-        look.ground = ground_of(part);
-      }
+  static const struct {
+    const char *word;
+    Ground ground;
+  } GROUNDS[] = {{"carte", Ground::CARD},  {"card", Ground::CARD},  {"gris", Ground::RAISED}, {"grey", Ground::RAISED},
+                 {"gray", Ground::RAISED}, {"raised", Ground::RAISED}, {"bleu", Ground::BLUE}, {"blue", Ground::BLUE},
+                 {"ambre", Ground::AMBER}, {"amber", Ground::AMBER}, {"aucun", Ground::NONE}, {"none", Ground::NONE}};
+  for (const auto &g : GROUNDS)
+    if (ground == g.word) {
+      c.has_ground = true;
+      c.ground = g.ground;
     }
-  }
-  return look;
+  return c;
 }
 
 }  // namespace esphome::veille

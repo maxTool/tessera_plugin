@@ -26,17 +26,11 @@ One screensaver page for Tessera, **Veille: page**, a step of its own in the scr
   theme, dark behind light words, not a free colour picker: a plugin cannot write a colour of its own. The icons'
   state tones (on, alert) and an alert's red value stay as they are. Purple and red words on a blue or amber tint are
   the least readable pairs.
-- **Colours for each entity**, by its state if wanted: in Home Assistant, the macro `veille_couleur()` of
-  `tessera_veille.jinja` returns "text/ground" for each entity (text: white, amber, blue, green, purple, red, or the
-  French words; ground: card, raised, blue, amber, none). For example:
-  ```jinja
-  {%- if id == 'sensor.salon_temperature' -%}{{ 'red' if s | float(0) > 25 else '' }}
-  {%- elif id == 'light.salon' -%}{{ 'amber/amber' if s == 'on' else '' }}
-  {%- elif id == 'binary_sensor.porte_entree' -%}{{ 'red/amber' if s == 'on' else 'green' }}
-  {%- endif -%}
-  ```
-  An entity without colours keeps those of the group Colours. The sensor sends them in its attribute `tones`
-  ("on|amber|blue"); reload the custom templates after each change.
+- **Colours for each tile**: at the end of the tile's field in **Names, icons and colours**, after a `#`, the text's
+  colour, then after `/` the ground's: "mdi:sofa Living room #amber/blue", "Garage #green" (text alone), "#/none"
+  (ground alone). Text: white, amber, blue, green, purple, red; ground: card, grey, blue, amber, none (or the French
+  words). A tile without colours keeps those of the group Colours. The fields follow the order of the tiles on the
+  glass, left to right, row by row.
 - **Spotify**, while it plays or pauses: a band at the bottom with the cover, the title and the artist, a bar of where the track
   stands between its two times, and five keys that work without waking the screen: volume down, previous, play and
   pause, next, volume up. When nothing plays the band goes, the time takes large digits and the entities the rest of

@@ -1,10 +1,9 @@
 # Journal des modifications
 
 ## 0.2.6
-- Des couleurs par entité, réglées dans Home Assistant et qui peuvent suivre l'état : la macro `veille_couleur()` de
-  `tessera_veille.jinja` donne pour chaque entité la couleur du texte et du fond de sa tuile (« rouge/ambre »,
-  « vert », « /bleu »), par exemple rouge au-dessus de 25 °C ou ambre quand la lampe est allumée. Sans couleur, le
-  groupe Couleurs de l'étape s'applique, comme avant. Recopier `tessera_veille.jinja` (en gardant ses réglages).
+- Des couleurs par tuile, sans toucher à Home Assistant : à la fin du champ de la tuile dans **Noms, icônes et
+  couleurs**, « #ambre/bleu » (texte puis fond), « #vert » (texte seul) ou « #/aucun » (fond seul). Sans couleur, le
+  groupe Couleurs de l'étape s'applique, comme avant.
 
 ## 0.2.5
 - Un groupe **Couleurs** dans les options de Veille : page : la **Couleur de l'heure** (déjà là), la **Couleur du jour

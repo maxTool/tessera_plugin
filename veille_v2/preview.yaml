@@ -157,7 +157,8 @@ savers:
         player: media_player.spotify_maxime
         media_state: idle
   - saver: page
-    name: Colours of each entity from Home Assistant, by state
+    name: Colours of each entity, written in its name option
+    options: { name_1: "#rouge", name_2: "mdi:ceiling-light Lampe #ambre/ambre", name_3: "#bleu/bleu", name_4: "#Red/Amber", name_5: "#/aucun", name_6: "Garage #vert" }
     data:
       state: "6"
       name: Tessera veille
@@ -166,7 +167,7 @@ savers:
         labels: [Salon, Lampe salon, Chambre, Porte d'entrée, Extérieur, Garage]
         values: ["26,5 °C", Allumée, "17 °C", Ouverte, "8,2 °C", Fermé]
         icons: [thermometer, lightbulb, thermometer, door-open, thermometer, garage]
-        tones: ["|red|", "on|amber|amber", "|blue|blue", "on|red|amber", "||none", "|green|"]
+        tones: ["", "on", "", "on", "", ""]
         weather: [cloudy, "12 °C", "70 %", ""]
         player: media_player.spotify_maxime
         media_state: idle

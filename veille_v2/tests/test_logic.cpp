@@ -347,33 +347,48 @@ static void test_colours() {
   CHECK(ground_of("glass") == Ground::CARD);
 }
 
-static void test_cell_look() {
-  // The moods alone, as before.
-  CHECK(cell_look("on").mood == Mood::ON && !cell_look("on").has_text && !cell_look("on").has_ground);
-  CHECK(cell_look("alert").mood == Mood::ALERT);
-  CHECK(cell_look("").mood == Mood::NORMAL && cell_look(nullptr).mood == Mood::NORMAL);
-  CHECK(mood_of("on|amber|blue") == Mood::ON && mood_of("alert|") == Mood::ALERT && mood_of("onx") == Mood::NORMAL);
-  // A text colour and a ground.
-  CellLook l = cell_look("alert|red|amber");
-  CHECK(l.mood == Mood::ALERT && l.has_text && l.text == Hue::RED && l.has_ground && l.ground == Ground::AMBER);
-  l = cell_look("|green|blue");
-  CHECK(l.mood == Mood::NORMAL && l.text == Hue::GREEN && l.ground == Ground::BLUE);
-  // Only one of the two.
-  l = cell_look("on|purple");
-  CHECK(l.mood == Mood::ON && l.has_text && l.text == Hue::PURPLE && !l.has_ground);
-  l = cell_look("||none");
-  CHECK(!l.has_text && l.has_ground && l.ground == Ground::NONE);
-  l = cell_look("|white|card");
-  CHECK(l.has_text && l.text == Hue::WHITE && l.has_ground && l.ground == Ground::CARD);
-  // Unknown words leave the options in place.
-  l = cell_look("on|pink|glass");
-  CHECK(l.mood == Mood::ON && !l.has_text && !l.has_ground);
-  l = cell_look("|averyveryverylongcolourname|averyveryverylongground");
-  CHECK(!l.has_text && !l.has_ground);
+static void test_cell_colours() {
+  // The colours come last, after '#', and leave the icon and the name as they were.
+  Own o = own_of("mdi:sofa Salon #ambre/bleu");
+  CHECK(o.icon == "sofa" && o.name == "Salon" && o.colour == "ambre/bleu");
+  o = own_of("Porte d'entrée #rouge");
+  CHECK(o.icon.empty() && o.name == "Porte d'entrée" && o.colour == "rouge");
+  o = own_of("#/aucun");
+  CHECK(o.icon.empty() && o.name.empty() && o.colour == "/aucun");
+  o = own_of("mdi:sofa #vert");
+  CHECK(o.icon == "sofa" && o.name.empty() && o.colour == "vert");
+  o = own_of("- #bleu");
+  CHECK(o.name == "-" && o.colour == "bleu");
+  // A '#' inside a name is part of it.
+  o = own_of("Chambre #2 Max");
+  CHECK(o.name == "Chambre #2 Max" && o.colour.empty());
+  o = own_of("Box#ambre");
+  CHECK(o.name == "Box#ambre" && o.colour.empty());
+  CHECK(name_for("Salon HA", "mdi:sofa Séjour #ambre", true) == "Séjour");
+  CHECK(name_for("Salon HA", "#ambre", true) == "Salon HA");
+  CHECK(icon_for("thermometer", "mdi:sofa #ambre") == icon_for("sofa", ""));
+  // The words, French or English, any case.
+  CellColours c = cell_colours("mdi:sofa Salon #ambre/bleu");
+  CHECK(c.has_text && c.text == Hue::AMBER && c.has_ground && c.ground == Ground::BLUE);
+  c = cell_colours("#Red/None");
+  CHECK(c.text == Hue::RED && c.ground == Ground::NONE);
+  c = cell_colours("#vert");
+  CHECK(c.has_text && c.text == Hue::GREEN && !c.has_ground);
+  c = cell_colours("#/gris");
+  CHECK(!c.has_text && c.has_ground && c.ground == Ground::RAISED);
+  c = cell_colours("#blanc/carte");
+  CHECK(c.text == Hue::WHITE && c.ground == Ground::CARD);
+  // None written, or words it does not know: the options hold.
+  c = cell_colours("mdi:sofa Salon");
+  CHECK(!c.has_text && !c.has_ground);
+  c = cell_colours("#rose/verre");
+  CHECK(!c.has_text && !c.has_ground);
+  c = cell_colours(nullptr);
+  CHECK(!c.has_text && !c.has_ground);
 }
 
 int main() {
-  test_cell_look();
+  test_cell_colours();
   test_colours();
   test_playing_4b();
   test_without_music_4b();
