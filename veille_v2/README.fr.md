@@ -78,11 +78,12 @@ l'écran (de gauche à droite, rang par rang). **Glissez les lignes pour réordo
 <entité> = mdi:<icône> <nom> #<texte>/<fond>
 ```
 
-- **`<entité>`** désigne l'entité par son nom dans Home Assistant, en entier ou par son début, majuscules ou non
-  (`Salon`, `requêtes dns`, `Porte`), ou par son numéro dans l'ordre de Home Assistant (`1` à `6`, l'ordre de l'écran
-  quand la liste est vide). Le nom entier l'emporte sur un début : « Requêtes DNS » vise cette entité-là, même si
-  « Requêtes DNS bloquées » existe.
-- Après **`=`**, tout est facultatif : l'icône, le nom affiché, les couleurs. Une ligne sans `=` déplace seulement la
+- **`<entité>`** désigne l'entité par son nom dans Home Assistant, en entier, par son début ou par un mot de son
+  nom, majuscules ou non (`Salon`, `requêtes dns`, `Porte`, `Core` pour « Home Assistant Core »), ou par son numéro dans l'ordre de Home Assistant (`1` à `6`, l'ordre de l'écran
+  quand la liste est vide). Le nom entier l'emporte sur un début, et un début sur un mot : « Requêtes DNS » vise
+  cette entité-là, même si « Requêtes DNS bloquées » existe.
+- Après **`=`**, tout est facultatif : l'icône, le nom affiché, les couleurs, puis des règles de couleur selon l'état
+  (plus bas). Une ligne sans `=` déplace seulement la
   tuile.
 - Les entités sans ligne suivent, dans l'ordre de Home Assistant ; une ligne qui ne désigne aucune entité est
   ignorée.
@@ -115,6 +116,38 @@ Core = mdi:check-network-outline Core
 Supervisor = mdi:check-network-outline Supervisor
 OS = mdi:check-network-outline OS
 ```
+
+### Couleurs selon l'état
+
+Après les couleurs de la ligne, des **règles** séparées par `;` changent les couleurs de la tuile selon l'entité.
+Chacune s'écrit `condition #texte/fond` ; la première vraie l'emporte, et elle ne remplace que ce qu'elle nomme (une
+règle `#rouge` garde le fond).
+
+| Condition | Vraie quand |
+|---|---|
+| `>25`, `<18`, `>=25`, `<=-2` | le nombre au début de la valeur (« 21,5 °C » vaut 21,5) dépasse le seuil |
+| `actif` / `inactif` | l'entité est active (allumée, ouverte, présente, en lecture, mise à jour disponible…), ou non |
+| `alerte` | l'entité est en alerte (fumée, fuite, alarme déclenchée) |
+| `=Terminé` | la valeur affichée est exactement ce texte (majuscules ignorées) |
+
+Exemples :
+
+```text
+Salon = mdi:sofa Salon #ambre ; >25 #rouge ; <18 #bleu
+Humidité = ; >70 #blanc/bleu ; <30 #blanc/ambre
+Core = mdi:package-up Core ; actif #blanc/rouge
+Supervisor = mdi:package-up Supervisor ; actif #blanc/rouge
+OS = mdi:package-up OS ; actif #blanc/rouge
+Lave-linge = ; =Terminé #vert/vert
+```
+
+- Les trois lignes `update.home_assistant_…_update` (Core, Supervisor, OS) passent la tuile sur fond rouge dès
+  qu'une mise à jour est disponible : une entité `update` est alors « active ».
+- La couleur change dès que Home Assistant met à jour l'entité.
+- Les mots anglais conviennent aussi (`active`, `inactive`, `alert`). `=texte` compare le texte que Home Assistant
+  affiche dans votre langue (« Mise à jour disponible », pas `on`).
+- Une ligne fait 64 caractères au plus : avec plusieurs règles, raccourcir le nom de l'entité (son début suffit) ou
+  utiliser son numéro. Une règle illisible est ignorée.
 
 - **Icônes** : les 359 du jeu de Tessera, dessinées avec leur nom dans
   [la liste des icônes](https://github.com/maxTool/tessera_plugin/blob/main/docs/ICONES.md). Le préfixe `mdi:` est

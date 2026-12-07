@@ -1,5 +1,11 @@
 # Journal des modifications
 
+## 0.3.0
+- Des couleurs selon l'état : à la fin de la ligne d'une tuile, des règles `; condition #texte/fond`, la première vraie
+  l'emportant. Conditions : un seuil sur la valeur (`>25`, `<18`, `>=`, `<=`), `actif`, `inactif`, `alerte`, ou un
+  texte exact (`=Terminé`). Par exemple `Salon = #ambre ; >25 #rouge ; <18 #bleu`, ou `Core = ; actif #blanc/rouge`
+  pour une mise à jour disponible. Rien à changer dans Home Assistant.
+
 ## 0.2.9
 - La liste **Tuiles, dans l'ordre** arrive préremplie : `1 = #amber/blue` à `6 = #amber/blue`, les six entités dans
   l'ordre de Home Assistant, texte ambre sur fond bleu, à déplacer tout de suite. Une liste déjà remplie à la main

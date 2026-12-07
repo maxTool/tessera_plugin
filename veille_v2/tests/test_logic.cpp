@@ -425,9 +425,70 @@ static void test_arrange() {
   a = arrange(labels, 2, lines, 3);
   CHECK(a.count == 2 && a.from[0] == 0 && a.from[1] == 1);
   CHECK(own_part(nullptr)[0] == 0);
+  // A part of the name, when no name is or starts with it: "Core" for "Home Assistant Core".
+  const char *ha[] = {"Home Assistant Core", "Home Assistant Supervisor", "Home Assistant OS", "Core temp"};
+  const char *parts[] = {"OS", "supervisor", "Core"};
+  a = arrange(ha, 4, parts, 3);
+  CHECK(a.from[0] == 2 && a.from[1] == 1 && a.from[2] == 3 && a.from[3] == 0);  // "Core temp" starts with "Core"
+
+}
+
+static void test_rules() {
+  // The rules leave the icon, the name and the colours of the line as they were.
+  Own o = own_of("mdi:sofa Salon #ambre ; >25 #rouge ; <18 #bleu");
+  CHECK(o.icon == "sofa" && o.name == "Salon" && o.colour == "ambre");
+  CHECK(name_for("HA", "mdi:sofa Salon ; >25 #rouge", true) == "Salon");
+  // Numbers: thresholds on the value's first number, a comma or a point.
+  const char *salon = "mdi:sofa Salon #ambre ; >25 #rouge ; <18 #bleu";
+  CellColours c = colours_for(salon, "26,5 °C", "");
+  CHECK(c.has_text && c.text == Hue::RED && !c.has_ground);
+  c = colours_for(salon, "17.9 °C", "");
+  CHECK(c.text == Hue::BLUE);
+  c = colours_for(salon, "21 °C", "");
+  CHECK(c.text == Hue::AMBER);
+  c = colours_for(salon, "25 °C", "");
+  CHECK(c.text == Hue::AMBER);  // not over 25
+  c = colours_for("#blanc ; >=25 #rouge ; <=-2 #bleu/bleu", "25,0 °C", "");
+  CHECK(c.text == Hue::RED);
+  c = colours_for("#blanc ; >=25 #rouge ; <=-2 #bleu/bleu", "-3,5 °C", "");
+  CHECK(c.text == Hue::BLUE && c.ground == Ground::BLUE);
+  // A value without a number never meets a threshold.
+  c = colours_for(salon, "-", "");
+  CHECK(c.text == Hue::AMBER);
+  c = colours_for("#blanc ; <10 #rouge", "Indisponible", "");
+  CHECK(c.text == Hue::WHITE);
+  // The first rule that holds wins; a rule's colours replace the line's part by part.
+  c = colours_for("#vert/carte ; >0 #rouge ; >10 #bleu/bleu", "54 %", "");
+  CHECK(c.text == Hue::RED && c.ground == Ground::CARD);
+  // Active, inactive, alert: the tone. An update available is "on".
+  const char *update = "mdi:package-up Core #blanc/carte ; actif #blanc/rouge";
+  c = colours_for(update, "Mise à jour disponible", "on");
+  CHECK(c.text == Hue::WHITE && c.ground == Ground::RED);
+  c = colours_for(update, "À jour", "");
+  CHECK(c.ground == Ground::CARD);
+  c = colours_for("; inactif #/aucun", "Éteinte", "");
+  CHECK(c.has_ground && c.ground == Ground::NONE && !c.has_text);
+  c = colours_for("; Alert #blanc/rouge", "Détecté", "alert");
+  CHECK(c.text == Hue::WHITE && c.ground == Ground::RED);
+  c = colours_for("; alerte #blanc/rouge", "Détecté", "on");
+  CHECK(!c.has_text && !c.has_ground);
+  // A text, any case.
+  c = colours_for("; =terminé #vert/vert", "Terminé", "");
+  CHECK(c.text == Hue::GREEN && c.ground == Ground::GREEN);
+  c = colours_for("; =Mise à jour disponible #rouge", "mise à jour disponible", "on");
+  CHECK(c.text == Hue::RED);
+  // Rules that cannot be read are left out.
+  c = colours_for("#ambre ; >25 ; trop chaud #rouge ; >x #bleu ; >25 #rose", "30 °C", "");
+  CHECK(c.text == Hue::AMBER);
+  c = colours_for(nullptr, "30", "on");
+  CHECK(!c.has_text && !c.has_ground);
+  double n = 0;
+  CHECK(number_of("21,5 °C", n) && n > 21.49 && n < 21.51);
+  CHECK(number_of(" -3", n) && n < -2.99 && !number_of("°C", n) && !number_of("-", n) && !number_of(nullptr, n));
 }
 
 int main() {
+  test_rules();
   test_arrange();
   test_cell_colours();
   test_colours();

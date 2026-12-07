@@ -75,11 +75,12 @@ In the group **Names, icons and colours**, the list **Tiles, in order** has one 
 <entity> = mdi:<icon> <name> #<text>/<ground>
 ```
 
-- **`<entity>`** names the entity by its name in Home Assistant, whole or its beginning, any case (`Living room`,
-  `dns queries`, `Door`), or by its number in Home Assistant's order (`1` to `6`, the order of the screen while the
-  list is empty). The whole name comes before a beginning: "DNS queries" is that entity even when "DNS queries
-  blocked" exists.
-- After **`=`**, everything is optional: the icon, the name shown, the colours. A line without `=` only moves the tile.
+- **`<entity>`** names the entity by its name in Home Assistant, whole, its beginning or a word of it, any case
+  (`Living room`, `dns queries`, `Door`, `Core` for "Home Assistant Core"), or by its number in Home Assistant's order (`1` to `6`, the order of the screen while the
+  list is empty). The whole name comes before a beginning, and a beginning before a word: "DNS queries" is that
+  entity even when "DNS queries blocked" exists.
+- After **`=`**, everything is optional: the icon, the name shown, the colours, then rules of colour by state
+  (below). A line without `=` only moves the tile.
 - The entities without a line follow, in Home Assistant's order; a line that names no entity is left out.
 - **The list comes filled in** with six lines, `1 = #amber/blue` to `6 = #amber/blue`: the six entities in Home
   Assistant's order, amber text on a blue ground, ready to be moved. The number follows its entity when its line
@@ -98,6 +99,37 @@ In the group **Names, icons and colours**, the list **Tiles, in order** has one 
 | `Garage = #green` | green text, the ground of the group Colours |
 | `3 = #/none` | Home Assistant's 3rd entity, no ground |
 | `Door = - #red` | no name, the value in red |
+
+### Colours by state
+
+After the line's colours, **rules** separated by `;` change the tile's colours by the entity. Each is written
+`condition #text/ground`; the first that holds wins, and it only replaces what it names (a rule `#red` keeps the
+ground).
+
+| Condition | Holds when |
+|---|---|
+| `>25`, `<18`, `>=25`, `<=-2` | the number the value starts with ("21,5 °C" is 21.5) passes the limit |
+| `active` / `inactive` | the entity is active (on, open, at home, playing, an update available...), or not |
+| `alert` | the entity is in alert (smoke, a leak, a triggered alarm) |
+| `=Done` | the value shown is exactly that text (any case) |
+
+Examples:
+
+```text
+Living room = mdi:sofa Lounge #amber ; >25 #red ; <18 #blue
+Humidity = ; >70 #white/blue ; <30 #white/amber
+Core = mdi:package-up Core ; active #white/red
+Supervisor = mdi:package-up Supervisor ; active #white/red
+OS = mdi:package-up OS ; active #white/red
+```
+
+- The three `update.home_assistant_…_update` lines (Core, Supervisor, OS) turn the tile red as soon as an update is
+  available: an `update` entity is then "active".
+- The colour changes as soon as Home Assistant updates the entity.
+- The French words work too (`actif`, `inactif`, `alerte`). `=text` compares the text Home Assistant shows in your
+  language ("Update available", not `on`).
+- A line holds 64 characters at most: with several rules, shorten the entity's name (its beginning is enough) or use
+  its number. A rule it cannot read is left out.
 
 - **Icons**: the 359 of Tessera's set, drawn with their names in
   [the list of icons](https://github.com/maxTool/tessera_plugin/blob/main/docs/ICONES.md) (in French). The `mdi:` prefix

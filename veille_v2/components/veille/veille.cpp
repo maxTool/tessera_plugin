@@ -442,9 +442,9 @@ class PageSaver : public tessera::Saver {
     const Metrics &m = metrics_;
     const Rect r = cell_rect(page_, i);
     const CellKind kind = kind_of(r, m);  // each cell by its own size: the rows may not share one width
-    // The tile's own colours, written last in the option of its place ("mdi:sofa Salon #ambre/bleu",
-    // veille_logic.h, cell_colours), else the options of the group Colours.
-    const CellColours own = cell_colours(own_names_[i]);
+    // The tile's own colours, written in its line ("Salon = mdi:sofa Salon #ambre/bleu ; >25 #rouge", veille_logic.h,
+    // colours_for: the rules by the entity's value and tone), else the options of the group Colours.
+    const CellColours own = colours_for(own_names_[i], value, tone);  // its rules by state included
     const Mood mood = colours_ ? mood_of(tone) : Mood::NORMAL;
     const Hue text_hue = own.has_text ? own.text : text_hue_;
     const Ground ground = own.has_ground ? own.ground : ground_;

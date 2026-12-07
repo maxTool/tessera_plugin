@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0
+- Colours by state: at the end of a tile's line, rules `; condition #text/ground`, the first that holds winning.
+  Conditions: a limit on the value (`>25`, `<18`, `>=`, `<=`), `active`, `inactive`, `alert`, or an exact text
+  (`=Done`). For example `Living room = #amber ; >25 #red ; <18 #blue`, or `Core = ; active #white/red` for an update
+  available. Nothing to change in Home Assistant.
+
 ## 0.2.9
 - The list **Tiles, in order** comes filled in: `1 = #amber/blue` to `6 = #amber/blue`, the six entities in Home
   Assistant's order, amber text on a blue ground, ready to be moved. A list already filled in by hand stays as it is.

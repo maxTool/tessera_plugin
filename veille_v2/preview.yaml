@@ -174,5 +174,20 @@ savers:
         player: media_player.spotify_maxime
         media_state: idle
   - saver: page
+    name: Colours by state, a hot room and two updates available
+    options: { tiles: ["Salon = mdi:sofa Salon #ambre ; >25 #rouge ; <18 #bleu", "Humidité = ; >70 #blanc/bleu", "Core = mdi:package-up Core ; actif #blanc/rouge", "Supervisor = mdi:package-up Supervisor ; actif #blanc/rouge", "OS = mdi:package-up OS ; actif #blanc/rouge", "Porte = ; actif #rouge/ambre"] }
+    data:
+      state: "6"
+      name: Tessera veille
+      entity: sensor.tessera_veille
+      attributes:
+        labels: [Salon, Humidité, Home Assistant Core, Home Assistant Supervisor, Home Assistant OS, Porte d'entrée]
+        values: ["26,5 °C", "74 %", Mise à jour disponible, À jour, Mise à jour disponible, Fermée]
+        icons: [thermometer, water-percent, package-up, package-up, package-up, door-closed]
+        tones: ["", "", "on", "", "on", ""]
+        weather: [cloudy, "12 °C", "70 %", ""]
+        player: media_player.spotify_maxime
+        media_state: idle
+  - saver: page
     name: Nothing labelled yet
     data: { state: "0", name: Tessera veille, entity: sensor.tessera_veille, attributes: { labels: [], values: [], icons: [], tones: [] } }

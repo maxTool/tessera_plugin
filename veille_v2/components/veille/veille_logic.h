@@ -274,6 +274,9 @@ struct Own {
 inline Own own_of(const char *text) {
   Own o;
   std::string t = text ? text : "";
+  // The rules of colour by state come after the first ';' (colours_for): not the icon's, the name's or the colours'.
+  const size_t rules = t.find(';');
+  if (rules != std::string::npos) t = t.substr(0, rules);
   auto trim = [](std::string v) {
     const size_t first = v.find_first_not_of(' ');
     return first == std::string::npos ? std::string() : v.substr(first, v.find_last_not_of(' ') - first + 1);
@@ -521,9 +524,9 @@ struct CellColours {
   Hue text = Hue::WHITE;
   Ground ground = Ground::CARD;
 };
-inline CellColours cell_colours(const char *own) {
+// The colours of the words "ambre/bleu", "vert", "/aucun" (without the '#').
+inline CellColours colours_of(const std::string &written) {
   CellColours c;
-  const std::string written = own_of(own).colour;
   if (written.empty()) return c;
   std::string w;
   for (char ch : written) w += (ch >= 'A' && ch <= 'Z') ? static_cast<char>(ch - 'A' + 'a') : ch;
@@ -555,12 +558,94 @@ inline CellColours cell_colours(const char *own) {
     }
   return c;
 }
+inline CellColours cell_colours(const char *own) { return colours_of(own_of(own).colour); }
+
+// ---- Colours by state ----
+
+// After the tile's own colours, rules separated by ';', each a condition and the colours it gives, the first that
+// holds winning: "mdi:sofa Salon #ambre ; >25 #rouge ; <18 #bleu", "Porte = #vert ; actif #rouge/ambre". A rule's
+// colours take the place of the tile's own, part by part (a rule "#rouge" keeps the ground). Conditions:
+//   >N <N >=N <=N   the number the value starts with ("21,5 °C" is 21.5); never true for a value without one
+//   actif inactif   the tone is "on" (lit, open, at home, an update available...), or is not ("active", "inactive")
+//   alerte          the tone is "alert" ("alert")
+//   =texte          the value is that text, any case ("=Terminé")
+// `value` and `tone` are the entity's from the sensor (labels, values, tones).
+
+// The number a value starts with ("21,5 °C", "-3.5", "54 %"), false when it starts with none.
+inline bool number_of(const char *value, double &out) {
+  if (!value) return false;
+  while (*value == ' ') ++value;
+  std::string n;
+  for (const char *p = value; *p; ++p) {
+    const char c = *p;
+    if ((c >= '0' && c <= '9') || (c == '-' && n.empty())) n += c;
+    else if ((c == ',' || c == '.') && n.find('.') == std::string::npos && !n.empty()) n += '.';
+    else break;
+  }
+  if (n.empty() || n == "-" ) return false;
+  out = std::atof(n.c_str());
+  return true;
+}
+
+inline CellColours colours_for(const char *own, const char *value, const char *tone) {
+  CellColours result = cell_colours(own);
+  const std::string text = own ? own : "";
+  size_t at = text.find(';');
+  if (at == std::string::npos) return result;
+  auto trim = [](std::string v) {
+    const size_t first = v.find_first_not_of(' ');
+    return first == std::string::npos ? std::string() : v.substr(first, v.find_last_not_of(' ') - first + 1);
+  };
+  auto lower = [](std::string v) {
+    for (char &c : v)
+      if (c >= 'A' && c <= 'Z') c = static_cast<char>(c - 'A' + 'a');
+    return v;
+  };
+  const Mood mood = mood_of(tone);
+  double number = 0;
+  const bool has_number = number_of(value, number);
+  const std::string shown = lower(trim(value ? value : ""));
+  while (at != std::string::npos) {
+    const size_t next = text.find(';', at + 1);
+    const std::string rule = trim(text.substr(at + 1, next == std::string::npos ? std::string::npos : next - at - 1));
+    at = next;
+    const size_t hash = rule.rfind('#');
+    if (hash == std::string::npos) continue;
+    const std::string cond = lower(trim(rule.substr(0, hash)));
+    const CellColours give = colours_of(lower(trim(rule.substr(hash + 1))));
+    if (cond.empty() || (!give.has_text && !give.has_ground)) continue;
+    bool holds = false;
+    if (cond == "actif" || cond == "active" || cond == "on") holds = mood == Mood::ON;
+    else if (cond == "inactif" || cond == "inactive" || cond == "off") holds = mood != Mood::ON;
+    else if (cond == "alerte" || cond == "alert") holds = mood == Mood::ALERT;
+    else if (cond[0] == '=') holds = trim(cond.substr(1)) == shown;
+    else if (cond[0] == '>' || cond[0] == '<') {
+      const bool or_equal = cond.size() > 1 && cond[1] == '=';
+      double limit = 0;
+      if (has_number && number_of(cond.c_str() + (or_equal ? 2 : 1), limit)) {
+        if (cond[0] == '>') holds = or_equal ? number >= limit : number > limit;
+        else holds = or_equal ? number <= limit : number < limit;
+      }
+    }
+    if (!holds) continue;
+    if (give.has_text) {
+      result.has_text = true;
+      result.text = give.text;
+    }
+    if (give.has_ground) {
+      result.has_ground = true;
+      result.ground = give.ground;
+    }
+    return result;
+  }
+  return result;
+}
 
 // ---- The order of the tiles ----
 
 // The option `tiles` (a list the person reorders by dragging its lines): one line per tile, in the order they stand on
-// the glass, left to right and row by row. A line names an entity by Home Assistant's name (the whole name or its
-// beginning, any case) or by its number in Home Assistant's order (1 to 6), then, after '=', the tile's own icon,
+// the glass, left to right and row by row. A line names an entity by Home Assistant's name (the whole name, its
+// beginning or a part of it, any case) or by its number in Home Assistant's order (1 to 6), then, after '=', the tile's own icon,
 // name and colours as own_of reads them: "Requêtes DNS = mdi:dns DNS #amber/blue", "Salon", "3 = - #red". The
 // entities no line names follow, in Home Assistant's order; a line that names no entity is left out.
 struct Arrangement {
@@ -603,12 +688,15 @@ inline Arrangement arrange(const char *const *labels, int n, const char *const *
       const int k = std::atoi(ref.c_str()) - 1;
       if (k >= 0 && k < n && !used[k]) found = k;
     }
-    // The whole name, then its beginning.
-    for (int pass = 0; pass < 2 && found < 0; ++pass)
+    // The whole name, then its beginning, then a part of it ("Core" for "Home Assistant Core").
+    for (int pass = 0; pass < 3 && found < 0; ++pass)
       for (int k = 0; k < n && found < 0; ++k) {
         if (used[k]) continue;
         const std::string name = lower(trim(labels[k] ? labels[k] : ""));
-        if (pass == 0 ? name == ref : name.compare(0, ref.size(), ref) == 0) found = k;
+        const bool fits = pass == 0 ? name == ref
+                          : pass == 1 ? name.compare(0, ref.size(), ref) == 0
+                                      : name.find(ref) != std::string::npos;
+        if (fits) found = k;
       }
     if (found < 0) continue;
     used[found] = true;
