@@ -197,3 +197,24 @@ fonds vert, violet et rouge à 30 %).
   l'artiste sur deux lignes, une barre fine ; les tuiles gagnent 24 px. Demande du code pour le bandeau.
 - **D · Minimal** : sans fonds de tuile, une ligne par entité (icône, nom, valeur à droite, filets), blanc, l'agenda en
   ambre ; bandeau compact. Le plus sombre la nuit. Demande du code pour la liste et le bandeau.
+
+## v6 : la typographie (480x480)
+
+Les points retenus après les photos de l'écran (1 à 5 ; le 6, la typographie française « 16 h 00 », écarté). Les
+polices restent celles de l'écran ; seules changent leur répartition et leur mise en page.
+
+| Fichier | Contenu |
+|---|---|
+| `v6/planche_v6.png` | Glance Minimal et Glance Screensaver (tuiles neutres), en lecture et sans musique. |
+| `v6/maquettes.py` | Script qui régénère la v6 (reprend `v5/`). |
+
+1. **Valeurs** : le nombre dans la plus grande police qui tient (DIGITS, VALUE, HEADLINE ou TITLE), l'unité en BODY
+   gris juste après, sur la même ligne de base (« 20,5 °C », « 38,4 % »). Une heure (« 16:00 ») ou un texte
+   (« À jour ») reste entier.
+2. **Hiérarchie** : valeurs en INK, noms en MUTED, petites étiquettes (jour, état météo, « SPOTIFY ») en SUBTLE.
+3. **Petites capitales espacées** (BODY, 1 px entre les lettres) pour les noms des entités, le jour, l'état météo et
+   la ligne « SPOTIFY · artiste ».
+4. **Lignes de base alignées** : le nom et la valeur d'une ligne de la liste, le nombre et son unité, la température
+   et la date sous la grande heure.
+5. **Deux lignes** plutôt que « … » : le titre du morceau, les noms des tuiles en plusieurs mots ; l'artiste passe sur
+   la ligne « SPOTIFY · artiste ».
