@@ -1,5 +1,11 @@
 # Journal des modifications
 
+## 0.3.2
+- Nouveau nom et nouvel identifiant : **Glance Screensaver** (`glance_screensaver`), au lieu de Veille (`veille`), identifiant que partageaient
+  veille_v2 et veille_v3. Ce sont désormais deux plugins qu'un écran peut avoir côte à côte. Tessera y voit un nouveau
+  plugin : retirer Veille de l'écran, ajouter Glance Screensaver par son lien, remettre l'étape **Glance Screensaver** dans la veille et
+  refaire ses options. Rien à changer dans Home Assistant (le capteur garde son nom).
+
 ## 0.3.1
 - Les valeurs des tuiles étroites prennent la plus grande police qui tient, comme les larges (plus de petites valeurs
   dans des tuiles hautes), et les tuiles d'un même rang partagent la même taille de valeur.

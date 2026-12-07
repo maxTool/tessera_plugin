@@ -1,4 +1,4 @@
-"""Veille: the ESPHome side. This file stays this short: smart_display.register_plugin() reads the id, the version,
+"""Glance Minimal: the ESPHome side. This file stays this short: smart_display.register_plugin() reads the id, the version,
 the screensavers and the screen's texts from the manifest and translations/ beside this folder
 (docs/FIRMWARE_API.md of tessera-plugins)."""
 import esphome.codegen as cg
@@ -9,7 +9,7 @@ from esphome.const import CONF_ID
 # The core component every Tessera screen has; the plugin API lives in it.
 DEPENDENCIES = ["smart_display"]
 
-veille_ns = cg.esphome_ns.namespace("veille")
+veille_ns = cg.esphome_ns.namespace("glance_minimal")
 Veille = veille_ns.class_("Veille", cg.Component)
 
 CONFIG_SCHEMA = cv.Schema({cv.GenerateID(): cv.declare_id(Veille)}).extend(cv.COMPONENT_SCHEMA)

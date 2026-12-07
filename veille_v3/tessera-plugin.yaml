@@ -1,10 +1,10 @@
-# Veille: one page for Tessera's screensaver. The time and the date, up to six Home Assistant entities you pick (by a
+# Glance Minimal: one page for Tessera's screensaver. The time and the date, up to six Home Assistant entities you pick (by a
 # label in Home Assistant) as a list, and while Spotify plays or pauses, a compact band with the title, the artist,
 # where the track stands and keys for previous, play and pause, next and the volume, without waking the screen.
 # Version 3: design/v5 track D "Minimal" (no grounds, the entities as a list, white words).
 # Every field: docs/MANIFEST.md of tessera-plugins. Words are keys into translations/en.json, part "app".
-id: veille
-version: 0.4.0
+id: glance_minimal
+version: 0.4.1
 # Font::DIGITS_LARGE, the time without music, came with the plugin API 0.29.
 api: "0.29"
 icon: monitor

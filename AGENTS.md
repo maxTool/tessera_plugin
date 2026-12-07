@@ -1,7 +1,10 @@
-# veille: plugins for Tessera, one folder per version
+# Glance: screensaver plugins for Tessera, one folder each
 
-This repository holds the screensaver plugin `veille` for Tessera, the ESP32 touch screens for Home Assistant. Each
-folder `veille_v<N>/` is one complete version of the plugin (same id `veille` in every folder). Its rules, its docs and
+This repository holds screensaver plugins for Tessera, the ESP32 touch screens for Home Assistant. Each folder
+`veille_v<N>/` is one complete plugin: `veille_v1/` is Veille (id `veille`, kept as it was), `veille_v2/` is
+**Glance Screensaver** (id `glance_screensaver`, component `components/glance_screensaver/`) and `veille_v3/` is
+**Glance Minimal** (id `glance_minimal`, component `components/glance_minimal/`). They were all `veille` until
+0.3.1 and 0.4.0; each id is now fixed for good. Its rules, its docs and
 its tools live in the plugins repository: clone it beside this one, then read its AGENTS.md before you change
 anything.
 
@@ -33,8 +36,9 @@ git clone https://github.com/MaxGramser/tessera-plugins ../tessera-plugins
   (`labels`, `values`, `icons`, `tones`, `weather`, `player`, `media_*`, `cover_a`, `cover_b`) and the image
   `image.tessera_veille_pochette` (its id is in `COVER_PATH` of `veille_logic.h`) in step with the manifest and
   `PageSaver::on_state`,
-  and every icon name it sends in `components/veille/icons.h`.
+  and every icon name it sends in `components/glance_screensaver/icons.h` (`components/glance_minimal/icons.h` in v3).
 - The list of icons for people, `docs/ICONES.md` and its sheets `docs/icones/*.svg`, is made by `tools/icones.py` from
-  `veille_v2/components/veille/icons.h` (command in its first lines): run it again whenever `icons.h` changes.
-- A new version: copy the last folder to `veille_v<N+1>/`, raise `version` in its manifest and add its heading to its
-  `CHANGELOG.md`; never change the id.
+  `veille_v2/components/glance_screensaver/icons.h` (command in its first lines): run it again whenever `icons.h` changes.
+- A new version of a plugin: raise `version` in its manifest and add its heading to its `CHANGELOG.md`, in its own
+  folder; never change its id. A new plugin beside them: a new folder `veille_v<N+1>/` with an id and a component
+  name of its own (two plugins of one screen cannot share an ESPHome component).

@@ -8,7 +8,7 @@
 #include <cstdint>
 #include <cstring>
 
-namespace esphome::veille {
+namespace esphome::glance_screensaver {
 
 struct NamedIcon {
   const char *name;
@@ -129,4 +129,4 @@ inline uint32_t icon_by_name(const char *name) {
   return c ? c : ICON_FALLBACK;
 }
 
-}  // namespace esphome::veille
+}  // namespace esphome::glance_screensaver

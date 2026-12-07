@@ -1,6 +1,6 @@
 # Icônes de l'écran
 
-Les 359 icônes que l'écran Tessera sait afficher, celles du jeu de Tessera ([icons.h](../veille_v2/components/veille/icons.h)). Elles servent dans la liste **Tuiles, dans l'ordre** (groupe Noms, icônes et couleurs) de Veille : page, après le `=` de la ligne d'une tuile :
+Les 359 icônes que l'écran Tessera sait afficher, celles du jeu de Tessera ([icons.h](../veille_v2/components/glance_screensaver/icons.h)). Elles servent dans la liste **Tuiles, dans l'ordre** (groupe Noms, icônes et couleurs) de Glance Screensaver et Glance Minimal, après le `=` de la ligne d'une tuile :
 
 ```text
 Salon = mdi:sofa Séjour

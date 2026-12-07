@@ -13,7 +13,7 @@
 
 #include "icons.h"
 
-namespace esphome::veille {
+namespace esphome::glance_minimal {
 
 // The most entities the page shows (the template sends at most this many): two rows of three.
 constexpr int MAX_ITEMS = 6;
@@ -789,4 +789,4 @@ inline Arrangement arrange(const char *const *labels, int n, const char *const *
   return a;
 }
 
-}  // namespace esphome::veille
+}  // namespace esphome::glance_minimal

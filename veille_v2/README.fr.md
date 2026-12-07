@@ -1,9 +1,9 @@
-# Veille
+# Glance Screensaver
 
 > La page lit un capteur que Home Assistant construit à partir des entités choisies et du lecteur Spotify. Installez
 > d'abord les deux fichiers du dossier `homeassistant/` (étape 1 ci-dessous).
 
-Une page de veille pour Tessera, **Veille : page**, une étape à part entière de la veille :
+Une page de veille pour Tessera, **Glance Screensaver**, une étape à part entière de la veille :
 
 ![Pendant la lecture de Spotify : la météo, l'heure et la date, cinq entités et le bandeau musique](preview/page_lecture.png) ![Sans musique : l'heure en grand, la météo et la date dessous, six entités](preview/page_sans_musique.png)
 
@@ -50,12 +50,12 @@ même page en proportion ; sur un petit écran (CYD), le bandeau musique occupe 
    - en dernier recours, l'adresse externe, par exemple `https://ha.example.org` (dépend du DNS et du NAT en
      boucle).
 4. Ajouter le plugin à un écran dans Tessera. L'écran recompile une fois.
-5. Dans les Réglages de l'écran, Veille : ajouter l'étape **Veille : page** et lui choisir le capteur
+5. Dans les Réglages de l'écran, Veille : ajouter l'étape **Glance Screensaver** et lui choisir le capteur
    **Tessera veille** (`sensor.tessera_veille`).
 
 ## Icônes et couleurs
 
-Tout se règle dans Tessera, dans les options de l'étape **Veille : page** (Réglages de l'écran, Veille) : rien à
+Tout se règle dans Tessera, dans les options de l'étape **Glance Screensaver** (Réglages de l'écran, Veille) : rien à
 changer dans Home Assistant.
 
 ### Pour toutes les tuiles : le groupe Couleurs
@@ -190,4 +190,4 @@ teinte sombre de ces couleurs).
   montre la pochette pendant la lecture ; `sensor.tessera_veille` a `cover_a` et `cover_b` remplis (32 caractères
   chacun) en lecture ou en pause, vides sinon.
 - Mise à jour depuis 0.1.0 : recopier les deux fichiers de `homeassistant/`, puis remplacer les étapes Veille :
-  entités et Musique en cours (face Veille : Spotify) par la seule étape Veille : page.
+  entités et Musique en cours (face Veille : Spotify) par la seule étape Glance Screensaver.

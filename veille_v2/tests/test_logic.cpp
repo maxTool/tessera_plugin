@@ -1,13 +1,13 @@
-// Unit tests of the logic without LVGL (components/veille/veille_logic.h, icons.h), on a computer:
+// Unit tests of the logic without LVGL (components/glance_screensaver/veille_logic.h, icons.h), on a computer:
 //   c++ -std=c++17 -Wall -Wextra -fsanitize=address,undefined -I components tests/test_logic.cpp -o /tmp/t && /tmp/t
-#include "veille/icons.h"
-#include "veille/veille_logic.h"
+#include "glance_screensaver/icons.h"
+#include "glance_screensaver/veille_logic.h"
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <string>
 
-using namespace esphome::veille;
+using namespace esphome::glance_screensaver;
 
 static int failures = 0;
 #define CHECK(cond)                                                    \

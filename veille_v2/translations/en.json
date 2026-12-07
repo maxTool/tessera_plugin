@@ -45,9 +45,9 @@
     "weather_exceptional": "Exceptional"
   },
   "app": {
-    "name": "Veille",
+    "name": "Glance Screensaver",
     "summary": "One screensaver page: the time, Home Assistant entities and Spotify's track with keys that work in standby.",
-    "page_name": "Veille: page",
+    "page_name": "Glance Screensaver",
     "page_example": "The time, the date, up to six entities you pick in Home Assistant, and Spotify while it plays",
     "colours": "Colours",
     "colours_hint": "The icon in the accent colour when the entity is on or open, in red for an alert.",

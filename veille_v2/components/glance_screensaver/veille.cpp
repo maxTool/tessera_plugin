@@ -6,7 +6,7 @@
 #include <cstring>
 #include <string>
 
-namespace esphome::veille {
+namespace esphome::glance_screensaver {
 
 using tessera::Font;
 using tessera::Tone;
@@ -688,4 +688,4 @@ void Veille::setup() {
   add_saver("page", tessera::SaverStep::OWN, [this]() { return new PageSaver(this); });
 }
 
-}  // namespace esphome::veille
+}  // namespace esphome::glance_screensaver

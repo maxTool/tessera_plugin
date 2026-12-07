@@ -1,4 +1,4 @@
-# Tessera Veille : le capteur que l'écran de veille « Veille : page » affiche.
+# Tessera Veille : le capteur que l'écran de veille « Glance Minimal » affiche.
 #
 # Un écran de veille de plugin ne lit qu'UNE entité (API des plugins Tessera). Ce capteur rassemble donc :
 # - les entités choisies (étiquette « Tessera veille », ou la liste de custom_templates/tessera_veille.jinja), 6 au

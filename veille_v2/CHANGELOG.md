@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.2
+- New name and new id: **Glance Screensaver** (`glance_screensaver`), instead of Veille (`veille`), an id it shared with veille_v3.
+  The two are now two plugins that a screen may have side by side. Tessera sees a new plugin: remove Veille from the
+  screen, add Glance Screensaver with its link, add the step **Glance Screensaver** to the screensaver again and fill in its options. Nothing
+  to change in Home Assistant (the sensor keeps its name).
+
 ## 0.3.1
 - The values of narrow cells take the largest font that fits, as the wide ones do (no more small values in high
   cells), and the cells of a row share one size of value.

@@ -1,5 +1,11 @@
 # Journal des modifications
 
+## 0.4.1
+- Nouveau nom et nouvel identifiant : **Glance Minimal** (`glance_minimal`), au lieu de Veille (`veille`), identifiant que partageaient
+  veille_v2 et veille_v3. Ce sont désormais deux plugins qu'un écran peut avoir côte à côte. Tessera y voit un nouveau
+  plugin : retirer Veille de l'écran, ajouter Glance Minimal par son lien, remettre l'étape **Glance Minimal** dans la veille et
+  refaire ses options. Rien à changer dans Home Assistant (le capteur garde son nom).
+
 ## 0.4.0
 - Version 3, l'allure « Minimal » de design/v5 (piste D), à côté de la version 2 : les entités en liste, une ligne
   chacune (icône, nom, valeur à droite, un filet entre deux lignes), toutes les valeurs à la même taille ; pas de fond

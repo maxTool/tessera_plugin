@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.1
+- New name and new id: **Glance Minimal** (`glance_minimal`), instead of Veille (`veille`), an id it shared with veille_v2.
+  The two are now two plugins that a screen may have side by side. Tessera sees a new plugin: remove Veille from the
+  screen, add Glance Minimal with its link, add the step **Glance Minimal** to the screensaver again and fill in its options. Nothing
+  to change in Home Assistant (the sensor keeps its name).
+
 ## 0.4.0
 - Version 3, the "Minimal" look of design/v5 (track D), beside version 2: the entities as a list, one row each (icon,
   name, value at the right, a hairline between rows), all values of one size; no tile grounds by default; the time,

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Les planches d'icônes de docs/ICONES.md : chaque icône du jeu de Tessera (veille_v2/components/veille/icons.h),
+"""Les planches d'icônes de docs/ICONES.md : chaque icône du jeu de Tessera (veille_v2/components/glance_screensaver/icons.h),
 dessinée avec son nom, une planche SVG par famille dans docs/icones/, et la page docs/ICONES.md qui les montre.
 
 Les dessins viennent du paquet npm @mdi/svg (Material Design Icons, licence Apache 2.0), à télécharger à part :
@@ -14,7 +14,7 @@ import re
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-ICONS_H = ROOT / 'veille_v2' / 'components' / 'veille' / 'icons.h'
+ICONS_H = ROOT / 'veille_v2' / 'components' / 'glance_screensaver' / 'icons.h'
 OUT = ROOT / 'docs' / 'icones'
 PAGE = ROOT / 'docs' / 'ICONES.md'
 
@@ -92,8 +92,9 @@ def main():
         '# Icônes de l\'écran',
         '',
         f'Les {len(names)} icônes que l\'écran Tessera sait afficher, celles du jeu de Tessera '
-        '([icons.h](../veille_v2/components/veille/icons.h)). Elles servent dans la liste **Tuiles, dans l\'ordre** '
-        '(groupe Noms, icônes et couleurs) de Veille : page, après le `=` de la ligne d\'une tuile :',
+        '([icons.h](../veille_v2/components/glance_screensaver/icons.h)). Elles servent dans la liste **Tuiles, dans l\'ordre** '
+        '(groupe Noms, icônes et couleurs) de Glance Screensaver et Glance Minimal, après le `=` de la ligne d\'une '
+        'tuile :',
         '',
         '```text',
         'Salon = mdi:sofa Séjour',

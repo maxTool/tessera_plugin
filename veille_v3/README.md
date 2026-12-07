@@ -1,9 +1,9 @@
-# Veille
+# Glance Minimal
 
 > The page reads one sensor that Home Assistant makes from the entities you pick and your Spotify player. Install the
 > two small files of the `homeassistant/` folder first (step 1 below).
 
-One screensaver page for Tessera, **Veille: page**, a step of its own in the screensaver. Version 3, the "Minimal"
+One screensaver page for Tessera, **Glance Minimal**, a step of its own in the screensaver. Version 3, the "Minimal"
 look (`design/v5`, track D): the entities as a list, without grounds, and a compact music band. Version 2
 (`veille_v2/`, tiles in rows) stays available beside it.
 
@@ -49,12 +49,12 @@ page in proportion; on a small one (the CYD) the band of the music takes the gla
    - as a last resort, your outside address, such as `https://ha.example.org` (it needs your DNS and your router to
      loop back).
 4. Add the plugin to a screen in Tessera. The screen builds once.
-5. In the screen's Settings, Screensaver: add the step **Veille: page** and choose the sensor **Tessera veille**
+5. In the screen's Settings, Screensaver: add the step **Glance Minimal** and choose the sensor **Tessera veille**
    (`sensor.tessera_veille`) for it.
 
 ## Icons and colours
 
-Everything is set in Tessera, in the options of the step **Veille: page** (the screen's Settings, Screensaver): nothing
+Everything is set in Tessera, in the options of the step **Glance Minimal** (the screen's Settings, Screensaver): nothing
 to change in Home Assistant.
 
 ### For all tiles: the group Colours
@@ -172,4 +172,4 @@ amber or green tint, and blue on an amber tint. The green, purple and red tints 
   Spotify plays; `sensor.tessera_veille` has `cover_a` and `cover_b` filled in (32 characters each) while it plays
   or pauses, empty otherwise.
 - Updating from 0.1.0: copy both files of `homeassistant/` again, then replace the steps Veille: entities and Music
-  playing with its face Veille: Spotify by the one step Veille: page.
+  playing with its face Veille: Spotify by the one step Glance Minimal.
