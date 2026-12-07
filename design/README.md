@@ -175,3 +175,25 @@ au centre ; le jour et la date à droite ; les icônes des entités au choix de 
   réel : `veille_v2/preview/page_lecture.png` et `page_sans_musique.png`.
 - **Icônes au choix** : le salon prend `mdi:sofa`, la lampe `mdi:ceiling-light`. Une tuile basse prend une valeur plus
   petite (TITLE) pour que sa valeur et son nom tiennent dans sa hauteur.
+
+## v5 : quatre directions de couleurs, d'après l'écran réel (480x480)
+
+À partir des photos de veille_v2 0.3.1 sur la 4B et de ses vraies données (météo, 20,5 °C, 38,4 %, 23,2 lx, Core,
+Kiné à 16:00, un podcast). Chaque couleur est une de celles que le plugin sait déjà donner (rôles sombres du thème,
+fonds vert, violet et rouge à 30 %).
+
+| Fichier | Contenu |
+|---|---|
+| `v5/planche_v5.png` | Les quatre directions, en lecture et sans musique (affiché x0,75). |
+| `v5/reglages.md` | Les réglages de veille_v2 qui donnent chaque direction. |
+| `v5/maquettes.py` | Script qui régénère la v5 (reprend `v1/` et `v2/`). |
+
+- **A · Ambre de nuit** : une seule teinte chaude (heure, date, valeurs en ambre, tuiles CARD, l'agenda sur fond
+  ambre). Douce la nuit. Disposition actuelle, réglable sans code.
+- **B · Bleu glacier** : heure blanche, date bleue, tuiles sur fond bleu, texte blanc, l'agenda en bleu. Calme.
+  Disposition actuelle, réglable sans code.
+- **C · Jardin** : ton sur ton par famille (températures ambre, eau bleue, lumière violette, système vert, agenda
+  rouge), heure et date vertes. Bandeau musique compact : les durées sur la ligne de « Spotify », le titre puis
+  l'artiste sur deux lignes, une barre fine ; les tuiles gagnent 24 px. Demande du code pour le bandeau.
+- **D · Minimal** : sans fonds de tuile, une ligne par entité (icône, nom, valeur à droite, filets), blanc, l'agenda en
+  ambre ; bandeau compact. Le plus sombre la nuit. Demande du code pour la liste et le bandeau.
