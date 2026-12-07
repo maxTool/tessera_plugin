@@ -158,7 +158,7 @@ savers:
         media_state: idle
   - saver: page
     name: Colours of each entity, written in its name option
-    options: { name_1: "#rouge", name_2: "mdi:ceiling-light Lampe #ambre/ambre", name_3: "#bleu/bleu", name_4: "#Red/Amber", name_5: "#/aucun", name_6: "Garage #vert" }
+    options: { name_1: "#blanc/vert", name_2: "mdi:ceiling-light Lampe #ambre/violet", name_3: "#bleu/bleu", name_4: "#Red/Amber", name_5: "#/rouge", name_6: "Garage #vert" }
     data:
       state: "6"
       name: Tessera veille

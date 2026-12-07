@@ -61,7 +61,7 @@ to change in Home Assistant.
 |---|---|---|
 | **Clock colour** | amber, white, blue, green, purple, red | amber |
 | **Weekday and date colour** | white, amber, blue, green, purple, red | white (the date in grey) |
-| **Tile ground** | dark grey (card), grey, blue tint, amber tint, none | dark grey |
+| **Tile ground** | dark grey (card), grey, blue, amber, green, purple or red tint, none | dark grey |
 | **Entity text colour** (value and name) | white, amber, blue, green, purple, red | white (the name in grey) |
 
 The option **Colours**, outside the group, colours the icon of an entity that is on or open (accent) or in alert (red).
@@ -90,16 +90,18 @@ mdi:<icon> <name> #<text>/<ground>
 - **Icons**: the 359 of Tessera's set, drawn with their names in
   [the list of icons](https://github.com/maxTool/tessera_plugin/blob/main/docs/ICONES.md) (in French). The `mdi:` prefix
   is needed in this field; an icon outside the list keeps the entity's own.
-- **Text colours**: white, amber, blue, green, purple, red. **Grounds**: card, grey, blue, amber, none. The French words
-  work too (blanc, ambre, bleu, vert, violet, rouge; carte, gris, aucun), in any case.
+- **Text colours**: white, amber, blue, green, purple, red. **Grounds**: card, grey, blue, amber, green, purple, red,
+  none. The French words work too (blanc, ambre, bleu, vert, violet, rouge; carte, gris, aucun), in any case. For
+  example: `mdi:sofa Living room #white/green`.
 - The `#` comes last, after a space; a `#` inside a name ("Room #2") is part of the name.
 - An alert keeps its red value, and the icon its state colour, whatever colour is chosen.
 
 ### Readability
 
 These are colours of Tessera's theme, dark behind light words, not a free colour picker: a plugin cannot write a colour
-of its own. White text stays very readable on every ground; the least readable pairs are purple and red on a blue or
-amber tint, and blue on an amber tint.
+of its own. White text stays very readable on every ground; the least readable pairs are purple and red on a blue,
+amber or green tint, and blue on an amber tint. The green, purple and red tints are the theme's bright colours at
+30 % over the black glass (the theme has no dark tint of them).
 
 ## Good to know
 

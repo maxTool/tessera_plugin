@@ -62,15 +62,30 @@ static ClockColour role_of(Hue hue) {
 
 // The ground of the entities' tiles (option `tile_colour`, veille_logic.h, ground_of): roles of the dark look a saver
 // is drawn in, each dark enough for the light words over it. NONE leaves the tile clear on the black glass.
+// The theme has no dark green, purple or red tint: those grounds are its marks (MARK_GREEN, MARK_PURPLE, BAUHAUS_RED)
+// at GROUND_TINT over the black glass, dark enough for the light words over them (ground_opa).
 static theme::Role ground_role(Ground ground) {
   switch (ground) {
     case Ground::RAISED: return theme::RAISED;
     case Ground::BLUE: return theme::ACCENT_TINT;
     case Ground::AMBER: return theme::AMBER_TRACK;
+    case Ground::GREEN: return theme::MARK_GREEN;
+    case Ground::PURPLE: return theme::MARK_PURPLE;
+    case Ground::RED: return theme::BAUHAUS_RED;
     case Ground::CARD:
     case Ground::NONE: break;
   }
   return theme::CARD;
+}
+constexpr lv_opa_t GROUND_TINT = LV_OPA_30;
+static lv_opa_t ground_opa(Ground ground) {
+  switch (ground) {
+    case Ground::NONE: return LV_OPA_TRANSP;
+    case Ground::GREEN:
+    case Ground::PURPLE:
+    case Ground::RED: return GROUND_TINT;
+    default: return LV_OPA_COVER;
+  }
 }
 
 class PageSaver : public tessera::Saver {
@@ -132,7 +147,7 @@ class PageSaver : public tessera::Saver {
     for (auto &cell : cells_) {
       cell.box = ui::block(c.parent, ground_role(ground_));
       lv_obj_set_style_radius(cell.box, m.small, 0);
-      if (ground_ == Ground::NONE) lv_obj_set_style_bg_opa(cell.box, LV_OPA_TRANSP, 0);
+      lv_obj_set_style_bg_opa(cell.box, ground_opa(ground_), 0);
       cell.disc = ui::block(cell.box, theme::TRACK);
       lv_obj_set_style_radius(cell.disc, LV_RADIUS_CIRCLE, 0);
       cell.icon = ui::label(cell.box, Font::ICON_SMALL, theme::MUTED);  // moves into the disc for a wide cell
@@ -419,7 +434,7 @@ class PageSaver : public tessera::Saver {
     const Hue text_hue = own.has_text ? own.text : text_hue_;
     const Ground ground = own.has_ground ? own.ground : ground_;
     ui::set_fill(cell.box, Tone::NORMAL, ground_role(ground));
-    lv_obj_set_style_bg_opa(cell.box, ground == Ground::NONE ? LV_OPA_TRANSP : LV_OPA_COVER, 0);
+    lv_obj_set_style_bg_opa(cell.box, ground_opa(ground), 0);
     // The icon: the person's own ("mdi:sofa" in the option of its place) when Tessera's set holds it, else Home
     // Assistant's (icon_for).
     ui::set_text(cell.icon, ui::icon(icon_for(icon, own_names_[i])));

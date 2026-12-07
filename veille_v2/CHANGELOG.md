@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.7
+- Three more tile grounds: a green, purple and red tint, in the option **Tile ground** and at the end of a tile's
+  field ("#white/green", "#/purple", "#amber/red"). Before, these words left the ground as it was.
+
 ## 0.2.6
 - Colours for each tile, without touching Home Assistant: at the end of the tile's field in **Names, icons and
   colours**, "#amber/blue" (text then ground), "#green" (text alone) or "#/none" (ground alone). Without one, the

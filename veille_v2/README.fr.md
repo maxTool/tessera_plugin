@@ -64,7 +64,7 @@ changer dans Home Assistant.
 |---|---|---|
 | **Couleur de l'heure** | ambre, blanc, bleu, vert, violet, rouge | ambre |
 | **Couleur du jour et de la date** | blanc, ambre, bleu, vert, violet, rouge | blanc (la date en gris) |
-| **Fond des tuiles** | gris foncé (carte), gris, teinte bleue, teinte ambre, aucun | gris foncé |
+| **Fond des tuiles** | gris foncé (carte), gris, teinte bleue, ambre, verte, violette ou rouge, aucun | gris foncé |
 | **Couleur du texte des entités** (valeur et nom) | blanc, ambre, bleu, vert, violet, rouge | blanc (le nom en gris) |
 
 L'option **Couleurs**, hors du groupe, colore l'icône d'une entité allumée ou ouverte (accent) ou en alerte (rouge).
@@ -93,8 +93,9 @@ mdi:<icône> <nom> #<texte>/<fond>
 - **Icônes** : les 359 du jeu de Tessera, dessinées avec leur nom dans
   [la liste des icônes](https://github.com/maxTool/tessera_plugin/blob/main/docs/ICONES.md). Le préfixe `mdi:` est
   obligatoire dans ce champ ; une icône hors de la liste garde celle de l'entité.
-- **Couleurs du texte** : blanc, ambre, bleu, vert, violet, rouge. **Fonds** : carte, gris, bleu, ambre, aucun. Les mots
-  anglais conviennent aussi (white, amber, blue, green, purple, red ; card, grey, none), en majuscules ou non.
+- **Couleurs du texte** : blanc, ambre, bleu, vert, violet, rouge. **Fonds** : carte, gris, bleu, ambre, vert, violet,
+  rouge, aucun. Les mots anglais conviennent aussi (white, amber, blue, green, purple, red ; card, grey, none), en
+  majuscules ou non. Exemple : `mdi:sofa Salon #blanc/vert`.
 - Le `#` vient en dernier, précédé d'une espace ; un `#` au milieu d'un nom (« Chambre #2 ») fait partie du nom.
 - Une alerte garde sa valeur en rouge, et l'icône sa couleur d'état, quelle que soit la couleur choisie.
 
@@ -102,7 +103,9 @@ mdi:<icône> <nom> #<texte>/<fond>
 
 Ce sont des couleurs du thème de Tessera, sombres derrière un texte clair, et non un sélecteur de couleur libre : un
 plugin ne peut pas écrire une couleur à lui. Le texte blanc reste très lisible sur tous les fonds ; les accords les
-moins lisibles sont le violet et le rouge sur une teinte bleue ou ambre, et le bleu sur une teinte ambre.
+moins lisibles sont le violet et le rouge sur une teinte bleue, ambre ou verte, et le bleu sur une teinte ambre.
+Les teintes verte, violette et rouge sont les couleurs vives du thème à 30 % sur l'écran noir (le thème n'a pas de
+teinte sombre de ces couleurs).
 
 ## Bon à savoir
 

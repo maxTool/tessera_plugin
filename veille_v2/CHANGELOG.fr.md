@@ -1,5 +1,9 @@
 # Journal des modifications
 
+## 0.2.7
+- Trois fonds de tuile de plus : teinte verte, violette et rouge, dans l'option **Fond des tuiles** et à la fin du
+  champ d'une tuile (« #blanc/vert », « #/violet », « #ambre/rouge »). Avant, ces mots ne changeaient rien au fond.
+
 ## 0.2.6
 - Des couleurs par tuile, sans toucher à Home Assistant : à la fin du champ de la tuile dans **Noms, icônes et
   couleurs**, « #ambre/bleu » (texte puis fond), « #vert » (texte seul) ou « #/aucun » (fond seul). Sans couleur, le

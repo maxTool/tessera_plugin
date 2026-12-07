@@ -381,6 +381,13 @@ static void test_cell_colours() {
   // None written, or words it does not know: the options hold.
   c = cell_colours("mdi:sofa Salon");
   CHECK(!c.has_text && !c.has_ground);
+  c = cell_colours("#blanc/vert");
+  CHECK(c.text == Hue::WHITE && c.has_ground && c.ground == Ground::GREEN);
+  c = cell_colours("#/Purple");
+  CHECK(c.has_ground && c.ground == Ground::PURPLE);
+  c = cell_colours("#ambre/rouge");
+  CHECK(c.text == Hue::AMBER && c.ground == Ground::RED);
+  CHECK(ground_of("green") == Ground::GREEN && ground_of("purple") == Ground::PURPLE && ground_of("red") == Ground::RED);
   c = cell_colours("#rose/verre");
   CHECK(!c.has_text && !c.has_ground);
   c = cell_colours(nullptr);

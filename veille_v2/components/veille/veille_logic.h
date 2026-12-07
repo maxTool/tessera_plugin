@@ -491,15 +491,19 @@ inline Hue hue_of(const char *value, Hue fallback) {
   return fallback;
 }
 
-// The ground of the entities' tiles, the option `tile_colour`: the card (the default), a lighter grey, a blue or an
-// amber tint, or none (the tile's words straight on the black glass). An unknown value is the card.
-enum class Ground : uint8_t { CARD, RAISED, BLUE, AMBER, NONE };
+// The ground of the entities' tiles, the option `tile_colour`: the card (the default), a lighter grey, a blue, an
+// amber, a green, a purple or a red tint, or none (the tile's words straight on the black glass). An unknown value is
+// the card.
+enum class Ground : uint8_t { CARD, RAISED, BLUE, AMBER, NONE, GREEN, PURPLE, RED };
 inline Ground ground_of(const char *value) {
   if (!value) return Ground::CARD;
   if (std::strcmp(value, "raised") == 0) return Ground::RAISED;
   if (std::strcmp(value, "blue") == 0) return Ground::BLUE;
   if (std::strcmp(value, "amber") == 0) return Ground::AMBER;
   if (std::strcmp(value, "none") == 0) return Ground::NONE;
+  if (std::strcmp(value, "green") == 0) return Ground::GREEN;
+  if (std::strcmp(value, "purple") == 0) return Ground::PURPLE;
+  if (std::strcmp(value, "red") == 0) return Ground::RED;
   return Ground::CARD;
 }
 
@@ -508,7 +512,8 @@ inline Ground ground_of(const char *value) {
 // The colours a person writes last in the option of an entity's place (name_1 to name_6), after a '#': the text's
 // colour, then a '/' and the tile's ground, either may be left out: "mdi:sofa Salon #ambre/bleu", "Salon #vert",
 // "#/aucun". French or English words, any case. Text: blanc, ambre, bleu, vert, violet, rouge (white, amber, blue,
-// green, purple, red). Ground: carte, gris, bleu, ambre, aucun (card, grey or raised, blue, amber, none). A word it
+// green, purple, red). Ground: carte, gris, bleu, ambre, vert, violet, rouge, aucun (card, grey or raised, blue,
+// amber, green, purple, red, none). A word it
 // does not know leaves the option of the group Colours (text_colour, tile_colour) in place.
 struct CellColours {
   bool has_text = false, has_ground = false;
@@ -539,7 +544,9 @@ inline CellColours cell_colours(const char *own) {
     Ground ground;
   } GROUNDS[] = {{"carte", Ground::CARD},  {"card", Ground::CARD},  {"gris", Ground::RAISED}, {"grey", Ground::RAISED},
                  {"gray", Ground::RAISED}, {"raised", Ground::RAISED}, {"bleu", Ground::BLUE}, {"blue", Ground::BLUE},
-                 {"ambre", Ground::AMBER}, {"amber", Ground::AMBER}, {"aucun", Ground::NONE}, {"none", Ground::NONE}};
+                 {"ambre", Ground::AMBER}, {"amber", Ground::AMBER}, {"aucun", Ground::NONE}, {"none", Ground::NONE},
+                 {"vert", Ground::GREEN},  {"green", Ground::GREEN}, {"violet", Ground::PURPLE},
+                 {"purple", Ground::PURPLE}, {"rouge", Ground::RED},  {"red", Ground::RED}};
   for (const auto &g : GROUNDS)
     if (ground == g.word) {
       c.has_ground = true;
