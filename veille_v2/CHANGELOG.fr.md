@@ -1,5 +1,10 @@
 # Journal des modifications
 
+## 0.2.9
+- La liste **Tuiles, dans l'ordre** arrive préremplie : `1 = #amber/blue` à `6 = #amber/blue`, les six entités dans
+  l'ordre de Home Assistant, texte ambre sur fond bleu, à déplacer tout de suite. Une liste déjà remplie à la main
+  reste telle quelle.
+
 ## 0.2.8
 - Les tuiles se réordonnent dans Tessera : les six champs **Entité 1** à **Entité 6** deviennent une seule liste
   **Tuiles, dans l'ordre**, dont on glisse les lignes. Chaque ligne nomme l'entité (son nom Home Assistant, son début

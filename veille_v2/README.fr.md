@@ -86,6 +86,13 @@ l'écran (de gauche à droite, rang par rang). **Glissez les lignes pour réordo
   tuile.
 - Les entités sans ligne suivent, dans l'ordre de Home Assistant ; une ligne qui ne désigne aucune entité est
   ignorée.
+- **La liste arrive préremplie** avec six lignes, `1 = #amber/blue` à `6 = #amber/blue` : les six entités dans l'ordre
+  de Home Assistant, texte ambre sur fond bleu, prêtes à être déplacées. Le numéro suit l'entité quand sa ligne change
+  de place. (Le plugin ne peut pas écrire les noms de vos entités dans la liste : Tessera ne lui donne pas les entités
+  de l'étiquette.)
+- **Pour modifier une ligne**, l'éditeur de Tessera ne permet pas de la retoucher : la retirer (×), taper la nouvelle
+  dans le champ d'ajout, puis la faire glisser à sa place. Pour revenir à la liste préremplie, retirer toutes les
+  lignes et les retaper.
 
 | Ligne | Résultat |
 |---|---|

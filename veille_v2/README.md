@@ -81,6 +81,11 @@ In the group **Names, icons and colours**, the list **Tiles, in order** has one 
   blocked" exists.
 - After **`=`**, everything is optional: the icon, the name shown, the colours. A line without `=` only moves the tile.
 - The entities without a line follow, in Home Assistant's order; a line that names no entity is left out.
+- **The list comes filled in** with six lines, `1 = #amber/blue` to `6 = #amber/blue`: the six entities in Home
+  Assistant's order, amber text on a blue ground, ready to be moved. The number follows its entity when its line
+  moves. (The plugin cannot write your entities' names in the list: Tessera does not give it the label's entities.)
+- **To change a line**, Tessera's editor cannot edit it in place: take it off (×), type the new one in the add field,
+  then drag it to its place.
 
 | Line | Result |
 |---|---|

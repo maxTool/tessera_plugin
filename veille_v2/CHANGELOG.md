@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.9
+- The list **Tiles, in order** comes filled in: `1 = #amber/blue` to `6 = #amber/blue`, the six entities in Home
+  Assistant's order, amber text on a blue ground, ready to be moved. A list already filled in by hand stays as it is.
+
 ## 0.2.8
 - The tiles are reordered in Tessera: the six fields **Entity 1** to **Entity 6** become one list **Tiles, in order**,
   whose lines are dragged. Each line names the entity (its Home Assistant name, its beginning or its number), then

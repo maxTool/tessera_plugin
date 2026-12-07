@@ -9,6 +9,8 @@ pictures:
 savers:
   - saver: page
     name: Spotify playing, five entities, a break in the clouds
+    # The list `tiles` as the manifest fills it in (the app gives a saver its defaults; the bench only these options).
+    options: { tiles: ["1 = #amber/blue", "2 = #amber/blue", "3 = #amber/blue", "4 = #amber/blue", "5 = #amber/blue", "6 = #amber/blue"] }
     data:
       state: "5"
       name: Tessera veille
