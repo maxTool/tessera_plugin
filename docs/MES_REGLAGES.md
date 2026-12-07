@@ -45,7 +45,7 @@ Calendrier :
 Courrier :
 
 ```text
-2 = mdi:mailbox Nons Lus #green/green ; actif #amber/amber
+2 = mdi:mailbox Non lus #green/green
 ```
 
 ## Glance Minimal
