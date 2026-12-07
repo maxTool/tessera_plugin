@@ -1,5 +1,11 @@
 # Journal des modifications
 
+## 0.2.5
+- Un groupe **Couleurs** dans les options de Veille : page : la **Couleur de l'heure** (déjà là), le **Fond des
+  tuiles** (gris foncé, gris, teinte bleue, teinte ambre ou aucun) et la **Couleur du texte des entités** (blanc,
+  ambre, bleu, vert, violet ou rouge). Les valeurs par défaut gardent la page telle qu'elle était. Rien à changer dans
+  Home Assistant.
+
 ## 0.2.4
 - L'heure toujours au centre, avec la musique aussi : la météo à sa gauche (l'icône au-dessus de la température), le
   jour et la date à sa droite. Sans musique, sous la grande heure, la météo à gauche et la date à droite d'une même

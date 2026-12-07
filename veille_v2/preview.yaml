@@ -97,5 +97,65 @@ savers:
         media_title: Morning Radio
         media_features: 16385
   - saver: page
+    name: Colours, blue tiles, amber words, an alert
+    options: { tile_colour: blue, text_colour: amber, clock_colour: white }
+    data:
+      state: "6"
+      name: Tessera veille
+      entity: sensor.tessera_veille
+      attributes:
+        labels: [Salon, Lampe salon, Chambre, Détecteur fumée, Extérieur, Porte d'entrée]
+        values: ["21,5 °C", Allumée, "19 °C", Détecté, "8,2 °C", Fermée]
+        icons: [thermometer, lightbulb, thermometer, smoke-detector, thermometer, door-closed]
+        tones: ["", "on", "", "alert", "", ""]
+        weather: [cloudy, "12 °C", "70 %", ""]
+        player: media_player.spotify_maxime
+        media_state: idle
+  - saver: page
+    name: Colours, amber tiles, green words
+    options: { tile_colour: amber, text_colour: green }
+    data:
+      state: "6"
+      name: Tessera veille
+      entity: sensor.tessera_veille
+      attributes:
+        labels: [Salon, Lampe salon, Chambre, Détecteur fumée, Extérieur, Porte d'entrée]
+        values: ["21,5 °C", Allumée, "19 °C", Détecté, "8,2 °C", Fermée]
+        icons: [thermometer, lightbulb, thermometer, smoke-detector, thermometer, door-closed]
+        tones: ["", "on", "", "alert", "", ""]
+        weather: [cloudy, "12 °C", "70 %", ""]
+        player: media_player.spotify_maxime
+        media_state: idle
+  - saver: page
+    name: Colours, no tiles, purple words
+    options: { tile_colour: none, text_colour: purple, clock_colour: purple }
+    data:
+      state: "6"
+      name: Tessera veille
+      entity: sensor.tessera_veille
+      attributes:
+        labels: [Salon, Lampe salon, Chambre, Détecteur fumée, Extérieur, Porte d'entrée]
+        values: ["21,5 °C", Allumée, "19 °C", Détecté, "8,2 °C", Fermée]
+        icons: [thermometer, lightbulb, thermometer, smoke-detector, thermometer, door-closed]
+        tones: ["", "on", "", "alert", "", ""]
+        weather: [cloudy, "12 °C", "70 %", ""]
+        player: media_player.spotify_maxime
+        media_state: idle
+  - saver: page
+    name: Colours, grey tiles, blue words
+    options: { tile_colour: raised, text_colour: blue }
+    data:
+      state: "6"
+      name: Tessera veille
+      entity: sensor.tessera_veille
+      attributes:
+        labels: [Salon, Lampe salon, Chambre, Détecteur fumée, Extérieur, Porte d'entrée]
+        values: ["21,5 °C", Allumée, "19 °C", Détecté, "8,2 °C", Fermée]
+        icons: [thermometer, lightbulb, thermometer, smoke-detector, thermometer, door-closed]
+        tones: ["", "on", "", "alert", "", ""]
+        weather: [cloudy, "12 °C", "70 %", ""]
+        player: media_player.spotify_maxime
+        media_state: idle
+  - saver: page
     name: Nothing labelled yet
     data: { state: "0", name: Tessera veille, entity: sensor.tessera_veille, attributes: { labels: [], values: [], icons: [], tones: [] } }

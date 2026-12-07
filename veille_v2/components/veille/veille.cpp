@@ -27,7 +27,7 @@ namespace ui = tessera::ui;
 //
 // The time stands on two flip cards, as Tessera's flip_clock draws it (design/v2): the hours and the minutes each on a
 // card, a black hinge across its middle, and a dot between the cards, lit in the even seconds. The digits and the dot
-// take the colour of the option `clock_colour`, a role of the theme (clock_colour_of).
+// take the colour of the option `clock_colour`, a role of the theme (role_of).
 //
 // The cover: a step of its own may show Home Assistant's pictures of its own entity, and a picture Home Assistant
 // serves under /api/image_proxy/ is one. Spotify's own (/api/media_player_proxy/...) is not, so the package of
@@ -42,19 +42,35 @@ constexpr uint32_t ICON_PLAY = 0xF040A, ICON_PAUSE = 0xF03E4, ICON_NEXT = 0xF04A
                    ICON_VOLUME_UP = 0xF075D, ICON_VOLUME_DOWN = 0xF075E, ICON_MUTED = 0xF0581, ICON_SPOTIFY = 0xF04C7,
                    ICON_MUSIC = 0xF075A;
 
-// The colour of the time: the option `clock_colour`, as a role of the theme and a tone (red is the alert's tone, the
-// only red a saver may take). Never a colour as a number.
+// A colour of the options `clock_colour` and `text_colour` (veille_logic.h, hue_of), as a role of the theme and a
+// tone (red is the alert's tone, the only red a saver may take). Never a colour as a number.
 struct ClockColour {
   theme::Role role = theme::MARK_AMBER;
   Tone tone = Tone::NORMAL;
 };
-static ClockColour clock_colour_of(const char *value) {
-  if (std::strcmp(value, "white") == 0) return {theme::INK, Tone::NORMAL};
-  if (std::strcmp(value, "blue") == 0) return {theme::ACCENT, Tone::NORMAL};
-  if (std::strcmp(value, "green") == 0) return {theme::MARK_GREEN, Tone::NORMAL};
-  if (std::strcmp(value, "purple") == 0) return {theme::MARK_PURPLE, Tone::NORMAL};
-  if (std::strcmp(value, "red") == 0) return {theme::INK, Tone::ALERT};
-  return {theme::MARK_AMBER, Tone::NORMAL};  // "amber", the default
+static ClockColour role_of(Hue hue) {
+  switch (hue) {
+    case Hue::WHITE: return {theme::INK, Tone::NORMAL};
+    case Hue::BLUE: return {theme::ACCENT, Tone::NORMAL};
+    case Hue::GREEN: return {theme::MARK_GREEN, Tone::NORMAL};
+    case Hue::PURPLE: return {theme::MARK_PURPLE, Tone::NORMAL};
+    case Hue::RED: return {theme::INK, Tone::ALERT};
+    case Hue::AMBER: break;
+  }
+  return {theme::MARK_AMBER, Tone::NORMAL};
+}
+
+// The ground of the entities' tiles (option `tile_colour`, veille_logic.h, ground_of): roles of the dark look a saver
+// is drawn in, each dark enough for the light words over it. NONE leaves the tile clear on the black glass.
+static theme::Role ground_role(Ground ground) {
+  switch (ground) {
+    case Ground::RAISED: return theme::RAISED;
+    case Ground::BLUE: return theme::ACCENT_TINT;
+    case Ground::AMBER: return theme::AMBER_TRACK;
+    case Ground::CARD:
+    case Ground::NONE: break;
+  }
+  return theme::CARD;
 }
 
 class PageSaver : public tessera::Saver {
@@ -71,12 +87,15 @@ class PageSaver : public tessera::Saver {
       std::snprintf(own_names_[i], sizeof(own_names_[i]), "%s", c.options[key] | "");
     }
     volume_ = c.options["volume"] | true;
+    // The tiles' ground and words (group Colours): by default the card, the value in INK and the name in MUTED.
+    ground_ = ground_of(c.options["tile_colour"] | "card");
+    text_hue_ = hue_of(c.options["text_colour"] | "white", Hue::WHITE);
     metrics_ = metrics_of(c.width, c.height);
     const Metrics &m = metrics_;
 
     // The header: two flip cards, each with its digits and the hinge over them (a child made after the digits lies
     // over them), the dot between the cards, and AM or PM of a 12-hour clock at the foot of the minutes' card.
-    const ClockColour colour = clock_colour_of(c.options["clock_colour"] | "amber");
+    const ClockColour colour = role_of(hue_of(c.options["clock_colour"] | "amber", Hue::AMBER));
     for (int i = 0; i < 2; ++i) {
       cards_[i] = ui::block(c.parent, theme::CARD);
       lv_obj_set_style_radius(cards_[i], m.small, 0);
@@ -102,8 +121,9 @@ class PageSaver : public tessera::Saver {
 
     // The cells of the entities: a card, the icon, the value and the name.
     for (auto &cell : cells_) {
-      cell.box = ui::block(c.parent, theme::CARD);
+      cell.box = ui::block(c.parent, ground_role(ground_));
       lv_obj_set_style_radius(cell.box, m.small, 0);
+      if (ground_ == Ground::NONE) lv_obj_set_style_bg_opa(cell.box, LV_OPA_TRANSP, 0);
       cell.disc = ui::block(cell.box, theme::TRACK);
       lv_obj_set_style_radius(cell.disc, LV_RADIUS_CIRCLE, 0);
       cell.icon = ui::label(cell.box, Font::ICON_SMALL, theme::MUTED);  // moves into the disc for a wide cell
@@ -389,7 +409,12 @@ class PageSaver : public tessera::Saver {
     ui::set_text(cell.icon, ui::icon(icon_for(icon, own_names_[i])));
     ui::set_tone(cell.icon, mood == Mood::ON ? Tone::ACCENT : (mood == Mood::ALERT ? Tone::ALERT : Tone::NORMAL),
                  kind == CellKind::WIDE ? theme::INK : theme::MUTED);
-    ui::set_tone(cell.value, mood == Mood::ALERT ? Tone::ALERT : Tone::NORMAL, theme::INK);
+    // The words: white by default (the value in INK, the name in MUTED), else both in the person's colour; an alert
+    // keeps its red value.
+    const ClockColour words = role_of(text_hue_);
+    const bool own_colour = text_hue_ != Hue::WHITE;
+    ui::set_tone(cell.value, mood == Mood::ALERT ? Tone::ALERT : words.tone, words.role);
+    ui::set_tone(cell.name, own_colour ? words.tone : Tone::NORMAL, own_colour ? words.role : theme::MUTED);
     ui::set_text(cell.value, value);
     // The name: Home Assistant's, the person's own or none (name_for); without one the value stands in the middle.
     const std::string name = name_for(label, own_names_[i], names_);
@@ -585,6 +610,8 @@ class PageSaver : public tessera::Saver {
   bool names_ = true;
   char own_names_[MAX_ITEMS][65] = {};  // the options name_1 to name_6: a text of at most 64 characters
   bool colours_ = true, volume_ = true, music_ = false, playing_ = false, muted_ = false;
+  Ground ground_ = Ground::CARD;
+  Hue text_hue_ = Hue::WHITE;
   bool keys_wanted_[KEYS] = {};
   int count_ = -1, fill_w_ = -1;
   bool dot_lit_ = false;

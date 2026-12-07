@@ -19,6 +19,12 @@ Une page de veille pour Tessera, **Veille : page**, une étape à part entière 
   les vôtres (options **Noms des entités** et **Noms et icônes** : « mdi:sofa Salon », « mdi:sofa », « Salon », ou
   « - » pour aucun nom). Les icônes sont celles du jeu de Tessera, 359 icônes Material Design, dessinées avec
   leur nom dans [la liste des icônes](https://github.com/maxTool/tessera_plugin/blob/main/docs/ICONES.md) ; une autre icône garde celle de l'entité.
+- **Couleurs**, dans le groupe du même nom : **Couleur de l'heure** ; **Fond des tuiles** (gris foncé, le défaut ; gris ;
+  teinte bleue ; teinte ambre ; aucun, le texte directement sur l'écran noir) ; **Couleur du texte des entités**, pour
+  la valeur et le nom (blanc, le défaut, avec le nom en gris ; ambre, bleu, vert, violet ou rouge). Ce sont des
+  couleurs du thème de Tessera, sombres derrière un texte clair, et non un sélecteur de couleur libre : un plugin ne
+  peut pas écrire une couleur à lui. Les tons d'état des icônes (actif, alerte) et la valeur rouge d'une alerte ne
+  changent pas. Les accords les moins lisibles sont le violet et le rouge sur une teinte bleue ou ambre.
 - **Spotify**, en lecture ou en pause : un bandeau en bas avec la pochette, le titre et l'artiste, une barre de progression entre
   les deux durées, et cinq touches utilisables sans réveiller l'écran : volume -, précédent, lecture/pause, suivant,
   volume +. Sans musique, le bandeau disparaît, l'heure passe en grands chiffres et les entités prennent le reste de

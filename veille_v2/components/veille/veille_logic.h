@@ -464,4 +464,33 @@ inline std::string track_text(const char *title, const char *artist) {
   return t + " \xC2\xB7 " + a;
 }
 
+// ---- Colours the person picks ----
+
+// A colour of the options `clock_colour` and `text_colour`, by its value in the manifest; the saver gives each a role
+// of the theme (veille.cpp, role_of): never a colour as a number. An unknown value is `fallback`.
+enum class Hue : uint8_t { AMBER, WHITE, BLUE, GREEN, PURPLE, RED };
+inline Hue hue_of(const char *value, Hue fallback) {
+  if (!value) return fallback;
+  static const struct {
+    const char *name;
+    Hue hue;
+  } HUES[] = {{"amber", Hue::AMBER}, {"white", Hue::WHITE}, {"blue", Hue::BLUE},
+              {"green", Hue::GREEN}, {"purple", Hue::PURPLE}, {"red", Hue::RED}};
+  for (const auto &h : HUES)
+    if (std::strcmp(value, h.name) == 0) return h.hue;
+  return fallback;
+}
+
+// The ground of the entities' tiles, the option `tile_colour`: the card (the default), a lighter grey, a blue or an
+// amber tint, or none (the tile's words straight on the black glass). An unknown value is the card.
+enum class Ground : uint8_t { CARD, RAISED, BLUE, AMBER, NONE };
+inline Ground ground_of(const char *value) {
+  if (!value) return Ground::CARD;
+  if (std::strcmp(value, "raised") == 0) return Ground::RAISED;
+  if (std::strcmp(value, "blue") == 0) return Ground::BLUE;
+  if (std::strcmp(value, "amber") == 0) return Ground::AMBER;
+  if (std::strcmp(value, "none") == 0) return Ground::NONE;
+  return Ground::CARD;
+}
+
 }  // namespace esphome::veille

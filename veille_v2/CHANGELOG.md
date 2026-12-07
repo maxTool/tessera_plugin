@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.5
+- A **Colours** group in the options of Veille: page: the **Clock colour** (already there), the **Tile ground** (dark
+  grey, grey, blue tint, amber tint or none) and the **Entity text colour** (white, amber, blue, green, purple or
+  red). The defaults keep the page as it was. Nothing to change in Home Assistant.
+
 ## 0.2.4
 - The time always stands in the middle, with the music too: the weather at its left (its icon over the temperature),
   the weekday and the date at its right. Without music, under the large time, the weather at the left and the date at

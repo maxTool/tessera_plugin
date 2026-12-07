@@ -326,7 +326,29 @@ static void test_icons() {
   CHECK(icon_by_name("spotify") == 0xF04C7);
 }
 
+static void test_colours() {
+  CHECK(hue_of("amber", Hue::WHITE) == Hue::AMBER);
+  CHECK(hue_of("white", Hue::AMBER) == Hue::WHITE);
+  CHECK(hue_of("blue", Hue::AMBER) == Hue::BLUE);
+  CHECK(hue_of("green", Hue::AMBER) == Hue::GREEN);
+  CHECK(hue_of("purple", Hue::AMBER) == Hue::PURPLE);
+  CHECK(hue_of("red", Hue::AMBER) == Hue::RED);
+  // A value the person never set, or one an older or newer manifest wrote: the option's default.
+  CHECK(hue_of("", Hue::AMBER) == Hue::AMBER);
+  CHECK(hue_of(nullptr, Hue::WHITE) == Hue::WHITE);
+  CHECK(hue_of("pink", Hue::WHITE) == Hue::WHITE);
+  CHECK(ground_of("card") == Ground::CARD);
+  CHECK(ground_of("raised") == Ground::RAISED);
+  CHECK(ground_of("blue") == Ground::BLUE);
+  CHECK(ground_of("amber") == Ground::AMBER);
+  CHECK(ground_of("none") == Ground::NONE);
+  CHECK(ground_of("") == Ground::CARD);
+  CHECK(ground_of(nullptr) == Ground::CARD);
+  CHECK(ground_of("glass") == Ground::CARD);
+}
+
 int main() {
+  test_colours();
   test_playing_4b();
   test_without_music_4b();
   test_fewer_entities_4b();

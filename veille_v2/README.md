@@ -19,6 +19,12 @@ One screensaver page for Tessera, **Veille: page**, a step of its own in the scr
   **Entity names** and **Names and icons**: "mdi:sofa Living room", "mdi:sofa", "Living room", or "-" for no name).
   The icons are those of Tessera's set, 359 Material Design Icons, drawn with their names in
   [the list of icons](https://github.com/maxTool/tessera_plugin/blob/main/docs/ICONES.md) (in French); another icon keeps the entity's own.
+- **Colours**, in the group of that name: **Clock colour**; **Tile ground** (dark grey, the default; grey; blue tint;
+  amber tint; none, the words straight on the black screen); **Entity text colour**, for the value and the name
+  (white, the default, with the name in grey; amber, blue, green, purple or red). These are colours of Tessera's
+  theme, dark behind light words, not a free colour picker: a plugin cannot write a colour of its own. The icons'
+  state tones (on, alert) and an alert's red value stay as they are. Purple and red words on a blue or amber tint are
+  the least readable pairs.
 - **Spotify**, while it plays or pauses: a band at the bottom with the cover, the title and the artist, a bar of where the track
   stands between its two times, and five keys that work without waking the screen: volume down, previous, play and
   pause, next, volume up. When nothing plays the band goes, the time takes large digits and the entities the rest of
