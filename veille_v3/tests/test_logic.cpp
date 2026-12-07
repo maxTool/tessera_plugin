@@ -268,6 +268,31 @@ static void test_value_font() {
   CHECK(value_font({14, 256, 452, 61}, CellKind::ROW, temp, true, m) == ValueFont::HEADLINE);  // never VALUE
 }
 
+static void test_typography() {
+  // The number large, the unit small (design/v6); a time, a text or a number before more digits stays whole.
+  ValueParts v = split_value("20,5 °C");
+  CHECK(v.number == "20,5" && v.unit == "\xC2\xB0" "C");
+  v = split_value("38,4 %");
+  CHECK(v.number == "38,4" && v.unit == "%");
+  v = split_value("-0,1 °C");
+  CHECK(v.number == "-0,1" && v.unit == "\xC2\xB0" "C");
+  v = split_value("1043 W");
+  CHECK(v.number == "1043" && v.unit == "W");
+  v = split_value("12");
+  CHECK(v.number == "12" && v.unit.empty());
+  CHECK(split_value("16:00").number == "16:00" && split_value("16:00").unit.empty());
+  CHECK(split_value("Demain 09:30").number == "Demain 09:30");
+  CHECK(split_value("\xC3\x80 jour").number == "\xC3\x80 jour");
+  CHECK(split_value("mer. 9 14:00").unit.empty());
+  CHECK(split_value(nullptr).number.empty());
+  // Capitals, accents included: "Humidité" -> "HUMIDITÉ", "Kiné · Dr Martin" -> "KINÉ · DR MARTIN", "œ" -> "Œ".
+  CHECK(capitals("Humidit\xC3\xA9") == "HUMIDIT\xC3\x89");
+  CHECK(capitals("Kin\xC3\xA9 \xC2\xB7 Dr Martin") == "KIN\xC3\x89 \xC2\xB7 DR MARTIN");
+  CHECK(capitals("c\xC5\x93ur") == "C\xC5\x92UR");
+  CHECK(capitals("Plut\xC3\xB4t Caustique") == "PLUT\xC3\x94T CAUSTIQUE");
+  CHECK(capitals(nullptr).empty());
+}
+
 static void test_names() {
   // Home Assistant's name, the person's own instead, a dash for none, and none at all when the names are off.
   CHECK(name_for("Salon", "", true) == "Salon");
@@ -510,6 +535,7 @@ int main() {
   test_large_glass();
   test_state();
   test_names();
+  test_typography();
   test_value_font();
   test_own();
   test_weather();

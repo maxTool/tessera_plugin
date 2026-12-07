@@ -130,13 +130,15 @@ class PageSaver : public tessera::Saver {
     lv_obj_set_style_radius(dot_, LV_RADIUS_CIRCLE, 0);
     suffix_ = ui::label(c.parent, Font::BODY, theme::MUTED);
     lv_obj_set_style_text_align(suffix_, LV_TEXT_ALIGN_RIGHT, 0);
-    weekday_ = ui::label(c.parent, Font::BODY_LARGE, theme::INK);
+    // The weekday in small capitals (BODY, SUBTLE, spaced), the date beside or under it (BODY_LARGE, INK): design/v6.
+    weekday_ = ui::label(c.parent, Font::BODY, theme::SUBTLE);
     lv_obj_set_style_text_align(weekday_, LV_TEXT_ALIGN_RIGHT, 0);
-    // The weekday and the date (option date_colour): white by default, the weekday in INK and the date in MUTED, as
-    // before; else both in the person's colour, with the music beside the time and without under the large time.
+    lv_obj_set_style_text_letter_space(weekday_, spacing(), 0);
+    // The weekday and the date (option date_colour): white by default, the weekday in SUBTLE and the date in INK;
+    // else both in the person's colour, with the music beside the time and without under the large time.
     const Hue date_hue = hue_of(c.options["date_colour"] | "white", Hue::WHITE);
     const ClockColour date_colour = role_of(date_hue);
-    date_ = ui::label(c.parent, Font::BODY_LARGE, theme::MUTED);
+    date_ = ui::label(c.parent, Font::BODY_LARGE, theme::INK);
     if (date_hue != Hue::WHITE) {
       ui::set_tone(weekday_, date_colour.tone, date_colour.role);
       ui::set_tone(date_, date_colour.tone, date_colour.role);
@@ -144,8 +146,12 @@ class PageSaver : public tessera::Saver {
     // The weather: its icon in the colour of its state, its temperature, its short words (without the music only).
     weather_icon_ = ui::label(c.parent, Font::ICON, theme::INK);
     lv_obj_set_style_text_align(weather_icon_, LV_TEXT_ALIGN_CENTER, 0);
+    // The temperature as a number and its unit, "20,5" large and "°C" small on one base line; the words in small
+    // capitals on that line too (design/v6).
     weather_temp_ = ui::label(c.parent, Font::HEADLINE, theme::INK);
-    weather_words_ = ui::label(c.parent, Font::BODY_LARGE, theme::MUTED);
+    weather_unit_ = ui::label(c.parent, Font::BODY, theme::MUTED);
+    weather_words_ = ui::label(c.parent, Font::BODY, theme::SUBTLE);
+    lv_obj_set_style_text_letter_space(weather_words_, spacing(), 0);
 
     // The cells of the entities: a card, the icon, the value and the name.
     for (auto &cell : cells_) {
@@ -157,6 +163,8 @@ class PageSaver : public tessera::Saver {
       cell.icon = ui::label(cell.box, Font::ICON_SMALL, theme::MUTED);  // moves into the disc for a wide cell
       lv_obj_set_style_text_align(cell.icon, LV_TEXT_ALIGN_CENTER, 0);
       cell.value = ui::label(cell.box, Font::TITLE, theme::INK);
+      cell.unit = ui::label(cell.box, Font::BODY, theme::MUTED);  // the unit of a row's value, small (design/v6)
+      lv_obj_add_flag(cell.unit, LV_OBJ_FLAG_HIDDEN);
       cell.name = ui::label(cell.box, Font::BODY, theme::MUTED);
       lv_obj_add_flag(cell.box, LV_OBJ_FLAG_HIDDEN);
     }
@@ -177,9 +185,12 @@ class PageSaver : public tessera::Saver {
     // until the picture is there.
     if (ui::pictures()) cover_picture_ = ui::picture(cover_, tessera::Placeholder::NONE);
     badge_icon_ = ui::label(band_, Font::ICON_SMALL, theme::MUTED);
-    badge_ = ui::label(band_, Font::BODY, theme::MUTED);
-    title_ = ui::label(band_, Font::TITLE, theme::INK);
+    // The badge in small capitals with the artist ("SPOTIFY · ARTIST"), the title under it on up to two lines.
+    badge_ = ui::label(band_, Font::BODY, theme::SUBTLE);
+    lv_obj_set_style_text_letter_space(badge_, spacing(), 0);
+    title_ = ui::text(band_, Font::TITLE, theme::INK);
     artist_ = ui::label(band_, Font::BODY, theme::MUTED);
+    lv_obj_add_flag(artist_, LV_OBJ_FLAG_HIDDEN);  // in the badge since 0.4.2
     elapsed_ = ui::label(band_, Font::BODY, theme::MUTED);
     lv_obj_set_style_text_align(elapsed_, LV_TEXT_ALIGN_RIGHT, 0);
     total_ = ui::label(band_, Font::BODY, theme::MUTED);
@@ -252,9 +263,13 @@ class PageSaver : public tessera::Saver {
       std::snprintf(own_names_[i], sizeof(own_names_[i]), "%s",
                     order.line[i] >= 0 ? own_part(lines_[order.line[i]]) : "");
       const char *value = values[k] | "";
-      const int widths[3] = {ui::text_width(value, Font::VALUE), ui::text_width(value, Font::HEADLINE),
-                             ui::text_width(value, Font::TITLE)};
       const Rect r = cell_rect(page_, i);
+      // In a row of the list the number in the row's font and the unit small after it (design/v6).
+      const ValueParts parts = kind_at(page_, i, metrics_) == CellKind::ROW ? split_value(value) : ValueParts{value, ""};
+      const int tail = parts.unit.empty() ? 0 : metrics_.one / 2 + ui::text_width(parts.unit, Font::BODY);
+      const int widths[3] = {ui::text_width(parts.number, Font::VALUE) + tail,
+                             ui::text_width(parts.number, Font::HEADLINE) + tail,
+                             ui::text_width(parts.number, Font::TITLE) + tail};
       fonts[i] = value_font(r, kind_at(page_, i, metrics_), widths, !name_for(names[k], own_names_[i], names_).empty(),
                             metrics_);
       ValueFont &rf = row_font[row_of(page_, i)];
@@ -274,13 +289,16 @@ class PageSaver : public tessera::Saver {
       const bool spotify = std::strstr(player_, "spotify") != nullptr;
       ui::set_text(badge_icon_, ui::icon(spotify ? ICON_SPOTIFY : ICON_MUSIC));
       ui::set_tone(badge_icon_, spotify ? Tone::GOOD : Tone::NORMAL, theme::MUTED);
-      std::string badge = spotify ? "Spotify" : plugin_->text("music");
-      if (!playing_) badge += std::string(badge.empty() ? "" : " \xC2\xB7 ") + plugin_->text("paused");
-      ui::set_text(badge_, badge);
       const char *title = a["media_title"] | "", *artist = a["media_artist"] | "";
-      // The title, then the artist on a line of its own (the compact band, design/v5).
+      // The badge: the source, the artist, "paused" when it is; the title under it on two lines (design/v6).
+      std::string badge = spotify ? "Spotify" : plugin_->text("music");
+      const auto add = [&badge](const std::string &part) {
+        if (!part.empty()) badge += std::string(badge.empty() ? "" : " \xC2\xB7 ") + part;
+      };
+      if (title[0]) add(artist);
+      if (!playing_) add(plugin_->text("paused"));
+      ui::set_text(badge_, small_caps(badge, Font::BODY));
       ui::set_text(title_, title[0] ? title : artist);
-      ui::set_text(artist_, title[0] ? artist : "");
       paint_cover(cover_address(a["cover_a"] | "", a["cover_b"] | "", track_mark(title, artist)));
       ui::set_text(lv_obj_get_child(keys_[PLAY_PAUSE], 0), ui::icon(playing_ ? ICON_PAUSE : ICON_PLAY));
       ui::set_text(lv_obj_get_child(keys_[VOL_DOWN], 0), ui::icon(muted_ ? ICON_MUTED : ICON_VOLUME_DOWN));
@@ -338,7 +356,7 @@ class PageSaver : public tessera::Saver {
 
  private:
   struct Cell {
-    lv_obj_t *box{}, *disc{}, *icon{}, *value{}, *name{};
+    lv_obj_t *box{}, *disc{}, *icon{}, *value{}, *unit{}, *name{};
   };
 
   // The board's sizes, through ui::mm() and its fonts (veille_logic.h, Metrics).
@@ -356,6 +374,13 @@ class PageSaver : public tessera::Saver {
     m.times = ui::text_width("00:00", Font::BODY);
     m.pair = ui::text_width("88", Font::DIGITS), m.pair_large = ui::text_width("88", Font::DIGITS_LARGE);
     m.min_cell = ui::mm(18);
+    // Where the base line lies under the top of a line of each font, to set words of two sizes on one line.
+    const auto ascent = [](Font f) {
+      const lv_font_t *face = ui::font(f);
+      return face ? face->line_height - face->base_line : ui::line_height(f) * 4 / 5;
+    };
+    m.base_value = ascent(Font::VALUE), m.base_headline = ascent(Font::HEADLINE), m.base_title = ascent(Font::TITLE);
+    m.base_body_large = ascent(Font::BODY_LARGE), m.base_body = ascent(Font::BODY);
     return m;
   }
 
@@ -363,6 +388,22 @@ class PageSaver : public tessera::Saver {
     lv_obj_set_pos(obj, r.x, r.y);
     lv_obj_set_size(obj, std::max(1, r.w), std::max(1, r.h));
   }
+  // The small capitals of design/v6: a letter spacing of one pixel of the reference look, the text in capitals when
+  // the font holds them all (else as it is), and its width with the spacing.
+  static int spacing() { return std::max(1, ui::px(1)); }
+  static std::string small_caps(const std::string &text, Font font) {
+    const std::string up = capitals(text.c_str());
+    return ui::covers(up, font) ? up : text;
+  }
+  static int spaced_width(const std::string &text, Font font) {
+    int glyphs = 0;
+    for (unsigned char c : text) glyphs += (c & 0xC0) != 0x80;
+    return ui::text_width(text, font) + spacing() * glyphs + 1;
+  }
+  static int ascent_of(ValueFont f, const Metrics &m) {
+    return f == ValueFont::VALUE ? m.base_value : (f == ValueFont::HEADLINE ? m.base_headline : m.base_title);
+  }
+
   static void shown(lv_obj_t *obj, bool on) {
     if (on) lv_obj_remove_flag(obj, LV_OBJ_FLAG_HIDDEN);
     else lv_obj_add_flag(obj, LV_OBJ_FLAG_HIDDEN);
@@ -398,9 +439,14 @@ class PageSaver : public tessera::Saver {
                                                                          : LV_TEXT_ALIGN_CENTER, 0);
     put(date_, page_.date);
     shown(date_, page_.header);
-    put(weekday_, page_.weekday);
-    shown(weekday_, music && page_.header);
-    for (lv_obj_t *part : {weather_icon_, weather_temp_}) shown(part, page_.header && page_.weather_shown);
+    if (music) {
+      // The weekday's small capitals stand on the base line of a BODY_LARGE line, over the date.
+      const Rect &w = page_.weekday;
+      put(weekday_, {w.x, w.y + m.base_body_large - m.base_body, w.w, m.body});
+    }
+    shown(weekday_, page_.header);
+    for (lv_obj_t *part : {weather_icon_, weather_temp_, weather_unit_})
+      shown(part, page_.header && page_.weather_shown);
     shown(weather_words_, false);  // until paint_weather knows its room
 
     // The cells.
@@ -450,7 +496,11 @@ class PageSaver : public tessera::Saver {
     lv_obj_set_pos(cover_icon_, 0, (page_.cover.h - m.icon) / 2);
     put(badge_icon_, in_band(page_.badge_icon));
     put(badge_, in_band(page_.badge));
-    put(title_, in_band(page_.title));
+    {
+      // The title on up to two lines, down to the bar at most.
+      const Rect t = in_band(page_.title);
+      put(title_, {t.x, t.y, t.w, std::max(1, std::min(2 * m.title, page_.bar.y - page_.title.y))});
+    }
     put(artist_, in_band(page_.artist));
     put(elapsed_, in_band(page_.elapsed));
     put(total_, in_band(page_.total));
@@ -487,31 +537,45 @@ class PageSaver : public tessera::Saver {
     const bool own_colour = text_hue != Hue::WHITE;
     ui::set_tone(cell.value, mood == Mood::ALERT ? Tone::ALERT : words.tone, words.role);
     ui::set_tone(cell.name, own_colour ? words.tone : Tone::NORMAL, own_colour ? words.role : theme::MUTED);
-    ui::set_text(cell.value, value);
-    // The name: Home Assistant's, the person's own or none (name_for); without one the value stands in the middle.
+    ui::set_tone(cell.unit, own_colour ? words.tone : Tone::NORMAL, own_colour ? words.role : theme::MUTED);
+    // In a row of the list the number and its unit apart ("20,5" and "°C", design/v6), elsewhere the value whole.
+    const ValueParts parts = kind == CellKind::ROW ? split_value(value) : ValueParts{value, ""};
+    const bool split = !parts.unit.empty();
+    ui::set_text(cell.value, parts.number);
+    ui::set_text(cell.unit, parts.unit);
+    shown(cell.unit, split);
+    // The name: Home Assistant's, the person's own or none (name_for); without one the value stands in the middle. In a
+    // row of the list in small capitals, spaced.
     const std::string name = name_for(label, own_names_[i], names_);
     const bool named = !name.empty();
     const int nh = named ? m.body : 0;
-    ui::set_text(cell.name, name);
+    ui::set_text(cell.name, kind == CellKind::ROW ? small_caps(name, Font::BODY) : name);
+    lv_obj_set_style_text_letter_space(cell.name, kind == CellKind::ROW ? spacing() : 0, 0);
     shown(cell.name, named);
 
     const Font font = vf == ValueFont::VALUE ? Font::VALUE : (vf == ValueFont::HEADLINE ? Font::HEADLINE : Font::TITLE);
     const int vh = value_height(vf, m);
     if (kind != CellKind::WIDE && lv_obj_get_parent(cell.icon) != cell.box) lv_obj_set_parent(cell.icon, cell.box);
     if (kind == CellKind::ROW) {
-      // A row of the list (design/v5 track D): the icon at the left, the name beside it, the value at the right.
+      // A row of the list (design/v5 track D): the icon at the left, the name beside it, the value at the right; the
+      // number, its unit and the name on one base line (design/v6).
       const int s = m.icon_small, x0 = m.one, nx = x0 + s + m.small;
-      const int vw = std::min(ui::text_width(value, font) + 1, r.w / 2);
+      const int uw = split ? ui::text_width(parts.unit, Font::BODY) + 1 : 0, ug = split ? m.one / 2 : 0;
+      const int group = std::min(ui::text_width(parts.number, font) + 1 + ug + uw, r.w / 2);
+      const int vw = std::max(1, group - ug - uw);
+      const int top = (r.h - vh) / 2, base = top + ascent_of(vf, m);
       ui::set_font(cell.value, font);
-      ui::set_font(cell.name, Font::BODY_LARGE);
+      ui::set_font(cell.name, Font::BODY);
       lv_obj_set_style_text_align(cell.value, LV_TEXT_ALIGN_RIGHT, 0);
       lv_obj_set_style_text_align(cell.name, LV_TEXT_ALIGN_LEFT, 0);
       lv_obj_set_width(cell.icon, s);
       lv_obj_set_pos(cell.icon, x0, (r.h - s) / 2);
       lv_obj_set_width(cell.value, vw);
-      lv_obj_set_pos(cell.value, r.w - m.one - vw, (r.h - vh) / 2);
-      lv_obj_set_width(cell.name, std::max(1, r.w - m.one - vw - m.small - nx));
-      lv_obj_set_pos(cell.name, nx, (r.h - m.body_large) / 2);
+      lv_obj_set_pos(cell.value, r.w - m.one - group, top);
+      lv_obj_set_width(cell.unit, std::max(1, uw));
+      lv_obj_set_pos(cell.unit, r.w - m.one - uw, base - m.base_body);
+      lv_obj_set_width(cell.name, std::max(1, r.w - m.one - group - m.small - nx));
+      lv_obj_set_pos(cell.name, nx, base - m.base_body);
     } else if (kind == CellKind::COMPACT) {
       // The icon at the left, the value over the name at its right.
       const int p = m.one * 6 / 5, s = m.icon_small, tx = p + s + m.one, tw = std::max(1, r.w - p - tx);
@@ -575,21 +639,23 @@ class PageSaver : public tessera::Saver {
     std::snprintf(key, sizeof(key), "month_%d", t.month);
     std::string date = tessera::fill(plugin_->text("date"), "month", plugin_->text(key));
     date = tessera::fill(date.c_str(), "day", std::to_string(t.day));
-    // With the music the weekday over the date, at the right of the cards; without, both on one line under them
-    // ("Sunday, December 6").
-    ui::set_text(weekday_, weekday);
-    if (music_) {
-      ui::set_text(date_, date);
-    } else {
-      const std::string both = tessera::fill(plugin_->text("weekday_date"), "weekday", weekday);
-      const std::string line = tessera::fill(both.c_str(), "date", date);
-      ui::set_text(date_, line);
-      // Beside the weather, the date's label as wide as its words, at the right, so the two never lie over each other.
-      date_w_ = ui::text_width(line, Font::BODY_LARGE) + 1;
-      if (page_.weather_shown) {
-        const int w = std::min(page_.date.w, date_w_);
-        put(date_, {page_.date.x + page_.date.w - w, page_.date.y, w, page_.date.h});
-      }
+    // The weekday in small capitals; with the music over the date, at the right of the cards; without, both on one
+    // line under them, at the right ("SUNDAY  December 6"), on the base line of the temperature (design/v6).
+    const std::string day = small_caps(weekday, Font::BODY);
+    ui::set_text(weekday_, day);
+    ui::set_text(date_, date);
+    if (!music_) {
+      const Metrics &m = metrics_;
+      const Rect &d = page_.date;
+      const int base = weather_base();
+      const int dw = std::min(d.w, ui::text_width(date, Font::BODY_LARGE) + 1);
+      const int ww = spaced_width(day, Font::BODY);
+      const bool with_day = dw + m.small + ww <= d.w;
+      put(date_, {d.x + d.w - dw, base - m.base_body_large, dw, m.body_large});
+      put(weekday_, {d.x + d.w - dw - m.small - ww, base - m.base_body, ww, m.body});
+      shown(weekday_, page_.header && with_day);
+      // Beside the weather, the room the two take at the right, so the weather's words never lie over them.
+      date_w_ = dw + (with_day ? m.small + ww : 0);
     }
     paint_weather();
   }
@@ -614,29 +680,45 @@ class PageSaver : public tessera::Saver {
     }
     ui::set_text(weather_icon_, ui::icon(look.icon));
     ui::set_tone(weather_icon_, tone, role);
-    ui::set_text(weather_temp_, weather_temperature_);
+    // The temperature as its number, large, and its unit, small, on one base line (design/v6).
+    const ValueParts parts = split_value(weather_temperature_);
+    const bool split = !parts.unit.empty();
+    ui::set_text(weather_temp_, parts.number);
+    ui::set_text(weather_unit_, parts.unit);
     const Rect &z = page_.weather;
-    const int temp_w = std::min(z.w, ui::text_width(weather_temperature_, Font::HEADLINE) + 1);
+    const int uw = split ? ui::text_width(parts.unit, Font::BODY) + 1 : 0, ug = split ? m.one / 2 : 0;
+    const int temp_w = std::max(1, std::min(z.w - ug - uw, ui::text_width(parts.number, Font::HEADLINE) + 1));
     if (page_.weather_stacked) {
-      const int top = z.y + (z.h - m.icon - m.headline) / 2;
+      const int top = z.y + (z.h - m.icon - m.headline) / 2, base = top + m.icon + m.base_headline;
       put(weather_icon_, {z.x, top, m.icon, m.icon});
       put(weather_temp_, {z.x, top + m.icon, temp_w, m.headline});
+      put(weather_unit_, {z.x + temp_w + ug, base - m.base_body, std::max(1, uw), m.body});
+      shown(weather_unit_, page_.header && split);
       shown(weather_words_, false);
       return;
     }
-    const std::string words = plugin_->text(look.key);
+    const std::string words = small_caps(plugin_->text(look.key), Font::BODY);
     ui::set_text(weather_words_, words);
-    const int head = m.icon + m.one + temp_w;
+    const int tx = z.x + m.icon + m.one, head = m.icon + m.one + temp_w + ug + uw;
     const int room = z.w - date_w_ - m.gap - head - m.small;
-    const int full = ui::text_width(words, Font::BODY_LARGE) + 1;
+    const int full = spaced_width(words, Font::BODY);
     const int words_w = std::min(full, room);
     // Whole, or cut with dots while at least a few letters stay.
-    const bool with_words =
-        !words.empty() && (words_w >= full || words_w >= ui::text_width("Abc\xE2\x80\xA6", Font::BODY_LARGE));
+    const bool with_words = !words.empty() && (words_w >= full || words_w >= spaced_width("ABC\xE2\x80\xA6", Font::BODY));
+    const int base = weather_base();
     put(weather_icon_, {z.x, z.y + (z.h - m.icon) / 2, m.icon, m.icon});
-    put(weather_temp_, {z.x + m.icon + m.one, z.y + (z.h - m.headline) / 2, temp_w, m.headline});
-    put(weather_words_, {z.x + head + m.small, z.y + (z.h - m.body_large) / 2 + 1, std::max(1, words_w), m.body_large});
+    put(weather_temp_, {tx, base - m.base_headline, temp_w, m.headline});
+    put(weather_unit_, {tx + temp_w + ug, base - m.base_body, std::max(1, uw), m.body});
+    shown(weather_unit_, page_.header && split);
+    put(weather_words_, {z.x + head + m.small, base - m.base_body, std::max(1, words_w), m.body});
     shown(weather_words_, with_words);
+  }
+
+  // The base line of the line under the large time: the temperature's when the weather is there, else the date's.
+  int weather_base() const {
+    const Metrics &m = metrics_;
+    if (page_.weather_shown) return page_.weather.y + (page_.weather.h - m.headline) / 2 + m.base_headline;
+    return page_.date.y + m.base_body_large;
   }
 
   // The cover's place asks for its picture only when the address changed (a new track, a new token).
@@ -695,7 +777,7 @@ class PageSaver : public tessera::Saver {
   float duration_ = 0, position_ = 0;
   char player_[128] = "";
   lv_obj_t *cards_[2]{}, *digits_[2]{}, *hinges_[2]{}, *dot_{}, *suffix_{}, *weekday_{}, *date_{}, *message_{};
-  lv_obj_t *weather_icon_{}, *weather_temp_{}, *weather_words_{};
+  lv_obj_t *weather_icon_{}, *weather_temp_{}, *weather_unit_{}, *weather_words_{};
   bool weather_ = false;
   int date_w_ = 0;  // the width of the date's line without the music, for the weather's words beside it
   char weather_state_[24] = "", weather_temperature_[24] = "";

@@ -1,5 +1,14 @@
 # Journal des modifications
 
+## 0.4.2
+- Typographie de design/v6 : dans chaque ligne, le nombre en grand et son unité en petit (« 21,5 » et « °C ») sur la
+  même ligne de base, comme la température de la météo ; les noms, le jour, les mots de la météo et le badge du
+  bandeau en petites capitales légèrement espacées, en gris ; la date en blanc.
+- Chaque ligne s'aligne sur sa ligne de base : le nom et la valeur d'une ligne, la météo, le jour et la date sous la
+  grande heure.
+- Le bandeau musique : « SPOTIFY · ARTISTE » sur sa première ligne, le titre dessous sur deux lignes au plus au lieu
+  d'une ligne coupée de points.
+
 ## 0.4.1
 - Nouveau nom et nouvel identifiant : **Glance Minimal** (`glance_minimal`), au lieu de Veille (`veille`), identifiant que partageaient
   veille_v2 et veille_v3. Ce sont désormais deux plugins qu'un écran peut avoir côte à côte. Tessera y voit un nouveau

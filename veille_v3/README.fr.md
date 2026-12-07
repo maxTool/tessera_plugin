@@ -21,13 +21,16 @@ Une page de veille pour Tessera, **Glance Minimal**, une étape à part entière
   les vôtres, avec leurs couleurs, dans l'ordre de votre choix : voir [Icônes et couleurs](#icônes-et-couleurs).
 - **Des couleurs au choix** pour l'heure, le jour et la date, le texte et le fond des tuiles, réglées pour toutes les
   tuiles ou tuile par tuile : voir [Icônes et couleurs](#icônes-et-couleurs).
-- **Spotify**, en lecture ou en pause : un bandeau compact en bas avec la pochette, « Spotify » et les
-  durées, le titre puis l'artiste chacun sur sa ligne, une barre de progression fine, et cinq touches utilisables sans réveiller l'écran : volume -, précédent, lecture/pause, suivant,
+- **Spotify**, en lecture ou en pause : un bandeau compact en bas avec la pochette, « SPOTIFY · ARTISTE » et
+  les durées, le titre dessous sur deux lignes au plus, une barre de progression fine, et cinq touches utilisables sans réveiller l'écran : volume -, précédent, lecture/pause, suivant,
   volume +. Sans musique, le bandeau disparaît, l'heure passe en grands chiffres et les entités prennent le reste de
   l'écran.
 
 Dessinée pour le Waveshare ESP32-S3-Touch-LCD-4B (480x480, `design/v1` de ce dépôt). Les autres écrans reçoivent la
 même page en proportion ; sur un petit écran (CYD), le bandeau musique occupe seul l'écran pendant la lecture.
+
+La typographie suit `design/v6` : les nombres en grand et leur unité en petit sur la même ligne de base (« 21,5 °C »),
+les valeurs en blanc, les noms, le jour et les mots de la météo en petites capitales grises légèrement espacées.
 
 ## Set up
 
@@ -65,9 +68,9 @@ changer dans Home Assistant.
 | Option | Choix | Par défaut |
 |---|---|---|
 | **Couleur de l'heure** | ambre, blanc, bleu, vert, violet, rouge | blanc |
-| **Couleur du jour et de la date** | blanc, ambre, bleu, vert, violet, rouge | blanc (la date en gris) |
+| **Couleur du jour et de la date** | blanc, ambre, bleu, vert, violet, rouge | blanc (le jour en gris) |
 | **Fond des tuiles** | gris foncé (carte), gris, teinte bleue, ambre, verte, violette ou rouge, aucun | aucun |
-| **Couleur du texte des entités** (valeur et nom) | blanc, ambre, bleu, vert, violet, rouge | blanc (le nom en gris) |
+| **Couleur du texte des entités** (valeur et nom) | blanc, ambre, bleu, vert, violet, rouge | blanc (le nom et l'unité en gris) |
 
 L'option **Couleurs**, hors du groupe, colore l'icône d'une entité allumée ou ouverte (accent) ou en alerte (rouge).
 

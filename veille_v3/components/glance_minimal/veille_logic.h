@@ -38,6 +38,9 @@ struct Metrics {
                               // "0:00:00" for a track of an hour or more
   int pair = 0, pair_large = 0;  // the width of "88" in Font::DIGITS and DIGITS_LARGE: a flip card's digits
   int min_cell = 0;           // ui::mm(18): the narrowest a cell gets while another arrangement keeps it wider
+  // Where the base line of each font's letters stands under the top of its line (its ascent), to set words of two
+  // fonts on one base line (design/v6): Font::VALUE, HEADLINE, TITLE, BODY_LARGE, BODY.
+  int base_value = 0, base_headline = 0, base_title = 0, base_body_large = 0, base_body = 0;
 };
 
 struct Rect {
@@ -371,6 +374,59 @@ inline Own own_of(const char *text) {
   }
   o.name = t;
   return o;
+}
+
+// ---- Typography (design/v6) ----
+
+// A value as a number and its unit, to write the number large and the unit small beside it: "20,5 °C" is "20,5" and
+// "°C", "38,4 %" is "38,4" and "%", "1043 W" is "1043" and "W". A time ("16:00"), a text ("À jour") or a number
+// followed by more digits stays whole, in `number`.
+struct ValueParts {
+  std::string number, unit;
+};
+inline ValueParts split_value(const char *value) {
+  ValueParts p;
+  const std::string v = value ? value : "";
+  size_t i = 0;
+  if (i < v.size() && v[i] == '-') ++i;
+  const size_t digits = i;
+  while (i < v.size() && v[i] >= '0' && v[i] <= '9') ++i;
+  if (i == digits) return {v, ""};
+  if (i + 1 < v.size() && (v[i] == ',' || v[i] == '.') && v[i + 1] >= '0' && v[i + 1] <= '9') {
+    ++i;
+    while (i < v.size() && v[i] >= '0' && v[i] <= '9') ++i;
+  }
+  size_t u = i;
+  while (u < v.size() && v[u] == ' ') ++u;
+  const std::string unit = v.substr(u);
+  for (char c : unit)
+    if ((c >= '0' && c <= '9') || c == ':') return {v, ""};
+  p.number = v.substr(0, i);
+  p.unit = unit;
+  return p;
+}
+
+// A text in capitals, for the small labels (names, the weekday, the weather's words, the band's badge): ASCII and the
+// Latin letters with accents of the screen's languages (à to þ, œ, ÿ).
+inline std::string capitals(const char *text) {
+  std::string out = text ? text : "";
+  for (size_t i = 0; i < out.size(); ++i) {
+    unsigned char c = static_cast<unsigned char>(out[i]);
+    if (c >= 'a' && c <= 'z') {
+      out[i] = static_cast<char>(c - 32);
+    } else if (c == 0xC3 && i + 1 < out.size()) {
+      unsigned char d = static_cast<unsigned char>(out[i + 1]);
+      if (d >= 0xA0 && d <= 0xBE && d != 0xB7) out[i + 1] = static_cast<char>(d - 0x20);  // à..þ, not ÷
+      else if (d == 0xBF) out[i] = static_cast<char>(0xC5), out[i + 1] = static_cast<char>(0xB8);  // ÿ -> Ÿ
+      ++i;
+    } else if (c == 0xC5 && i + 1 < out.size() && static_cast<unsigned char>(out[i + 1]) == 0x93) {
+      out[i + 1] = static_cast<char>(0x92);  // œ -> Œ
+      ++i;
+    } else if (c >= 0x80) {
+      while (i + 1 < out.size() && (static_cast<unsigned char>(out[i + 1]) & 0xC0) == 0x80) ++i;  // other letters as they are
+    }
+  }
+  return out;
 }
 
 // The name a cell shows under its value, "" for none: none when the person turned the names off (`names`) or wrote a

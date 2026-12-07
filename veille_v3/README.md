@@ -20,13 +20,16 @@ look (`design/v5`, track D): the entities as a list, without grounds, and a comp
   leak or a triggered alarm turns it red. Their names and icons are Home Assistant's, or your own with their colours, in the order you choose: see [Icons and colours](#icons-and-colours).
 - **Colours of your choice** for the time, the weekday and the date, the tiles' text and ground, for all tiles or
   tile by tile: see [Icons and colours](#icons-and-colours).
-- **Spotify**, while it plays or pauses: a compact band at the bottom with the cover, "Spotify" and the times, the title
-  then the artist each on its line, a thin bar of where the track stands, and five keys that work without waking the screen: volume down, previous, play and
+- **Spotify**, while it plays or pauses: a compact band at the bottom with the cover, "SPOTIFY · ARTIST" and the times, the
+  title under them on up to two lines, a thin bar of where the track stands, and five keys that work without waking the screen: volume down, previous, play and
   pause, next, volume up. When nothing plays the band goes, the time takes large digits and the entities the rest of
   the glass.
 
 Drawn for the Waveshare ESP32-S3-Touch-LCD-4B (480x480, `design/v1` of this repository). Other screens get the same
 page in proportion; on a small one (the CYD) the band of the music takes the glass alone while it plays.
+
+The type follows `design/v6`: numbers large and their units small on one base line ("21,5 °C"), the values in white,
+the names, the weekday and the weather's words in small grey capitals, slightly spaced.
 
 ## Set up
 
@@ -62,9 +65,9 @@ to change in Home Assistant.
 | Option | Choices | Default |
 |---|---|---|
 | **Clock colour** | amber, white, blue, green, purple, red | white |
-| **Weekday and date colour** | white, amber, blue, green, purple, red | white (the date in grey) |
+| **Weekday and date colour** | white, amber, blue, green, purple, red | white (the weekday in grey) |
 | **Tile ground** | dark grey (card), grey, blue, amber, green, purple or red tint, none | none |
-| **Entity text colour** (value and name) | white, amber, blue, green, purple, red | white (the name in grey) |
+| **Entity text colour** (value and name) | white, amber, blue, green, purple, red | white (the name and the unit in grey) |
 
 The option **Colours**, outside the group, colours the icon of an entity that is on or open (accent) or in alert (red).
 

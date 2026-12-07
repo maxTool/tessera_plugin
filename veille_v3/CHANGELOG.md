@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.2
+- Typography of design/v6: in each row the number large and its unit small ("21,5" and "°C") on one base line, as
+  the temperature of the weather; the names, the weekday, the weather's words and the band's badge in small capitals,
+  slightly spaced, in grey; the date in white.
+- Every line lines up on its base line: the name and the value of a row, the weather, the weekday and the date under
+  the large time.
+- The music band: "SPOTIFY · ARTIST" on its first line, the title under it on up to two lines instead of one line cut
+  with dots.
+
 ## 0.4.1
 - New name and new id: **Glance Minimal** (`glance_minimal`), instead of Veille (`veille`), an id it shared with veille_v2.
   The two are now two plugins that a screen may have side by side. Tessera sees a new plugin: remove Veille from the
