@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.6
+- Colours for each entity, set in Home Assistant, which may follow its state: the macro `veille_couleur()` of
+  `tessera_veille.jinja` gives each entity the colour of its tile's text and ground ("red/amber", "green", "/blue"),
+  for example red over 25 °C or amber while the lamp is on. Without one, the group Colours of the step holds, as
+  before. Copy `tessera_veille.jinja` again (keeping your settings).
+
 ## 0.2.5
 - A **Colours** group in the options of Veille: page: the **Clock colour** (already there), the **Weekday and date
   colour**, the **Tile ground** (dark

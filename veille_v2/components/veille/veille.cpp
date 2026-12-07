@@ -412,7 +412,14 @@ class PageSaver : public tessera::Saver {
     const Metrics &m = metrics_;
     const Rect r = cell_rect(page_, i);
     const CellKind kind = kind_of(r, m);  // each cell by its own size: the rows may not share one width
-    const Mood mood = colours_ ? mood_of(tone) : Mood::NORMAL;
+    // The tone and the cell's own colours from Home Assistant ("on|amber|blue", veille_logic.h, cell_look): the text
+    // and the ground of this tile when the template names them, else the options of the group Colours.
+    const CellLook look = cell_look(tone);
+    const Mood mood = colours_ ? look.mood : Mood::NORMAL;
+    const Hue text_hue = look.has_text ? look.text : text_hue_;
+    const Ground ground = look.has_ground ? look.ground : ground_;
+    ui::set_fill(cell.box, Tone::NORMAL, ground_role(ground));
+    lv_obj_set_style_bg_opa(cell.box, ground == Ground::NONE ? LV_OPA_TRANSP : LV_OPA_COVER, 0);
     // The icon: the person's own ("mdi:sofa" in the option of its place) when Tessera's set holds it, else Home
     // Assistant's (icon_for).
     ui::set_text(cell.icon, ui::icon(icon_for(icon, own_names_[i])));
@@ -420,8 +427,8 @@ class PageSaver : public tessera::Saver {
                  kind == CellKind::WIDE ? theme::INK : theme::MUTED);
     // The words: white by default (the value in INK, the name in MUTED), else both in the person's colour; an alert
     // keeps its red value.
-    const ClockColour words = role_of(text_hue_);
-    const bool own_colour = text_hue_ != Hue::WHITE;
+    const ClockColour words = role_of(text_hue);
+    const bool own_colour = text_hue != Hue::WHITE;
     ui::set_tone(cell.value, mood == Mood::ALERT ? Tone::ALERT : words.tone, words.role);
     ui::set_tone(cell.name, own_colour ? words.tone : Tone::NORMAL, own_colour ? words.role : theme::MUTED);
     ui::set_text(cell.value, value);

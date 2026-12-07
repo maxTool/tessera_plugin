@@ -26,6 +26,17 @@ Une page de veille pour Tessera, **Veille : page**, une étape à part entière 
   couleurs du thème de Tessera, sombres derrière un texte clair, et non un sélecteur de couleur libre : un plugin ne
   peut pas écrire une couleur à lui. Les tons d'état des icônes (actif, alerte) et la valeur rouge d'une alerte ne
   changent pas. Les accords les moins lisibles sont le violet et le rouge sur une teinte bleue ou ambre.
+- **Des couleurs par entité**, selon son état si besoin : dans Home Assistant, la macro `veille_couleur()` de
+  `tessera_veille.jinja` rend pour chaque entité « texte/fond » (texte : blanc, ambre, bleu, vert, violet, rouge ; fond :
+  carte, gris, bleu, ambre, aucun). Par exemple :
+  ```jinja
+  {%- if id == 'sensor.salon_temperature' -%}{{ 'rouge' if s | float(0) > 25 else '' }}
+  {%- elif id == 'light.salon' -%}{{ 'ambre/ambre' if s == 'on' else '' }}
+  {%- elif id == 'binary_sensor.porte_entree' -%}{{ 'rouge/ambre' if s == 'on' else 'vert' }}
+  {%- endif -%}
+  ```
+  Une entité sans couleur garde celles du groupe Couleurs. Le capteur les transmet dans l'attribut `tones`
+  (« on|amber|blue ») ; recharger les modèles personnalisés après chaque changement.
 - **Spotify**, en lecture ou en pause : un bandeau en bas avec la pochette, le titre et l'artiste, une barre de progression entre
   les deux durées, et cinq touches utilisables sans réveiller l'écran : volume -, précédent, lecture/pause, suivant,
   volume +. Sans musique, le bandeau disparaît, l'heure passe en grands chiffres et les entités prennent le reste de

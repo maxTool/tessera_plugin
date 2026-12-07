@@ -18,6 +18,13 @@
     - Pour une autre : remplir METEO dans la macro veille_meteo(), par exemple
         {%- set meteo = 'weather.maison' -%}
 
+    COULEURS PAR ENTITÉ
+    - Par défaut : celles du groupe Couleurs de l'étape dans Tessera (Couleur du texte des entités, Fond des tuiles).
+    - Pour une entité, selon son état si besoin : remplir la macro veille_couleur() plus bas. Elle rend
+      « texte/fond » : 'rouge/ambre', 'vert' (le texte seul), '/bleu' (le fond seul), ou rien.
+      Texte : blanc, ambre, bleu, vert, violet, rouge. Fond : carte, gris, bleu, ambre, aucun.
+      (Les mêmes en anglais conviennent aussi : white, amber, blue, green, purple, red ; card, raised, none.)
+
     LECTEUR MUSIQUE
     - Par défaut : le premier media_player dont l'identifiant contient « spotify ».
     - Pour un autre lecteur : remplir LECTEUR dans la macro veille_lecteur(), par exemple
@@ -85,6 +92,30 @@
   {%- set actif = p and states(p) in ['playing', 'paused', 'buffering'] and state_attr(p, 'entity_picture') -%}
   {%- set pic = (state_attr('image.tessera_veille_pochette', 'entity_picture') or '') if actif else '' -%}
   {{- (pic.split('token=')[1].split('&')[0]) if 'token=' in pic else '' -}}
+{%- endmacro -%}
+
+{#- COULEURS PAR ENTITÉ : la couleur du texte et du fond de la tuile de l'entité `id`, dont l'état est `s` (texte,
+    comme states(id)). Rendre « texte/fond », l'un ou l'autre pouvant manquer ; rien pour les couleurs de Tessera.
+    Exemples (à adapter, puis Recharger les modèles personnalisés) :
+      {%- if id == 'binary_sensor.porte_entree' -%}{{ 'rouge/ambre' if s == 'on' else 'vert' }}
+      {%- elif id == 'sensor.salon_temperature' -%}
+        {{ 'rouge' if s | float(0) > 25 else ('bleu' if s | float(0) < 18 else '') }}
+      {%- elif id == 'light.salon' -%}{{ 'ambre/ambre' if s == 'on' else '' }}
+      {%- endif -%} -#}
+{%- macro veille_couleur(id, s) -%}
+{%- endmacro -%}
+
+{#- « texte/fond » de veille_couleur, en mots du plugin : « |amber|blue », « |green| », ou rien. -#}
+{%- macro veille_couleur_ton(id, s) -%}
+  {%- set textes = {'blanc': 'white', 'ambre': 'amber', 'bleu': 'blue', 'vert': 'green', 'violet': 'purple',
+                    'rouge': 'red', 'white': 'white', 'amber': 'amber', 'blue': 'blue', 'green': 'green',
+                    'purple': 'purple', 'red': 'red'} -%}
+  {%- set fonds = {'carte': 'card', 'gris': 'raised', 'bleu': 'blue', 'ambre': 'amber', 'aucun': 'none',
+                   'card': 'card', 'raised': 'raised', 'blue': 'blue', 'amber': 'amber', 'none': 'none'} -%}
+  {%- set choix = (veille_couleur(id, s) | trim | lower).split('/') -%}
+  {%- set texte = textes.get(choix[0] | trim, '') -%}
+  {%- set fond = fonds.get((choix[1] if choix | count > 1 else '') | trim, '') -%}
+  {{- ('|' ~ texte ~ '|' ~ fond) if texte or fond else '' -}}
 {%- endmacro -%}
 
 {#- Un nombre à la française : 21,5 ; 54 ; 1043,6. -#}
@@ -191,6 +222,8 @@
       {%- set ton = '' -%}
     {%- endif -%}
 
+    {#- Ses couleurs à lui, s'il en a (veille_couleur) : « on|amber|blue » -#}
+    {%- set ton = ton ~ veille_couleur_ton(id, s) -%}
     {%- set ns.items = ns.items + [{'n': nom[:40], 'v': (valeur | string)[:40], 'i': icone, 't': ton}] -%}
   {%- endfor -%}
   {{- ns.items | to_json -}}

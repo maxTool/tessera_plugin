@@ -157,5 +157,19 @@ savers:
         player: media_player.spotify_maxime
         media_state: idle
   - saver: page
+    name: Colours of each entity from Home Assistant, by state
+    data:
+      state: "6"
+      name: Tessera veille
+      entity: sensor.tessera_veille
+      attributes:
+        labels: [Salon, Lampe salon, Chambre, Porte d'entrée, Extérieur, Garage]
+        values: ["26,5 °C", Allumée, "17 °C", Ouverte, "8,2 °C", Fermé]
+        icons: [thermometer, lightbulb, thermometer, door-open, thermometer, garage]
+        tones: ["|red|", "on|amber|amber", "|blue|blue", "on|red|amber", "||none", "|green|"]
+        weather: [cloudy, "12 °C", "70 %", ""]
+        player: media_player.spotify_maxime
+        media_state: idle
+  - saver: page
     name: Nothing labelled yet
     data: { state: "0", name: Tessera veille, entity: sensor.tessera_veille, attributes: { labels: [], values: [], icons: [], tones: [] } }

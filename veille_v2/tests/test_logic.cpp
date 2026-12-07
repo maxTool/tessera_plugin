@@ -347,7 +347,33 @@ static void test_colours() {
   CHECK(ground_of("glass") == Ground::CARD);
 }
 
+static void test_cell_look() {
+  // The moods alone, as before.
+  CHECK(cell_look("on").mood == Mood::ON && !cell_look("on").has_text && !cell_look("on").has_ground);
+  CHECK(cell_look("alert").mood == Mood::ALERT);
+  CHECK(cell_look("").mood == Mood::NORMAL && cell_look(nullptr).mood == Mood::NORMAL);
+  CHECK(mood_of("on|amber|blue") == Mood::ON && mood_of("alert|") == Mood::ALERT && mood_of("onx") == Mood::NORMAL);
+  // A text colour and a ground.
+  CellLook l = cell_look("alert|red|amber");
+  CHECK(l.mood == Mood::ALERT && l.has_text && l.text == Hue::RED && l.has_ground && l.ground == Ground::AMBER);
+  l = cell_look("|green|blue");
+  CHECK(l.mood == Mood::NORMAL && l.text == Hue::GREEN && l.ground == Ground::BLUE);
+  // Only one of the two.
+  l = cell_look("on|purple");
+  CHECK(l.mood == Mood::ON && l.has_text && l.text == Hue::PURPLE && !l.has_ground);
+  l = cell_look("||none");
+  CHECK(!l.has_text && l.has_ground && l.ground == Ground::NONE);
+  l = cell_look("|white|card");
+  CHECK(l.has_text && l.text == Hue::WHITE && l.has_ground && l.ground == Ground::CARD);
+  // Unknown words leave the options in place.
+  l = cell_look("on|pink|glass");
+  CHECK(l.mood == Mood::ON && !l.has_text && !l.has_ground);
+  l = cell_look("|averyveryverylongcolourname|averyveryverylongground");
+  CHECK(!l.has_text && !l.has_ground);
+}
+
 int main() {
+  test_cell_look();
   test_colours();
   test_playing_4b();
   test_without_music_4b();

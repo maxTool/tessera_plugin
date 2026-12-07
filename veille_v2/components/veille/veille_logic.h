@@ -252,11 +252,14 @@ inline Page layout(const Metrics &m, int n, bool music, const bool wanted[KEYS],
 // ---- What the sensor says ----
 
 // What a cell says in a tone: "on" (lit, open, at home, playing), "alert" (smoke, a leak, a problem), "" for the rest.
+// The tone may go on with the cell's own colours (cell_look): only the part before the first '|' is the mood.
 enum class Mood : uint8_t { NORMAL, ON, ALERT };
 inline Mood mood_of(const char *tone) {
   if (!tone) return Mood::NORMAL;
-  if (std::strcmp(tone, "on") == 0) return Mood::ON;
-  if (std::strcmp(tone, "alert") == 0) return Mood::ALERT;
+  const char *end = std::strchr(tone, '|');
+  const size_t n = end ? static_cast<size_t>(end - tone) : std::strlen(tone);
+  if (n == 2 && std::strncmp(tone, "on", 2) == 0) return Mood::ON;
+  if (n == 5 && std::strncmp(tone, "alert", 5) == 0) return Mood::ALERT;
   return Mood::NORMAL;
 }
 
@@ -491,6 +494,54 @@ inline Ground ground_of(const char *value) {
   if (std::strcmp(value, "amber") == 0) return Ground::AMBER;
   if (std::strcmp(value, "none") == 0) return Ground::NONE;
   return Ground::CARD;
+}
+
+// ---- A cell's own colours ----
+
+// The tone of a cell as the template of homeassistant/ sends it, "mood|text|ground" (macro veille_couleur, which may
+// follow the entity's state): "on", "alert|red|amber", "|green|blue", "||none". Each part may be empty or missing;
+// a colour it does not name leaves the option of the group Colours (text_colour, tile_colour) in place.
+struct CellLook {
+  Mood mood = Mood::NORMAL;
+  bool has_text = false, has_ground = false;
+  Hue text = Hue::WHITE;
+  Ground ground = Ground::CARD;
+};
+inline CellLook cell_look(const char *tone) {
+  CellLook look;
+  look.mood = mood_of(tone);
+  if (!tone) return look;
+  const char *a = std::strchr(tone, '|');
+  if (!a) return look;
+  ++a;
+  const char *b = std::strchr(a, '|');
+  char part[16];
+  // The text's colour, between the two bars.
+  const size_t n = b ? static_cast<size_t>(b - a) : std::strlen(a);
+  if (n > 0 && n < sizeof(part)) {
+    std::memcpy(part, a, n);
+    part[n] = 0;
+    const Hue none = static_cast<Hue>(0xFF);
+    const Hue h = hue_of(part, none);
+    if (h != none) {
+      look.has_text = true;
+      look.text = h;
+    }
+  }
+  // The ground, after the second bar.
+  if (b && b[1]) {
+    const char *g = b + 1;
+    const size_t m = std::strlen(g);
+    if (m < sizeof(part)) {
+      std::memcpy(part, g, m + 1);
+      if (std::strcmp(part, "card") == 0 || std::strcmp(part, "raised") == 0 || std::strcmp(part, "blue") == 0 ||
+          std::strcmp(part, "amber") == 0 || std::strcmp(part, "none") == 0) {
+        look.has_ground = true;
+        look.ground = ground_of(part);
+      }
+    }
+  }
+  return look;
 }
 
 }  // namespace esphome::veille
