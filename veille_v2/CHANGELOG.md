@@ -4,6 +4,9 @@
 - Colours for each tile, without touching Home Assistant: at the end of the tile's field in **Names, icons and
   colours**, "#amber/blue" (text then ground), "#green" (text alone) or "#/none" (ground alone). Without one, the
   group Colours of the step holds, as before.
+- The cover is fetched from `http://127.0.0.1:8123` by default (Home Assistant in plain HTTP at home, the most common
+  case, reverse proxy or Nabu Casa included): macro `veille_base_url()` of `tessera_veille.jinja`. When Home Assistant
+  serves HTTPS itself, put `https://127.0.0.1:8123` back there.
 
 ## 0.2.5
 - A **Colours** group in the options of Veille: page: the **Clock colour** (already there), the **Weekday and date

@@ -42,11 +42,11 @@ même page en proportion ; sur un petit écran (CYD), le bandeau musique occupe 
    pochette du lecteur pour que l'écran ait le droit de l'afficher. Elle télécharge la pochette auprès de Home
    Assistant lui-même, à l'adresse de la macro `veille_base_url()` en tête de `tessera_veille.jinja`, seul endroit à
    régler :
+   - Home Assistant en HTTP en local, le HTTPS assuré par un proxy inverse (NGINX, Caddy, Cloudflare...) ou Nabu
+     Casa, ou pas de HTTPS : `http://127.0.0.1:8123`, la valeur par défaut ;
    - Home Assistant sert lui-même le HTTPS (`ssl_certificate` dans la section `http:` de `configuration.yaml`) :
-     `https://127.0.0.1:8123`, la valeur par défaut (`verify_ssl: false` de l'image accepte un certificat établi pour
-     votre nom de domaine et non pour 127.0.0.1) ;
-   - HTTPS assuré par un proxy inverse (NGINX, Caddy, Cloudflare...) ou Nabu Casa, Home Assistant en HTTP en local :
-     `http://127.0.0.1:8123` ;
+     `https://127.0.0.1:8123` (`verify_ssl: false` de l'image accepte un certificat établi pour votre nom de domaine
+     et non pour 127.0.0.1) ;
    - en dernier recours, l'adresse externe, par exemple `https://ha.example.org` (dépend du DNS et du NAT en
      boucle).
 4. Ajouter le plugin à un écran dans Tessera. L'écran recompile une fois.

@@ -15,8 +15,9 @@
 #   reconstruit l'adresse /api/image_proxy/...). Vides sans lecteur actif ou sans pochette.
 #
 # POCHETTE : l'image télécharge la pochette auprès de Home Assistant lui-même, à l'adresse de la macro
-# veille_base_url() de custom_templates/tessera_veille.jinja : https://127.0.0.1:8123 par défaut (Home Assistant qui
-# sert lui-même le HTTPS) ; http://127.0.0.1:8123 derrière un proxy inverse ou Nabu Casa. Le jeton de l'image change
+# veille_base_url() de custom_templates/tessera_veille.jinja : http://127.0.0.1:8123 par défaut (Home Assistant en
+# HTTP en local, derrière un proxy inverse ou Nabu Casa) ; https://127.0.0.1:8123 si Home Assistant sert lui-même le
+# HTTPS. Le jeton de l'image change
 # toutes les 5 minutes environ : l'écran retélécharge alors la même pochette.
 #
 # Installation :

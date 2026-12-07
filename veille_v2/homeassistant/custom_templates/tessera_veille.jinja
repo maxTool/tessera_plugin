@@ -67,14 +67,14 @@
 
 {#- L'ADRESSE DE HOME ASSISTANT, d'où l'image image.tessera_veille_pochette télécharge la pochette (vue depuis Home
     Assistant lui-même). Une seule valeur à régler, selon l'installation :
-    1. Home Assistant sert lui-même le HTTPS (ssl_certificate dans la section http: de configuration.yaml) :
-       'https://127.0.0.1:8123' (valeur par défaut ; verify_ssl: false de l'image accepte le certificat, établi pour
-       le nom de domaine et non pour 127.0.0.1).
-    2. HTTPS assuré par un proxy inverse (NGINX, Caddy, Cloudflare...) ou Nabu Casa, Home Assistant en HTTP en local :
-       'http://127.0.0.1:8123'.
+    1. Home Assistant en HTTP en local, le HTTPS assuré par un proxy inverse (NGINX, Caddy, Cloudflare...) ou Nabu
+       Casa, ou pas de HTTPS du tout : 'http://127.0.0.1:8123' (valeur par défaut).
+    2. Home Assistant sert lui-même le HTTPS (ssl_certificate dans la section http: de configuration.yaml) :
+       'https://127.0.0.1:8123' (verify_ssl: false de l'image accepte le certificat, établi pour le nom de domaine et
+       non pour 127.0.0.1).
     3. En dernier recours, l'adresse externe : 'https://ha.example.org' (dépend du DNS et du NAT en boucle). -#}
 {%- macro veille_base_url() -%}
-  {{- 'https://127.0.0.1:8123' -}}
+  {{- 'http://127.0.0.1:8123' -}}
 {%- endmacro -%}
 
 {#- Le jeton d'accès de l'image image.tessera_veille_pochette, lu dans son entity_picture

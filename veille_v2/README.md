@@ -39,11 +39,11 @@ page in proportion; on a small one (the CYD) the band of the music takes the gla
    The package also makes the image **Tessera veille pochette** (`image.tessera_veille_pochette`), which copies the
    player's cover so the screen may show it. It fetches the cover from Home Assistant itself, at the address of the
    macro `veille_base_url()` at the top of `tessera_veille.jinja`, the one place to set it:
+   - Home Assistant in plain HTTP at home, HTTPS by a reverse proxy (NGINX, Caddy, Cloudflare...) or Nabu Casa, or
+     no HTTPS at all: `http://127.0.0.1:8123`, the default;
    - Home Assistant serves HTTPS itself (`ssl_certificate` in the `http:` section of `configuration.yaml`):
-     `https://127.0.0.1:8123`, the default (`verify_ssl: false` of the image takes a certificate made for your domain
-     name, not for 127.0.0.1);
-   - HTTPS by a reverse proxy (NGINX, Caddy, Cloudflare...) or Nabu Casa, Home Assistant in plain HTTP at home:
-     `http://127.0.0.1:8123`;
+     `https://127.0.0.1:8123` (`verify_ssl: false` of the image takes a certificate made for your domain name, not
+     for 127.0.0.1);
    - as a last resort, your outside address, such as `https://ha.example.org` (it needs your DNS and your router to
      loop back).
 4. Add the plugin to a screen in Tessera. The screen builds once.

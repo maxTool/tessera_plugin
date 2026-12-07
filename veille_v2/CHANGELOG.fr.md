@@ -4,6 +4,9 @@
 - Des couleurs par tuile, sans toucher à Home Assistant : à la fin du champ de la tuile dans **Noms, icônes et
   couleurs**, « #ambre/bleu » (texte puis fond), « #vert » (texte seul) ou « #/aucun » (fond seul). Sans couleur, le
   groupe Couleurs de l'étape s'applique, comme avant.
+- La pochette est cherchée par défaut à `http://127.0.0.1:8123` (Home Assistant en HTTP en local, le cas le plus
+  courant, proxy inverse ou Nabu Casa compris) : macro `veille_base_url()` de `tessera_veille.jinja`. Si Home
+  Assistant sert lui-même le HTTPS, y remettre `https://127.0.0.1:8123`.
 
 ## 0.2.5
 - Un groupe **Couleurs** dans les options de Veille : page : la **Couleur de l'heure** (déjà là), la **Couleur du jour
