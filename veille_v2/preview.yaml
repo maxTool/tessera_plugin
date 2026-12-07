@@ -81,7 +81,7 @@ savers:
         weather: [clear-night, "6 °C", "", ""]
   - saver: page
     name: A radio without volume, two entities, the time in red, a storm
-    options: { volume: false, clock_colour: red }
+    options: { clock_colour: red }
     data:
       state: "2"
       name: Tessera veille
@@ -98,7 +98,7 @@ savers:
         media_features: 16385
   - saver: page
     name: Colours, blue tiles, amber words, an alert
-    options: { tile_colour: blue, text_colour: amber, clock_colour: white }
+    options: { tile_colour: blue, text_colour: amber, clock_colour: white, date_colour: amber }
     data:
       state: "6"
       name: Tessera veille
@@ -128,7 +128,7 @@ savers:
         media_state: idle
   - saver: page
     name: Colours, no tiles, purple words
-    options: { tile_colour: none, text_colour: purple, clock_colour: purple }
+    options: { tile_colour: none, text_colour: purple, clock_colour: purple, date_colour: purple }
     data:
       state: "6"
       name: Tessera veille

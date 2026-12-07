@@ -1,10 +1,12 @@
 # Journal des modifications
 
 ## 0.2.5
-- Un groupe **Couleurs** dans les options de Veille : page : la **Couleur de l'heure** (déjà là), le **Fond des
-  tuiles** (gris foncé, gris, teinte bleue, teinte ambre ou aucun) et la **Couleur du texte des entités** (blanc,
+- Un groupe **Couleurs** dans les options de Veille : page : la **Couleur de l'heure** (déjà là), la **Couleur du jour
+  et de la date**, le **Fond des tuiles** (gris foncé, gris, teinte bleue, teinte ambre ou aucun) et la **Couleur du texte des entités** (blanc,
   ambre, bleu, vert, violet ou rouge). Les valeurs par défaut gardent la page telle qu'elle était. Rien à changer dans
   Home Assistant.
+- L'option **Touches de volume** disparaît (un écran de veille a 12 options au plus) : volume - et + s'affichent dès
+  que le lecteur permet de régler le volume.
 
 ## 0.2.4
 - L'heure toujours au centre, avec la musique aussi : la météo à sa gauche (l'icône au-dessus de la température), le

@@ -45,9 +45,8 @@ savers:
     when: always
     example: page_example
     options:
-      - { id: volume, kind: toggle, label: volume, hint: volume_hint, default: true }
       - { id: colours, kind: toggle, label: colours, hint: colours_hint, default: true }
-      # The group Colours: the time, the tiles' ground and their words, each a role of the theme (veille.cpp, role_of,
+      # The group Colours: the time, the weekday and the date, the tiles' ground and their words, each a role of the theme (veille.cpp, role_of,
       # ground_role; veille_logic.h, hue_of, ground_of). The defaults draw the page as before.
       - id: clock_colour
         kind: choice
@@ -58,6 +57,19 @@ savers:
         choices:
           - { value: amber, label: colour_amber }
           - { value: white, label: colour_white }
+          - { value: blue, label: colour_blue }
+          - { value: green, label: colour_green }
+          - { value: purple, label: colour_purple }
+          - { value: red, label: colour_red }
+      - id: date_colour
+        kind: choice
+        label: date_colour
+        hint: date_colour_hint
+        group: colours_group
+        default: white
+        choices:
+          - { value: white, label: colour_white }
+          - { value: amber, label: colour_amber }
           - { value: blue, label: colour_blue }
           - { value: green, label: colour_green }
           - { value: purple, label: colour_purple }

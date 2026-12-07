@@ -86,7 +86,8 @@ class PageSaver : public tessera::Saver {
       std::snprintf(key, sizeof(key), "name_%d", i + 1);
       std::snprintf(own_names_[i], sizeof(own_names_[i]), "%s", c.options[key] | "");
     }
-    volume_ = c.options["volume"] | true;
+    // The volume keys show whenever the player has a volume (the option `volume` went in 0.2.5, for date_colour:
+    // a saver has 12 options at most).
     // The tiles' ground and words (group Colours): by default the card, the value in INK and the name in MUTED.
     ground_ = ground_of(c.options["tile_colour"] | "card");
     text_hue_ = hue_of(c.options["text_colour"] | "white", Hue::WHITE);
@@ -112,7 +113,15 @@ class PageSaver : public tessera::Saver {
     lv_obj_set_style_text_align(suffix_, LV_TEXT_ALIGN_RIGHT, 0);
     weekday_ = ui::label(c.parent, Font::BODY_LARGE, theme::INK);
     lv_obj_set_style_text_align(weekday_, LV_TEXT_ALIGN_RIGHT, 0);
+    // The weekday and the date (option date_colour): white by default, the weekday in INK and the date in MUTED, as
+    // before; else both in the person's colour, with the music beside the time and without under the large time.
+    const Hue date_hue = hue_of(c.options["date_colour"] | "white", Hue::WHITE);
+    const ClockColour date_colour = role_of(date_hue);
     date_ = ui::label(c.parent, Font::BODY_LARGE, theme::MUTED);
+    if (date_hue != Hue::WHITE) {
+      ui::set_tone(weekday_, date_colour.tone, date_colour.role);
+      ui::set_tone(date_, date_colour.tone, date_colour.role);
+    }
     // The weather: its icon in the colour of its state, its temperature, its short words (without the music only).
     weather_icon_ = ui::label(c.parent, Font::ICON, theme::INK);
     lv_obj_set_style_text_align(weather_icon_, LV_TEXT_ALIGN_CENTER, 0);
@@ -197,7 +206,7 @@ class PageSaver : public tessera::Saver {
     JsonArrayConst labels = a["labels"], values = a["values"], icons = a["icons"], tones = a["tones"];
     const int n = labels.isNull() ? 0 : std::min<int>(labels.size(), MAX_ITEMS);
     bool keys[KEYS];
-    keys_of(features_, volume_, keys);
+    keys_of(features_, true, keys);
     if (music != music_ || n != count_ || times != metrics_.times || has_weather != weather_ ||
         std::memcmp(keys, keys_wanted_, sizeof(keys)) != 0) {
       std::memcpy(keys_wanted_, keys, sizeof(keys));
@@ -609,7 +618,7 @@ class PageSaver : public tessera::Saver {
   Page page_;
   bool names_ = true;
   char own_names_[MAX_ITEMS][65] = {};  // the options name_1 to name_6: a text of at most 64 characters
-  bool colours_ = true, volume_ = true, music_ = false, playing_ = false, muted_ = false;
+  bool colours_ = true, music_ = false, playing_ = false, muted_ = false;
   Ground ground_ = Ground::CARD;
   Hue text_hue_ = Hue::WHITE;
   bool keys_wanted_[KEYS] = {};

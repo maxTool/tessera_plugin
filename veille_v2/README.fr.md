@@ -19,7 +19,8 @@ Une page de veille pour Tessera, **Veille : page**, une étape à part entière 
   les vôtres (options **Noms des entités** et **Noms et icônes** : « mdi:sofa Salon », « mdi:sofa », « Salon », ou
   « - » pour aucun nom). Les icônes sont celles du jeu de Tessera, 359 icônes Material Design, dessinées avec
   leur nom dans [la liste des icônes](https://github.com/maxTool/tessera_plugin/blob/main/docs/ICONES.md) ; une autre icône garde celle de l'entité.
-- **Couleurs**, dans le groupe du même nom : **Couleur de l'heure** ; **Fond des tuiles** (gris foncé, le défaut ; gris ;
+- **Couleurs**, dans le groupe du même nom : **Couleur de l'heure** ; **Couleur du jour et de la date** (à côté de
+  l'heure et sous la grande heure ; blanc, le défaut, avec la date en gris) ; **Fond des tuiles** (gris foncé, le défaut ; gris ;
   teinte bleue ; teinte ambre ; aucun, le texte directement sur l'écran noir) ; **Couleur du texte des entités**, pour
   la valeur et le nom (blanc, le défaut, avec le nom en gris ; ambre, bleu, vert, violet ou rouge). Ce sont des
   couleurs du thème de Tessera, sombres derrière un texte clair, et non un sélecteur de couleur libre : un plugin ne
