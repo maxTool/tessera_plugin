@@ -22,6 +22,9 @@ git clone https://github.com/MaxGramser/tessera-plugins ../tessera-plugins
   (`veille_v2/.preview/waveshare4b/saver-1-*-dark.png` to `veille_v2/preview/page_lecture.png`, `saver-3-*-dark.png` to
   `veille_v2/preview/page_sans_musique.png`, shown at the top of `README.md` and `README.fr.md`), with `store.png`, in
   the same commit.
+- The section "Icons and colours" of `veille_v2/README.md` and "Icônes et couleurs" of `veille_v2/README.fr.md` is how
+  a person sets icons and colours: update both in the same commit whenever an option, a colour, a ground or the
+  writing of the fields `name_1` to `name_6` changes.
 - The Home Assistant side (the sensor the page reads) is in `veille_v2/homeassistant/`: keep its attribute names
   (`labels`, `values`, `icons`, `tones`, `weather`, `player`, `media_*`, `cover_a`, `cover_b`) and the image
   `image.tessera_veille_pochette` (its id is in `COVER_PATH` of `veille_logic.h`) in step with the manifest and

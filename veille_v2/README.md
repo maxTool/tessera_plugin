@@ -15,22 +15,9 @@ One screensaver page for Tessera, **Veille: page**, a step of its own in the scr
   (amber, white, blue, green, purple or red).
 - **Up to six Home Assistant entities** of any kind (sensors, weather, lights, doors, switches, thermostats, covers,
   locks, people...), two rows of three. An entity that is on or open lights its icon in the accent colour; smoke, a
-  leak or a triggered alarm turns it red. Their names and icons are Home Assistant's, or your own (options
-  **Entity names** and **Names and icons**: "mdi:sofa Living room", "mdi:sofa", "Living room", or "-" for no name).
-  The icons are those of Tessera's set, 359 Material Design Icons, drawn with their names in
-  [the list of icons](https://github.com/maxTool/tessera_plugin/blob/main/docs/ICONES.md) (in French); another icon keeps the entity's own.
-- **Colours**, in the group of that name: **Clock colour**; **Weekday and date colour** (beside the time and under the
-  large time; white, the default, with the date in grey); **Tile ground** (dark grey, the default; grey; blue tint;
-  amber tint; none, the words straight on the black screen); **Entity text colour**, for the value and the name
-  (white, the default, with the name in grey; amber, blue, green, purple or red). These are colours of Tessera's
-  theme, dark behind light words, not a free colour picker: a plugin cannot write a colour of its own. The icons'
-  state tones (on, alert) and an alert's red value stay as they are. Purple and red words on a blue or amber tint are
-  the least readable pairs.
-- **Colours for each tile**: at the end of the tile's field in **Names, icons and colours**, after a `#`, the text's
-  colour, then after `/` the ground's: "mdi:sofa Living room #amber/blue", "Garage #green" (text alone), "#/none"
-  (ground alone). Text: white, amber, blue, green, purple, red; ground: card, grey, blue, amber, none (or the French
-  words). A tile without colours keeps those of the group Colours. The fields follow the order of the tiles on the
-  glass, left to right, row by row.
+  leak or a triggered alarm turns it red. Their names and icons are Home Assistant's, or your own with their colours: see [Icons and colours](#icons-and-colours).
+- **Colours of your choice** for the time, the weekday and the date, the tiles' text and ground, for all tiles or
+  tile by tile: see [Icons and colours](#icons-and-colours).
 - **Spotify**, while it plays or pauses: a band at the bottom with the cover, the title and the artist, a bar of where the track
   stands between its two times, and five keys that work without waking the screen: volume down, previous, play and
   pause, next, volume up. When nothing plays the band goes, the time takes large digits and the entities the rest of
@@ -62,6 +49,57 @@ page in proportion; on a small one (the CYD) the band of the music takes the gla
 4. Add the plugin to a screen in Tessera. The screen builds once.
 5. In the screen's Settings, Screensaver: add the step **Veille: page** and choose the sensor **Tessera veille**
    (`sensor.tessera_veille`) for it.
+
+## Icons and colours
+
+Everything is set in Tessera, in the options of the step **Veille: page** (the screen's Settings, Screensaver): nothing
+to change in Home Assistant.
+
+### For all tiles: the group Colours
+
+| Option | Choices | Default |
+|---|---|---|
+| **Clock colour** | amber, white, blue, green, purple, red | amber |
+| **Weekday and date colour** | white, amber, blue, green, purple, red | white (the date in grey) |
+| **Tile ground** | dark grey (card), grey, blue tint, amber tint, none | dark grey |
+| **Entity text colour** (value and name) | white, amber, blue, green, purple, red | white (the name in grey) |
+
+The option **Colours**, outside the group, colours the icon of an entity that is on or open (accent) or in alert (red).
+
+### Tile by tile: the group Names, icons and colours
+
+The fields **Entity 1** to **Entity 6** (`name_1` to `name_6`) follow the order of the tiles on the glass, left to
+right, row by row. Each is written as follows, every part optional:
+
+```text
+mdi:<icon> <name> #<text>/<ground>
+```
+
+| Field | Result |
+|---|---|
+| *(empty)* | Home Assistant's name and icon, the colours of the group Colours |
+| `Living room` | the name "Living room" |
+| `mdi:sofa Living room` | the sofa icon and the name "Living room" |
+| `mdi:sofa` | the sofa icon, Home Assistant's name |
+| `-` | no name (the value alone) |
+| `mdi:sofa Living room #amber/blue` | icon, name, amber text on a blue ground |
+| `Garage #green` | green text, the ground of the group Colours |
+| `#/none` | no ground, everything else as it was |
+| `- #red` | no name, the value in red |
+
+- **Icons**: the 359 of Tessera's set, drawn with their names in
+  [the list of icons](https://github.com/maxTool/tessera_plugin/blob/main/docs/ICONES.md) (in French). The `mdi:` prefix
+  is needed in this field; an icon outside the list keeps the entity's own.
+- **Text colours**: white, amber, blue, green, purple, red. **Grounds**: card, grey, blue, amber, none. The French words
+  work too (blanc, ambre, bleu, vert, violet, rouge; carte, gris, aucun), in any case.
+- The `#` comes last, after a space; a `#` inside a name ("Room #2") is part of the name.
+- An alert keeps its red value, and the icon its state colour, whatever colour is chosen.
+
+### Readability
+
+These are colours of Tessera's theme, dark behind light words, not a free colour picker: a plugin cannot write a colour
+of its own. White text stays very readable on every ground; the least readable pairs are purple and red on a blue or
+amber tint, and blue on an amber tint.
 
 ## Good to know
 

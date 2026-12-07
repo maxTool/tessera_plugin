@@ -16,21 +16,9 @@ Une page de veille pour Tessera, **Veille : page**, une étape à part entière 
 - **Jusqu'à six entités Home Assistant** de tout type (capteurs, météo, lumières, portes, prises, thermostats, volets,
   serrures, personnes...), sur deux rangs de trois. Une entité allumée ou ouverte colore son icône en couleur
   d'accent ; fumée, fuite ou alarme déclenchée la passent en rouge. Leurs noms et icônes sont ceux de Home Assistant, ou
-  les vôtres (options **Noms des entités** et **Noms et icônes** : « mdi:sofa Salon », « mdi:sofa », « Salon », ou
-  « - » pour aucun nom). Les icônes sont celles du jeu de Tessera, 359 icônes Material Design, dessinées avec
-  leur nom dans [la liste des icônes](https://github.com/maxTool/tessera_plugin/blob/main/docs/ICONES.md) ; une autre icône garde celle de l'entité.
-- **Couleurs**, dans le groupe du même nom : **Couleur de l'heure** ; **Couleur du jour et de la date** (à côté de
-  l'heure et sous la grande heure ; blanc, le défaut, avec la date en gris) ; **Fond des tuiles** (gris foncé, le défaut ; gris ;
-  teinte bleue ; teinte ambre ; aucun, le texte directement sur l'écran noir) ; **Couleur du texte des entités**, pour
-  la valeur et le nom (blanc, le défaut, avec le nom en gris ; ambre, bleu, vert, violet ou rouge). Ce sont des
-  couleurs du thème de Tessera, sombres derrière un texte clair, et non un sélecteur de couleur libre : un plugin ne
-  peut pas écrire une couleur à lui. Les tons d'état des icônes (actif, alerte) et la valeur rouge d'une alerte ne
-  changent pas. Les accords les moins lisibles sont le violet et le rouge sur une teinte bleue ou ambre.
-- **Des couleurs par tuile** : à la fin du champ de la tuile dans **Noms, icônes et couleurs**, après un `#`, la
-  couleur du texte puis, après `/`, celle du fond : « mdi:sofa Salon #ambre/bleu », « Garage #vert » (texte seul),
-  « #/aucun » (fond seul). Texte : blanc, ambre, bleu, vert, violet, rouge ; fond : carte, gris, bleu, ambre, aucun
-  (les mots anglais conviennent aussi). Une tuile sans couleur garde celles du groupe Couleurs. Les champs suivent
-  l'ordre des tuiles à l'écran, de gauche à droite, rang par rang.
+  les vôtres, avec leurs couleurs : voir [Icônes et couleurs](#icônes-et-couleurs).
+- **Des couleurs au choix** pour l'heure, le jour et la date, le texte et le fond des tuiles, réglées pour toutes les
+  tuiles ou tuile par tuile : voir [Icônes et couleurs](#icônes-et-couleurs).
 - **Spotify**, en lecture ou en pause : un bandeau en bas avec la pochette, le titre et l'artiste, une barre de progression entre
   les deux durées, et cinq touches utilisables sans réveiller l'écran : volume -, précédent, lecture/pause, suivant,
   volume +. Sans musique, le bandeau disparaît, l'heure passe en grands chiffres et les entités prennent le reste de
@@ -64,6 +52,57 @@ même page en proportion ; sur un petit écran (CYD), le bandeau musique occupe 
 4. Ajouter le plugin à un écran dans Tessera. L'écran recompile une fois.
 5. Dans les Réglages de l'écran, Veille : ajouter l'étape **Veille : page** et lui choisir le capteur
    **Tessera veille** (`sensor.tessera_veille`).
+
+## Icônes et couleurs
+
+Tout se règle dans Tessera, dans les options de l'étape **Veille : page** (Réglages de l'écran, Veille) : rien à
+changer dans Home Assistant.
+
+### Pour toutes les tuiles : le groupe Couleurs
+
+| Option | Choix | Par défaut |
+|---|---|---|
+| **Couleur de l'heure** | ambre, blanc, bleu, vert, violet, rouge | ambre |
+| **Couleur du jour et de la date** | blanc, ambre, bleu, vert, violet, rouge | blanc (la date en gris) |
+| **Fond des tuiles** | gris foncé (carte), gris, teinte bleue, teinte ambre, aucun | gris foncé |
+| **Couleur du texte des entités** (valeur et nom) | blanc, ambre, bleu, vert, violet, rouge | blanc (le nom en gris) |
+
+L'option **Couleurs**, hors du groupe, colore l'icône d'une entité allumée ou ouverte (accent) ou en alerte (rouge).
+
+### Tuile par tuile : le groupe Noms, icônes et couleurs
+
+Les champs **Entité 1** à **Entité 6** (`name_1` à `name_6`) suivent l'ordre des tuiles à l'écran, de gauche à droite,
+rang par rang. Chacun s'écrit, chaque partie étant facultative :
+
+```text
+mdi:<icône> <nom> #<texte>/<fond>
+```
+
+| Champ | Résultat |
+|---|---|
+| *(vide)* | le nom et l'icône de Home Assistant, les couleurs du groupe Couleurs |
+| `Séjour` | le nom « Séjour » |
+| `mdi:sofa Séjour` | l'icône canapé et le nom « Séjour » |
+| `mdi:sofa` | l'icône canapé, le nom de Home Assistant |
+| `-` | aucun nom (la valeur seule) |
+| `mdi:sofa Séjour #ambre/bleu` | icône, nom, texte ambre sur fond bleu |
+| `Garage #vert` | texte vert, fond du groupe Couleurs |
+| `#/aucun` | pas de fond, tout le reste inchangé |
+| `- #rouge` | aucun nom, valeur en rouge |
+
+- **Icônes** : les 359 du jeu de Tessera, dessinées avec leur nom dans
+  [la liste des icônes](https://github.com/maxTool/tessera_plugin/blob/main/docs/ICONES.md). Le préfixe `mdi:` est
+  obligatoire dans ce champ ; une icône hors de la liste garde celle de l'entité.
+- **Couleurs du texte** : blanc, ambre, bleu, vert, violet, rouge. **Fonds** : carte, gris, bleu, ambre, aucun. Les mots
+  anglais conviennent aussi (white, amber, blue, green, purple, red ; card, grey, none), en majuscules ou non.
+- Le `#` vient en dernier, précédé d'une espace ; un `#` au milieu d'un nom (« Chambre #2 ») fait partie du nom.
+- Une alerte garde sa valeur en rouge, et l'icône sa couleur d'état, quelle que soit la couleur choisie.
+
+### Lisibilité
+
+Ce sont des couleurs du thème de Tessera, sombres derrière un texte clair, et non un sélecteur de couleur libre : un
+plugin ne peut pas écrire une couleur à lui. Le texte blanc reste très lisible sur tous les fonds ; les accords les
+moins lisibles sont le violet et le rouge sur une teinte bleue ou ambre, et le bleu sur une teinte ambre.
 
 ## Bon à savoir
 

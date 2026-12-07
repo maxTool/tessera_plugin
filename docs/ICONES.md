@@ -1,14 +1,14 @@
 # Icônes de l'écran
 
-Les 359 icônes que l'écran Tessera sait afficher, celles du jeu de Tessera ([icons.h](../veille_v2/components/veille/icons.h)). Elles servent dans les options **Noms et icônes** (`name_1` à `name_6`) de Veille : page, devant le nom de l'entité :
+Les 359 icônes que l'écran Tessera sait afficher, celles du jeu de Tessera ([icons.h](../veille_v2/components/veille/icons.h)). Elles servent dans les options **Noms, icônes et couleurs** (`name_1` à `name_6`) de Veille : page, devant le nom de l'entité et ses couleurs éventuelles :
 
 ```text
 mdi:sofa Salon
 mdi:thermometer Extérieur
-mdi:ceiling-light
+mdi:ceiling-light #ambre/bleu
 ```
 
-Le préfixe `mdi:` est facultatif. Un nom absent de cette liste garde l'icône de l'entité dans Home Assistant.
+Le préfixe `mdi:` est nécessaire dans ce champ. Un nom absent de cette liste garde l'icône de l'entité dans Home Assistant. Le mode d'emploi complet, couleurs comprises : [Icônes et couleurs](../veille_v2/README.fr.md#icônes-et-couleurs).
 
 **Familles** : [Climat et air](#climat) · [Météo et ciel](#meteo) · [Énergie](#energie) · [Lumières](#lumieres) · [Ouvertures et volets](#ouvertures) · [Sécurité et alertes](#securite) · [Média et son](#media) · [Électroménager et maison](#maison) · [Personnes et lieux](#personnes) · [Interface et divers](#divers)
 
