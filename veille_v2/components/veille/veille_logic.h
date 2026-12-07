@@ -7,6 +7,7 @@
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <string>
 
@@ -553,6 +554,75 @@ inline CellColours cell_colours(const char *own) {
       c.ground = g.ground;
     }
   return c;
+}
+
+// ---- The order of the tiles ----
+
+// The option `tiles` (a list the person reorders by dragging its lines): one line per tile, in the order they stand on
+// the glass, left to right and row by row. A line names an entity by Home Assistant's name (the whole name or its
+// beginning, any case) or by its number in Home Assistant's order (1 to 6), then, after '=', the tile's own icon,
+// name and colours as own_of reads them: "Requêtes DNS = mdi:dns DNS #amber/blue", "Salon", "3 = - #red". The
+// entities no line names follow, in Home Assistant's order; a line that names no entity is left out.
+struct Arrangement {
+  int count = 0;
+  int from[MAX_ITEMS] = {};  // the entity (its place in Home Assistant's lists) each tile on the glass shows
+  int line[MAX_ITEMS] = {};  // the line of `tiles` it comes from, -1 for none
+};
+
+// What comes after the line's '=' (the tile's own icon, name and colours), "" without one.
+inline const char *own_part(const char *line) {
+  if (!line) return "";
+  const char *eq = std::strchr(line, '=');
+  if (!eq) return "";
+  ++eq;
+  while (*eq == ' ') ++eq;
+  return eq;
+}
+
+inline Arrangement arrange(const char *const *labels, int n, const char *const *lines, int m) {
+  Arrangement a;
+  if (n > MAX_ITEMS) n = MAX_ITEMS;
+  bool used[MAX_ITEMS] = {};
+  auto lower = [](std::string v) {
+    for (char &c : v)
+      if (c >= 'A' && c <= 'Z') c = static_cast<char>(c - 'A' + 'a');
+    return v;
+  };
+  auto trim = [](std::string v) {
+    const size_t first = v.find_first_not_of(' ');
+    return first == std::string::npos ? std::string() : v.substr(first, v.find_last_not_of(' ') - first + 1);
+  };
+  for (int j = 0; j < m && a.count < n; ++j) {
+    const char *line = lines[j] ? lines[j] : "";
+    const char *eq = std::strchr(line, '=');
+    const std::string ref = lower(trim(std::string(line, eq ? static_cast<size_t>(eq - line) : std::strlen(line))));
+    if (ref.empty()) continue;
+    int found = -1;
+    // A number: the entity's place in Home Assistant's order.
+    if (ref.find_first_not_of("0123456789") == std::string::npos && ref.size() <= 2) {
+      const int k = std::atoi(ref.c_str()) - 1;
+      if (k >= 0 && k < n && !used[k]) found = k;
+    }
+    // The whole name, then its beginning.
+    for (int pass = 0; pass < 2 && found < 0; ++pass)
+      for (int k = 0; k < n && found < 0; ++k) {
+        if (used[k]) continue;
+        const std::string name = lower(trim(labels[k] ? labels[k] : ""));
+        if (pass == 0 ? name == ref : name.compare(0, ref.size(), ref) == 0) found = k;
+      }
+    if (found < 0) continue;
+    used[found] = true;
+    a.from[a.count] = found;
+    a.line[a.count] = j;
+    ++a.count;
+  }
+  for (int k = 0; k < n; ++k)
+    if (!used[k]) {
+      a.from[a.count] = k;
+      a.line[a.count] = -1;
+      ++a.count;
+    }
+  return a;
 }
 
 }  // namespace esphome::veille

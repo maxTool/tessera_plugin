@@ -394,7 +394,41 @@ static void test_cell_colours() {
   CHECK(!c.has_text && !c.has_ground);
 }
 
+static void test_arrange() {
+  const char *labels[] = {"Requêtes DNS", "Requêtes DNS bloquées", "Salon", "Cuisine", "Core", "OS"};
+  // No line: Home Assistant's order.
+  Arrangement a = arrange(labels, 6, nullptr, 0);
+  CHECK(a.count == 6 && a.from[0] == 0 && a.from[5] == 5 && a.line[0] == -1);
+  // Lines move the tiles first, in their order; the rest follow in Home Assistant's order.
+  const char *lines[] = {"salon = mdi:sofa Séjour #amber/blue", "OS", "4"};
+  a = arrange(labels, 6, lines, 3);
+  CHECK(a.count == 6);
+  CHECK(a.from[0] == 2 && a.line[0] == 0);
+  CHECK(a.from[1] == 5 && a.line[1] == 1);
+  CHECK(a.from[2] == 3 && a.line[2] == 2);
+  CHECK(a.from[3] == 0 && a.from[4] == 1 && a.from[5] == 4 && a.line[3] == -1);
+  CHECK(std::string(own_part(lines[0])) == "mdi:sofa Séjour #amber/blue");
+  CHECK(std::string(own_part(lines[1])).empty());
+  // The whole name before a beginning: "Requêtes DNS" is the first, "Requêtes DNS b" the second.
+  const char *dns[] = {"Requêtes DNS b = Bloquées", "requêtes dns = Toutes"};
+  a = arrange(labels, 6, dns, 2);
+  CHECK(a.from[0] == 1 && a.from[1] == 0);
+  // A beginning takes the first entity not yet placed; a name used twice places it once.
+  const char *twice[] = {"Requêtes", "Requêtes", "Salon", "salon"};
+  a = arrange(labels, 6, twice, 4);
+  CHECK(a.from[0] == 0 && a.from[1] == 1 && a.from[2] == 2 && a.line[2] == 2 && a.from[3] == 3 && a.line[3] == -1);
+  // Lines that name nothing are left out; numbers out of range too.
+  const char *wrong[] = {"Garage = #red", "9", "", "= mdi:sofa", "0"};
+  a = arrange(labels, 6, wrong, 5);
+  CHECK(a.count == 6 && a.from[0] == 0 && a.line[0] == -1);
+  // Fewer entities than lines.
+  a = arrange(labels, 2, lines, 3);
+  CHECK(a.count == 2 && a.from[0] == 0 && a.from[1] == 1);
+  CHECK(own_part(nullptr)[0] == 0);
+}
+
 int main() {
+  test_arrange();
   test_cell_colours();
   test_colours();
   test_playing_4b();

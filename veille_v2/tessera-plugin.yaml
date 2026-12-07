@@ -3,7 +3,7 @@
 # for previous, play and pause, next and the volume, without waking the screen.
 # Every field: docs/MANIFEST.md of tessera-plugins. Words are keys into translations/en.json, part "app".
 id: veille
-version: 0.2.7
+version: 0.2.8
 # Font::DIGITS_LARGE, the time without music, came with the plugin API 0.29.
 api: "0.29"
 icon: monitor
@@ -102,14 +102,9 @@ savers:
           - { value: green, label: colour_green }
           - { value: purple, label: colour_purple }
           - { value: red, label: colour_red }
-      # The names under the values: all of them, or none (`names`); and each entity's own, by its place on the glass
-      # (in the order of the rows, left to right): an icon first if wanted ("mdi:sofa"), then a name; empty for Home
-      # Assistant's, "-" for none (veille_logic.h, own_of, name_for, icon_for). 12 options at most: the icon shares
-      # the name's field.
+      # The names under the values: all of them, or none (`names`); and the list `tiles`, one line a tile in the order
+      # of the glass, which the person reorders by dragging: Home Assistant's name of the entity (or its beginning, or
+      # its number), then after '=' its own icon, name and colours ("Salon = mdi:sofa Séjour #amber/blue";
+      # veille_logic.h, arrange, own_of, name_for, icon_for, cell_colours).
       - { id: names, kind: toggle, label: names, hint: names_hint, default: true }
-      - { id: name_1, kind: text, label: name_1, hint: name_hint, group: names_group }
-      - { id: name_2, kind: text, label: name_2, hint: name_hint, group: names_group }
-      - { id: name_3, kind: text, label: name_3, hint: name_hint, group: names_group }
-      - { id: name_4, kind: text, label: name_4, hint: name_hint, group: names_group }
-      - { id: name_5, kind: text, label: name_5, hint: name_hint, group: names_group }
-      - { id: name_6, kind: text, label: name_6, hint: name_hint, group: names_group }
+      - { id: tiles, kind: text, multiple: 6, label: tiles, hint: tiles_hint, group: names_group, default: [] }

@@ -15,7 +15,7 @@ One screensaver page for Tessera, **Veille: page**, a step of its own in the scr
   (amber, white, blue, green, purple or red).
 - **Up to six Home Assistant entities** of any kind (sensors, weather, lights, doors, switches, thermostats, covers,
   locks, people...), two rows of three. An entity that is on or open lights its icon in the accent colour; smoke, a
-  leak or a triggered alarm turns it red. Their names and icons are Home Assistant's, or your own with their colours: see [Icons and colours](#icons-and-colours).
+  leak or a triggered alarm turns it red. Their names and icons are Home Assistant's, or your own with their colours, in the order you choose: see [Icons and colours](#icons-and-colours).
 - **Colours of your choice** for the time, the weekday and the date, the tiles' text and ground, for all tiles or
   tile by tile: see [Icons and colours](#icons-and-colours).
 - **Spotify**, while it plays or pauses: a band at the bottom with the cover, the title and the artist, a bar of where the track
@@ -66,26 +66,33 @@ to change in Home Assistant.
 
 The option **Colours**, outside the group, colours the icon of an entity that is on or open (accent) or in alert (red).
 
-### Tile by tile: the group Names, icons and colours
+### Tile by tile, and their order: the list Tiles
 
-The fields **Entity 1** to **Entity 6** (`name_1` to `name_6`) follow the order of the tiles on the glass, left to
-right, row by row. Each is written as follows, every part optional:
+In the group **Names, icons and colours**, the list **Tiles, in order** has one line a tile, in the order of the screen
+(left to right, row by row). **Drag the lines to reorder the tiles.** Each line is written:
 
 ```text
-mdi:<icon> <name> #<text>/<ground>
+<entity> = mdi:<icon> <name> #<text>/<ground>
 ```
 
-| Field | Result |
+- **`<entity>`** names the entity by its name in Home Assistant, whole or its beginning, any case (`Living room`,
+  `dns queries`, `Door`), or by its number in Home Assistant's order (`1` to `6`, the order of the screen while the
+  list is empty). The whole name comes before a beginning: "DNS queries" is that entity even when "DNS queries
+  blocked" exists.
+- After **`=`**, everything is optional: the icon, the name shown, the colours. A line without `=` only moves the tile.
+- The entities without a line follow, in Home Assistant's order; a line that names no entity is left out.
+
+| Line | Result |
 |---|---|
-| *(empty)* | Home Assistant's name and icon, the colours of the group Colours |
-| `Living room` | the name "Living room" |
-| `mdi:sofa Living room` | the sofa icon and the name "Living room" |
-| `mdi:sofa` | the sofa icon, Home Assistant's name |
-| `-` | no name (the value alone) |
-| `mdi:sofa Living room #amber/blue` | icon, name, amber text on a blue ground |
-| `Garage #green` | green text, the ground of the group Colours |
-| `#/none` | no ground, everything else as it was |
-| `- #red` | no name, the value in red |
+| `Living room` | the Living room tile at this place, nothing else changed |
+| `Living room = Lounge` | the name "Lounge" |
+| `Living room = mdi:sofa Lounge` | the sofa icon and the name "Lounge" |
+| `Living room = mdi:sofa` | the sofa icon, Home Assistant's name |
+| `Living room = -` | no name (the value alone) |
+| `Living room = mdi:sofa Lounge #amber/blue` | icon, name, amber text on a blue ground |
+| `Garage = #green` | green text, the ground of the group Colours |
+| `3 = #/none` | Home Assistant's 3rd entity, no ground |
+| `Door = - #red` | no name, the value in red |
 
 - **Icons**: the 359 of Tessera's set, drawn with their names in
   [the list of icons](https://github.com/maxTool/tessera_plugin/blob/main/docs/ICONES.md) (in French). The `mdi:` prefix

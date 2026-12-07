@@ -92,13 +92,13 @@ def main():
         '# Icônes de l\'écran',
         '',
         f'Les {len(names)} icônes que l\'écran Tessera sait afficher, celles du jeu de Tessera '
-        '([icons.h](../veille_v2/components/veille/icons.h)). Elles servent dans les options **Noms, icônes et couleurs** '
-        '(`name_1` à `name_6`) de Veille : page, devant le nom de l\'entité et ses couleurs éventuelles :',
+        '([icons.h](../veille_v2/components/veille/icons.h)). Elles servent dans la liste **Tuiles, dans l\'ordre** '
+        '(groupe Noms, icônes et couleurs) de Veille : page, après le `=` de la ligne d\'une tuile :',
         '',
         '```text',
-        'mdi:sofa Salon',
-        'mdi:thermometer Extérieur',
-        'mdi:ceiling-light #ambre/bleu',
+        'Salon = mdi:sofa Séjour',
+        'Extérieur = mdi:thermometer',
+        'Lampe = mdi:ceiling-light #ambre/bleu',
         '```',
         '',
         'Le préfixe `mdi:` est nécessaire dans ce champ. Un nom absent de cette liste garde l\'icône de l\'entité dans '

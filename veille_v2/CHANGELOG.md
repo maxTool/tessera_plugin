@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.8
+- The tiles are reordered in Tessera: the six fields **Entity 1** to **Entity 6** become one list **Tiles, in order**,
+  whose lines are dragged. Each line names the entity (its Home Assistant name, its beginning or its number), then
+  after `=` its icon, name and colours: "Living room = mdi:sofa Lounge #amber/blue".
+- To do after the update: the old fields Entity 1 to 6 are no longer read; copy their settings into the list, one line
+  a tile.
+
 ## 0.2.7
 - Three more tile grounds: a green, purple and red tint, in the option **Tile ground** and at the end of a tile's
   field ("#white/green", "#/purple", "#amber/red"). Before, these words left the ground as it was.

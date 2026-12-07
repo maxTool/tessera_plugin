@@ -76,13 +76,8 @@
     "text_colour_hint": "La valeur et le nom de chaque entité. Blanc garde le nom en gris. Une alerte reste en rouge.",
     "names": "Noms des entités",
     "names_hint": "Le nom sous chaque valeur. Désactivé : les valeurs seules.",
-    "names_group": "Noms, icônes et couleurs",
-    "name_hint": "Un nom, précédé d'une icône du jeu de Tessera si vous voulez (« mdi:sofa Salon »), ou un tiret (-) pour aucun nom ; les couleurs à la fin après # (« #ambre/bleu » : texte, puis tuile). Vide : celui de Home Assistant.",
-    "name_1": "Entité 1 (en haut à gauche)",
-    "name_2": "Entité 2 (en haut au milieu)",
-    "name_3": "Entité 3 (en haut à droite)",
-    "name_4": "Entité 4 (en bas à gauche)",
-    "name_5": "Entité 5 (en bas au milieu)",
-    "name_6": "Entité 6 (en bas à droite)"
+    "tiles": "Tuiles, dans l'ordre",
+    "tiles_hint": "Une ligne par tuile, dans l'ordre de l'écran ; glisser les lignes pour réordonner. Le nom Home Assistant (ou son début), puis = et une icône, un nom, des couleurs : « Salon = mdi:sofa Séjour #ambre/bleu ».",
+    "names_group": "Noms, icônes et couleurs"
   }
 }

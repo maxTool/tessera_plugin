@@ -76,13 +76,8 @@
     "text_colour_hint": "The value and the name of each entity. White keeps the name in grey. An alert stays red.",
     "names": "Entity names",
     "names_hint": "The name under each value. Off: the values alone.",
-    "names_group": "Names, icons and colours",
-    "name_hint": "A name, an icon of Tessera's set first if you like (\"mdi:sofa Living room\"), or a dash (-) for no name; colours last after # (\"#amber/blue\": text, then tile). Empty: Home Assistant's.",
-    "name_1": "Entity 1 (top left)",
-    "name_2": "Entity 2 (top middle)",
-    "name_3": "Entity 3 (top right)",
-    "name_4": "Entity 4 (bottom left)",
-    "name_5": "Entity 5 (bottom middle)",
-    "name_6": "Entity 6 (bottom right)"
+    "tiles": "Tiles, in order",
+    "tiles_hint": "One line a tile, in the order of the screen; drag the lines to reorder. Home Assistant's name (or its beginning), then = and an icon, a name, colours: \"Living room = mdi:sofa Lounge #amber/blue\".",
+    "names_group": "Names, icons and colours"
   }
 }

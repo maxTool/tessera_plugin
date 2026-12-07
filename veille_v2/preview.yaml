@@ -53,7 +53,7 @@ savers:
         media_muted: true
   - saver: page
     name: No music, six entities, names and icons of my own, one without a name
-    options: { name_1: "mdi:sofa Séjour", name_2: "mdi:ceiling-light", name_5: "-" }
+    options: { tiles: ["Salon = mdi:sofa Séjour", "Lampe = mdi:ceiling-light", "Chambre", "Cuisine", "Extérieur = -"] }
     data:
       state: "6"
       name: Tessera veille
@@ -157,8 +157,8 @@ savers:
         player: media_player.spotify_maxime
         media_state: idle
   - saver: page
-    name: Colours of each entity, written in its name option
-    options: { name_1: "#blanc/vert", name_2: "mdi:ceiling-light Lampe #ambre/violet", name_3: "#bleu/bleu", name_4: "#Red/Amber", name_5: "#/rouge", name_6: "Garage #vert" }
+    name: Tiles reordered from the list, each with its colours
+    options: { tiles: ["Garage = #vert", "Salon = #blanc/vert", "lampe = mdi:ceiling-light Lampe #ambre/violet", "3 = #bleu/bleu", "Porte = #Red/Amber", "Extérieur = #/rouge"] }
     data:
       state: "6"
       name: Tessera veille

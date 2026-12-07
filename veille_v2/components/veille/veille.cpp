@@ -94,13 +94,17 @@ class PageSaver : public tessera::Saver {
 
   void show(const tessera::SaverContext &c) override {
     colours_ = c.options["colours"] | true;
-    // The names under the values: on or off, and each place's own (the options are gone after show(): copy them).
+    // The names under the values: on or off; and the list `tiles`, the order of the tiles with each one's own icon,
+    // name and colours (veille_logic.h, arrange). The options are gone after show(): copy them.
     names_ = c.options["names"] | true;
-    for (int i = 0; i < MAX_ITEMS; ++i) {
-      char key[12];
-      std::snprintf(key, sizeof(key), "name_%d", i + 1);
-      std::snprintf(own_names_[i], sizeof(own_names_[i]), "%s", c.options[key] | "");
-    }
+    JsonArrayConst tiles = c.options["tiles"];
+    line_count_ = 0;
+    if (!tiles.isNull())
+      for (JsonVariantConst v : tiles) {
+        if (line_count_ >= MAX_ITEMS) break;
+        std::snprintf(lines_[line_count_], sizeof(lines_[0]), "%s", v | "");
+        ++line_count_;
+      }
     // The volume keys show whenever the player has a volume (the option `volume` went in 0.2.5, for date_colour:
     // a saver has 12 options at most).
     // The tiles' ground and words (group Colours): by default the card, the value in INK and the name in MUTED.
@@ -230,7 +234,18 @@ class PageSaver : public tessera::Saver {
       place(music, n);
     }
     paint_weather();
-    for (int i = 0; i < page_.shown; ++i) paint_cell(i, labels[i] | "", values[i] | "", icons[i] | "", tones[i] | "");
+    // The tiles in the order of the list `tiles`, each with the own part of its line ("= mdi:sofa Salon #amber").
+    const char *names[MAX_ITEMS] = {};
+    const char *lines[MAX_ITEMS] = {};
+    for (int k = 0; k < n; ++k) names[k] = labels[k] | "";
+    for (int j = 0; j < line_count_; ++j) lines[j] = lines_[j];
+    const Arrangement order = arrange(names, n, lines, line_count_);
+    for (int i = 0; i < page_.shown && i < order.count; ++i) {
+      const int k = order.from[i];
+      std::snprintf(own_names_[i], sizeof(own_names_[i]), "%s",
+                    order.line[i] >= 0 ? own_part(lines_[order.line[i]]) : "");
+      paint_cell(i, names[k], values[k] | "", icons[k] | "", tones[k] | "");
+    }
     if (n == 0) {
       // No entity yet: the sensor is new, or no entity carries the label. Say what to do, under the clock.
       ui::set_text(message_, plugin_->text(data["wait"].isNull() ? "panel_empty" : "panel_waiting"));
@@ -639,7 +654,9 @@ class PageSaver : public tessera::Saver {
   Metrics metrics_;
   Page page_;
   bool names_ = true;
-  char own_names_[MAX_ITEMS][65] = {};  // the options name_1 to name_6: a text of at most 64 characters
+  char lines_[MAX_ITEMS][65] = {};      // the lines of the option `tiles`: a text of at most 64 characters each
+  int line_count_ = 0;
+  char own_names_[MAX_ITEMS][65] = {};  // each tile's own icon, name and colours, by its place on the glass
   bool colours_ = true, music_ = false, playing_ = false, muted_ = false;
   Ground ground_ = Ground::CARD;
   Hue text_hue_ = Hue::WHITE;

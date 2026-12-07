@@ -16,7 +16,7 @@ Une page de veille pour Tessera, **Veille : page**, une étape à part entière 
 - **Jusqu'à six entités Home Assistant** de tout type (capteurs, météo, lumières, portes, prises, thermostats, volets,
   serrures, personnes...), sur deux rangs de trois. Une entité allumée ou ouverte colore son icône en couleur
   d'accent ; fumée, fuite ou alarme déclenchée la passent en rouge. Leurs noms et icônes sont ceux de Home Assistant, ou
-  les vôtres, avec leurs couleurs : voir [Icônes et couleurs](#icônes-et-couleurs).
+  les vôtres, avec leurs couleurs, dans l'ordre de votre choix : voir [Icônes et couleurs](#icônes-et-couleurs).
 - **Des couleurs au choix** pour l'heure, le jour et la date, le texte et le fond des tuiles, réglées pour toutes les
   tuiles ou tuile par tuile : voir [Icônes et couleurs](#icônes-et-couleurs).
 - **Spotify**, en lecture ou en pause : un bandeau en bas avec la pochette, le titre et l'artiste, une barre de progression entre
@@ -69,26 +69,45 @@ changer dans Home Assistant.
 
 L'option **Couleurs**, hors du groupe, colore l'icône d'une entité allumée ou ouverte (accent) ou en alerte (rouge).
 
-### Tuile par tuile : le groupe Noms, icônes et couleurs
+### Tuile par tuile, et leur ordre : la liste Tuiles
 
-Les champs **Entité 1** à **Entité 6** (`name_1` à `name_6`) suivent l'ordre des tuiles à l'écran, de gauche à droite,
-rang par rang. Chacun s'écrit, chaque partie étant facultative :
+Dans le groupe **Noms, icônes et couleurs**, la liste **Tuiles, dans l'ordre** a une ligne par tuile, dans l'ordre de
+l'écran (de gauche à droite, rang par rang). **Glissez les lignes pour réordonner les tuiles.** Chaque ligne s'écrit :
 
 ```text
-mdi:<icône> <nom> #<texte>/<fond>
+<entité> = mdi:<icône> <nom> #<texte>/<fond>
 ```
 
-| Champ | Résultat |
+- **`<entité>`** désigne l'entité par son nom dans Home Assistant, en entier ou par son début, majuscules ou non
+  (`Salon`, `requêtes dns`, `Porte`), ou par son numéro dans l'ordre de Home Assistant (`1` à `6`, l'ordre de l'écran
+  quand la liste est vide). Le nom entier l'emporte sur un début : « Requêtes DNS » vise cette entité-là, même si
+  « Requêtes DNS bloquées » existe.
+- Après **`=`**, tout est facultatif : l'icône, le nom affiché, les couleurs. Une ligne sans `=` déplace seulement la
+  tuile.
+- Les entités sans ligne suivent, dans l'ordre de Home Assistant ; une ligne qui ne désigne aucune entité est
+  ignorée.
+
+| Ligne | Résultat |
 |---|---|
-| *(vide)* | le nom et l'icône de Home Assistant, les couleurs du groupe Couleurs |
-| `Séjour` | le nom « Séjour » |
-| `mdi:sofa Séjour` | l'icône canapé et le nom « Séjour » |
-| `mdi:sofa` | l'icône canapé, le nom de Home Assistant |
-| `-` | aucun nom (la valeur seule) |
-| `mdi:sofa Séjour #ambre/bleu` | icône, nom, texte ambre sur fond bleu |
-| `Garage #vert` | texte vert, fond du groupe Couleurs |
-| `#/aucun` | pas de fond, tout le reste inchangé |
-| `- #rouge` | aucun nom, valeur en rouge |
+| `Salon` | la tuile Salon à cette place, sans autre changement |
+| `Salon = Séjour` | le nom « Séjour » |
+| `Salon = mdi:sofa Séjour` | l'icône canapé et le nom « Séjour » |
+| `Salon = mdi:sofa` | l'icône canapé, le nom de Home Assistant |
+| `Salon = -` | aucun nom (la valeur seule) |
+| `Salon = mdi:sofa Séjour #ambre/bleu` | icône, nom, texte ambre sur fond bleu |
+| `Garage = #vert` | texte vert, fond du groupe Couleurs |
+| `3 = #/aucun` | la 3e entité de Home Assistant, sans fond |
+| `Porte = - #rouge` | aucun nom, valeur en rouge |
+
+Exemple, pour mettre la température en premier et les trois réseaux à la fin :
+
+```text
+Température = mdi:thermometer Salon #ambre
+Requêtes DNS = mdi:dns DNS #ambre/bleu
+Core = mdi:check-network-outline Core
+Supervisor = mdi:check-network-outline Supervisor
+OS = mdi:check-network-outline OS
+```
 
 - **Icônes** : les 359 du jeu de Tessera, dessinées avec leur nom dans
   [la liste des icônes](https://github.com/maxTool/tessera_plugin/blob/main/docs/ICONES.md). Le préfixe `mdi:` est

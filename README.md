@@ -50,7 +50,7 @@ Le plugin se trouve dans un sous-dossier : dans Tessera, onglet **Plugins**, ajo
 ## Icônes
 
 [`docs/ICONES.md`](docs/ICONES.md) montre les 359 icônes que l'écran sait afficher, dessinées avec leur nom, par
-famille : celles à écrire dans les options **Noms, icônes et couleurs** de Veille : page (`mdi:sofa Salon #ambre`). Le mode d'emploi des icônes et des couleurs est dans [`veille_v2/README.fr.md`](veille_v2/README.fr.md#icônes-et-couleurs).
+famille : celles à écrire dans les options **Noms, icônes et couleurs** de Veille : page (`Salon = mdi:sofa Séjour #ambre`). Le mode d'emploi des icônes et des couleurs est dans [`veille_v2/README.fr.md`](veille_v2/README.fr.md#icônes-et-couleurs).
 
 ## Développement
 
