@@ -168,6 +168,10 @@ teinte sombre de ces couleurs).
 
 ## Bon à savoir
 
+- Un **calendrier** (`calendar.*`) qui porte l'étiquette montre son prochain événement sur deux lignes : le jour et
+  l'heure en haut (« 16:00 » aujourd'hui, « Demain 16:00 », « mer. 9 16:00 », le jour seul pour une journée
+  entière), son texte en dessous ; « Aucun RDV » sans événement. Pas besoin d'un capteur à part.
+
 - Un écran de veille de plugin ne lit qu'une seule entité : c'est pourquoi Home Assistant regroupe tout dans un
   capteur. Ses attributs `labels`, `values`, `icons` et `tones` portent une ligne par entité, `player` et les
   attributs `media_*` le lecteur Spotify.

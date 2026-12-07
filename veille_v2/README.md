@@ -149,6 +149,10 @@ amber or green tint, and blue on an amber tint. The green, purple and red tints 
 
 ## Good to know
 
+- A **calendar** (`calendar.*`) carrying the label shows its next event on two lines: the day and the time above
+  ("16:00" today, "Demain 16:00", "mer. 9 16:00", the day alone for a whole day), its text under them; "Aucun RDV"
+  without one. No sensor of your own needed.
+
 - A screensaver of a plugin reads one entity only. That is why Home Assistant gathers everything in one sensor: its
   attributes `labels`, `values`, `icons` and `tones` hold one line per entity, and `player` and the `media_*`
   attributes the Spotify player.

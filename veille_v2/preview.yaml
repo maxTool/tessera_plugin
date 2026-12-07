@@ -54,16 +54,16 @@ savers:
         media_features: 17467
         media_muted: true
   - saver: page
-    name: No music, six entities, names and icons of my own, one without a name
+    name: No music, six entities, names and icons of my own, one without a name, a calendar
     options: { tiles: ["Salon = mdi:sofa Séjour", "Lampe = mdi:ceiling-light", "Chambre", "Cuisine", "Extérieur = -"] }
     data:
       state: "6"
       name: Tessera veille
       entity: sensor.tessera_veille
       attributes:
-        labels: [Salon, Lampe salon, Chambre, Cuisine, Extérieur, Porte d'entrée]
-        values: ["21,5 °C", Allumée, "19 °C", Éteinte, "8,2 °C", Fermée]
-        icons: [thermometer, lightbulb, thermometer, lightbulb, thermometer, door-closed]
+        labels: [Salon, Lampe salon, Chambre, Cuisine, Extérieur, Kiné]
+        values: ["21,5 °C", Allumée, "19 °C", Éteinte, "8,2 °C", "16:00"]
+        icons: [thermometer, lightbulb, thermometer, lightbulb, thermometer, calendar]
         tones: ["", "on", "", "", "", ""]
         weather: [sunny, "24 °C", "41 %", ""]
         player: media_player.spotify_maxime

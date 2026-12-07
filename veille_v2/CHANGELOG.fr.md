@@ -3,6 +3,9 @@
 ## 0.3.1
 - Les valeurs des tuiles étroites prennent la plus grande police qui tient, comme les larges (plus de petites valeurs
   dans des tuiles hautes), et les tuiles d'un même rang partagent la même taille de valeur.
+- Un calendrier qui porte l'étiquette montre son prochain événement sur deux lignes : le jour et l'heure en haut
+  (« 16:00 » aujourd'hui, « Demain 16:00 », « mer. 9 16:00 »), son texte en dessous. Recopier
+  `homeassistant/custom_templates/tessera_veille.jinja`.
 
 ## 0.3.0
 - Des couleurs selon l'état : à la fin de la ligne d'une tuile, des règles `; condition #texte/fond`, la première vraie

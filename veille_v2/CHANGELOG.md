@@ -3,6 +3,9 @@
 ## 0.3.1
 - The values of narrow cells take the largest font that fits, as the wide ones do (no more small values in high
   cells), and the cells of a row share one size of value.
+- A calendar carrying the label shows its next event on two lines: the day and the time above ("16:00" today,
+  "Demain 16:00", "mer. 9 16:00"), its text under them. Copy `homeassistant/custom_templates/tessera_veille.jinja`
+  again.
 
 ## 0.3.0
 - Colours by state: at the end of a tile's line, rules `; condition #text/ground`, the first that holds winning.

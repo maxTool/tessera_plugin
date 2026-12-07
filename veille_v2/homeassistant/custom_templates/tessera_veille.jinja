@@ -135,6 +135,28 @@
     {#- La valeur -#}
     {%- if s in ['unavailable', 'unknown'] -%}
       {%- set valeur = '-' -%}
+    {%- elif domaine == 'calendar' -%}
+      {#- Un calendrier : son prochain événement (ou celui en cours) sur deux lignes, la date et l'heure en valeur
+          (« 16:00 » aujourd'hui, « Demain 16:00 », « mer. 9 16:00 » ; le jour seul pour une journée entière), son
+          texte en nom (« Kiné »). Sans événement : « Aucun RDV » et le nom du calendrier. -#}
+      {%- set msg = state_attr(id, 'message') -%}
+      {%- if msg -%}
+        {%- set ts = as_timestamp(state_attr(id, 'start_time'), 0) -%}
+        {%- set jour = ts | timestamp_custom('%Y-%m-%d') -%}
+        {%- set heure = '' if state_attr(id, 'all_day') else ts | timestamp_custom('%H:%M') -%}
+        {%- set jours = ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'] -%}
+        {%- if jour == now().strftime('%Y-%m-%d') -%}
+          {%- set valeur = heure or "Aujourd'hui" -%}
+        {%- elif jour == (now() + timedelta(days=1)).strftime('%Y-%m-%d') -%}
+          {%- set valeur = ('Demain ' ~ heure) | trim -%}
+        {%- else -%}
+          {%- set valeur = (jours[ts | timestamp_custom('%w') | int] ~ ' ' ~ (ts | timestamp_custom('%d') | int) ~ ' '
+                            ~ heure) | trim -%}
+        {%- endif -%}
+        {%- set nom = msg -%}
+      {%- else -%}
+        {%- set valeur = 'Aucun RDV' -%}
+      {%- endif -%}
     {%- elif domaine == 'climate' and state_attr(id, 'current_temperature') is not none -%}
       {%- set valeur = veille_nombre(state_attr(id, 'current_temperature')) ~ ' °C' -%}
     {%- elif domaine == 'weather' and state_attr(id, 'temperature') is not none -%}
