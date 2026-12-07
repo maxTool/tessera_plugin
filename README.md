@@ -47,6 +47,11 @@ Le plugin se trouve dans un sous-dossier : dans Tessera, onglet **Plugins**, ajo
 > Toutes les versions gardent l'identifiant de plugin `veille` (un identifiant ne change jamais : les écrans et les
 > réglages de veille le référencent). N'installer qu'**un seul** dossier de version à la fois sur un même Tessera.
 
+## Icônes
+
+[`docs/ICONES.md`](docs/ICONES.md) montre les 359 icônes que l'écran sait afficher, dessinées avec leur nom, par
+famille : celles à écrire dans les options **Noms et icônes** de Veille : page (`mdi:sofa Salon`).
+
 ## Développement
 
 Outils et règles : dépôt [tessera-plugins](https://github.com/MaxGramser/tessera-plugins), à cloner à côté de celui-ci

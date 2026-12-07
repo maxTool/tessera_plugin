@@ -17,9 +17,8 @@ Une page de veille pour Tessera, **Veille : page**, une étape à part entière 
   serrures, personnes...), sur deux rangs de trois. Une entité allumée ou ouverte colore son icône en couleur
   d'accent ; fumée, fuite ou alarme déclenchée la passent en rouge. Leurs noms et icônes sont ceux de Home Assistant, ou
   les vôtres (options **Noms des entités** et **Noms et icônes** : « mdi:sofa Salon », « mdi:sofa », « Salon », ou
-  « - » pour aucun nom). Les icônes sont celles du jeu de Tessera, 359 icônes Material Design : la liste est dans
-  [tile_icon_names.h](https://github.com/MaxGramser/homeassistant_espscreen/blob/main/components/smart_display/tile_icon_names.h) ;
-  une autre icône garde celle de l'entité.
+  « - » pour aucun nom). Les icônes sont celles du jeu de Tessera, 359 icônes Material Design, dessinées avec
+  leur nom dans [la liste des icônes](https://github.com/maxTool/tessera_plugin/blob/main/docs/ICONES.md) ; une autre icône garde celle de l'entité.
 - **Spotify**, en lecture ou en pause : un bandeau en bas avec la pochette, le titre et l'artiste, une barre de progression entre
   les deux durées, et cinq touches utilisables sans réveiller l'écran : volume -, précédent, lecture/pause, suivant,
   volume +. Sans musique, le bandeau disparaît, l'heure passe en grands chiffres et les entités prennent le reste de
