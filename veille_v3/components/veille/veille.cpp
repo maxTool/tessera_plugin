@@ -1,0 +1,714 @@
+#include "veille.h"
+#include "icons.h"
+#include "veille_logic.h"
+#include <algorithm>
+#include <cstdio>
+#include <cstring>
+#include <string>
+
+namespace esphome::veille {
+
+using tessera::Font;
+using tessera::Tone;
+namespace ui = tessera::ui;
+
+// =====================================================================================================================
+// The page: one step of its own (plugin API 0.14), drawn as design/v1 track A "Bandeau" for the Waveshare
+// ESP32-S3-Touch-LCD-4B (480x480), and laid out in proportion on any other glass (veille_logic.h, layout()).
+//
+// Its entity is the sensor of homeassistant/packages/tessera_veille.yaml. A saver reads one entity only, so the sensor
+// carries everything: the entities the person picked (by the label "Tessera veille"), as four lists of the same
+// length, `labels`, `values`, `icons` and `tones`; and the Spotify player it follows, in `player` and the `media_*`
+// attributes.
+//
+// While the player plays or pauses: the time and the date at the top, the weather on one line beside them, up to six
+// entities in rows that follow their number (veille_logic.h, place_grid), and the band of the music at the bottom (the title and the artist, where the track stands, five keys that work without
+// waking the screen). Otherwise: the time in large digits and the entities over the rest of the glass.
+//
+// The time stands on two flip cards, as Tessera's flip_clock draws it (design/v2): the hours and the minutes each on a
+// card, a black hinge across its middle, and a dot between the cards, lit in the even seconds. The digits and the dot
+// take the colour of the option `clock_colour`, a role of the theme (role_of).
+//
+// The cover: a step of its own may show Home Assistant's pictures of its own entity, and a picture Home Assistant
+// serves under /api/image_proxy/ is one. Spotify's own (/api/media_player_proxy/...) is not, so the package of
+// homeassistant/ copies it into the template image `image.tessera_veille_pochette`, and the sensor sends that image's
+// token in two halves (`cover_a`, `cover_b`). The saver builds the address (cover_address) with a mark of the track,
+// so a new track is a new address. Without it (no player, no cover, a board without pictures) the place shows the mark
+// of the music.
+// =====================================================================================================================
+
+// Icons of Tessera's set.
+constexpr uint32_t ICON_PLAY = 0xF040A, ICON_PAUSE = 0xF03E4, ICON_NEXT = 0xF04AD, ICON_PREVIOUS = 0xF04AE,
+                   ICON_VOLUME_UP = 0xF075D, ICON_VOLUME_DOWN = 0xF075E, ICON_MUTED = 0xF0581, ICON_SPOTIFY = 0xF04C7,
+                   ICON_MUSIC = 0xF075A;
+
+// A colour of the options `clock_colour` and `text_colour` (veille_logic.h, hue_of), as a role of the theme and a
+// tone (red is the alert's tone, the only red a saver may take). Never a colour as a number.
+struct ClockColour {
+  theme::Role role = theme::MARK_AMBER;
+  Tone tone = Tone::NORMAL;
+};
+static ClockColour role_of(Hue hue) {
+  switch (hue) {
+    case Hue::WHITE: return {theme::INK, Tone::NORMAL};
+    case Hue::BLUE: return {theme::ACCENT, Tone::NORMAL};
+    case Hue::GREEN: return {theme::MARK_GREEN, Tone::NORMAL};
+    case Hue::PURPLE: return {theme::MARK_PURPLE, Tone::NORMAL};
+    case Hue::RED: return {theme::INK, Tone::ALERT};
+    case Hue::AMBER: break;
+  }
+  return {theme::MARK_AMBER, Tone::NORMAL};
+}
+
+// The ground of the entities' tiles (option `tile_colour`, veille_logic.h, ground_of): roles of the dark look a saver
+// is drawn in, each dark enough for the light words over it. NONE leaves the tile clear on the black glass.
+// The theme has no dark green, purple or red tint: those grounds are its marks (MARK_GREEN, MARK_PURPLE, BAUHAUS_RED)
+// at GROUND_TINT over the black glass, dark enough for the light words over them (ground_opa).
+static theme::Role ground_role(Ground ground) {
+  switch (ground) {
+    case Ground::RAISED: return theme::RAISED;
+    case Ground::BLUE: return theme::ACCENT_TINT;
+    case Ground::AMBER: return theme::AMBER_TRACK;
+    case Ground::GREEN: return theme::MARK_GREEN;
+    case Ground::PURPLE: return theme::MARK_PURPLE;
+    case Ground::RED: return theme::BAUHAUS_RED;
+    case Ground::CARD:
+    case Ground::NONE: break;
+  }
+  return theme::CARD;
+}
+constexpr lv_opa_t GROUND_TINT = LV_OPA_30;
+static lv_opa_t ground_opa(Ground ground) {
+  switch (ground) {
+    case Ground::NONE: return LV_OPA_TRANSP;
+    case Ground::GREEN:
+    case Ground::PURPLE:
+    case Ground::RED: return GROUND_TINT;
+    default: return LV_OPA_COVER;
+  }
+}
+
+class PageSaver : public tessera::Saver {
+ public:
+  explicit PageSaver(tessera::Plugin *plugin) : plugin_(plugin) {}
+
+  void show(const tessera::SaverContext &c) override {
+    colours_ = c.options["colours"] | true;
+    // The names under the values: on or off; and the list `tiles`, the order of the tiles with each one's own icon,
+    // name and colours (veille_logic.h, arrange). The options are gone after show(): copy them.
+    names_ = c.options["names"] | true;
+    JsonArrayConst tiles = c.options["tiles"];
+    line_count_ = 0;
+    if (!tiles.isNull())
+      for (JsonVariantConst v : tiles) {
+        if (line_count_ >= MAX_ITEMS) break;
+        std::snprintf(lines_[line_count_], sizeof(lines_[0]), "%s", v | "");
+        ++line_count_;
+      }
+    // The volume keys show whenever the player has a volume (the option `volume` went in 0.2.5, for date_colour:
+    // a saver has 12 options at most).
+    // The tiles' ground and words (group Colours): by default the card, the value in INK and the name in MUTED.
+    ground_ = ground_of(c.options["tile_colour"] | "none");
+    text_hue_ = hue_of(c.options["text_colour"] | "white", Hue::WHITE);
+    metrics_ = metrics_of(c.width, c.height);
+    const Metrics &m = metrics_;
+
+    // The header: two flip cards, each with its digits and the hinge over them (a child made after the digits lies
+    // over them), the dot between the cards, and AM or PM of a 12-hour clock at the foot of the minutes' card.
+    const ClockColour colour = role_of(hue_of(c.options["clock_colour"] | "white", Hue::WHITE));
+    for (int i = 0; i < 2; ++i) {
+      cards_[i] = ui::block(c.parent, theme::CARD);
+      lv_obj_set_style_radius(cards_[i], m.small, 0);
+      digits_[i] = ui::label(cards_[i], Font::DIGITS, colour.role);
+      ui::set_tone(digits_[i], colour.tone, colour.role);
+      lv_obj_set_style_text_align(digits_[i], LV_TEXT_ALIGN_CENTER, 0);
+      hinges_[i] = ui::block(cards_[i], theme::CAMERA_PAGE);  // black in both looks, as flip_clock's
+      lv_obj_set_style_radius(hinges_[i], 0, 0);
+    }
+    dot_ = ui::block(c.parent, colour.role);
+    ui::set_fill(dot_, colour.tone, colour.role);
+    lv_obj_set_style_radius(dot_, LV_RADIUS_CIRCLE, 0);
+    suffix_ = ui::label(c.parent, Font::BODY, theme::MUTED);
+    lv_obj_set_style_text_align(suffix_, LV_TEXT_ALIGN_RIGHT, 0);
+    weekday_ = ui::label(c.parent, Font::BODY_LARGE, theme::INK);
+    lv_obj_set_style_text_align(weekday_, LV_TEXT_ALIGN_RIGHT, 0);
+    // The weekday and the date (option date_colour): white by default, the weekday in INK and the date in MUTED, as
+    // before; else both in the person's colour, with the music beside the time and without under the large time.
+    const Hue date_hue = hue_of(c.options["date_colour"] | "white", Hue::WHITE);
+    const ClockColour date_colour = role_of(date_hue);
+    date_ = ui::label(c.parent, Font::BODY_LARGE, theme::MUTED);
+    if (date_hue != Hue::WHITE) {
+      ui::set_tone(weekday_, date_colour.tone, date_colour.role);
+      ui::set_tone(date_, date_colour.tone, date_colour.role);
+    }
+    // The weather: its icon in the colour of its state, its temperature, its short words (without the music only).
+    weather_icon_ = ui::label(c.parent, Font::ICON, theme::INK);
+    lv_obj_set_style_text_align(weather_icon_, LV_TEXT_ALIGN_CENTER, 0);
+    weather_temp_ = ui::label(c.parent, Font::HEADLINE, theme::INK);
+    weather_words_ = ui::label(c.parent, Font::BODY_LARGE, theme::MUTED);
+
+    // The cells of the entities: a card, the icon, the value and the name.
+    for (auto &cell : cells_) {
+      cell.box = ui::block(c.parent, ground_role(ground_));
+      lv_obj_set_style_radius(cell.box, m.small, 0);
+      lv_obj_set_style_bg_opa(cell.box, ground_opa(ground_), 0);
+      cell.disc = ui::block(cell.box, theme::TRACK);
+      lv_obj_set_style_radius(cell.disc, LV_RADIUS_CIRCLE, 0);
+      cell.icon = ui::label(cell.box, Font::ICON_SMALL, theme::MUTED);  // moves into the disc for a wide cell
+      lv_obj_set_style_text_align(cell.icon, LV_TEXT_ALIGN_CENTER, 0);
+      cell.value = ui::label(cell.box, Font::TITLE, theme::INK);
+      cell.name = ui::label(cell.box, Font::BODY, theme::MUTED);
+      lv_obj_add_flag(cell.box, LV_OBJ_FLAG_HIDDEN);
+    }
+    // What the page says while it has no entity to show.
+    message_ = ui::text(c.parent, Font::BODY_LARGE, theme::MUTED);
+    lv_obj_set_style_text_align(message_, LV_TEXT_ALIGN_CENTER, 0);
+    lv_obj_add_flag(message_, LV_OBJ_FLAG_HIDDEN);
+
+    // The band of the music.
+    band_ = ui::block(c.parent, theme::CARD);
+    lv_obj_set_style_radius(band_, m.gap, 0);
+    cover_ = ui::block(band_, theme::RAISED);
+    lv_obj_set_style_radius(cover_, m.one * 3 / 2, 0);
+    cover_icon_ = ui::label(cover_, Font::ICON, theme::MUTED);
+    lv_obj_set_style_text_align(cover_icon_, LV_TEXT_ALIGN_CENTER, 0);
+    ui::set_text(cover_icon_, ui::icon(ICON_MUSIC));
+    // The cover over the mark of the music, on a board that shows pictures: no block of its own, so the mark stays
+    // until the picture is there.
+    if (ui::pictures()) cover_picture_ = ui::picture(cover_, tessera::Placeholder::NONE);
+    badge_icon_ = ui::label(band_, Font::ICON_SMALL, theme::MUTED);
+    badge_ = ui::label(band_, Font::BODY, theme::MUTED);
+    title_ = ui::label(band_, Font::TITLE, theme::INK);
+    artist_ = ui::label(band_, Font::BODY, theme::MUTED);
+    elapsed_ = ui::label(band_, Font::BODY, theme::MUTED);
+    lv_obj_set_style_text_align(elapsed_, LV_TEXT_ALIGN_RIGHT, 0);
+    total_ = ui::label(band_, Font::BODY, theme::MUTED);
+    lv_obj_set_style_text_align(total_, LV_TEXT_ALIGN_RIGHT, 0);
+    bar_ = ui::block(band_, theme::TRACK);
+    fill_ = ui::block(bar_, theme::ACCENT);
+    lv_obj_add_flag(fill_, LV_OBJ_FLAG_HIDDEN);
+    // The keys: round, an icon in each; play and pause in the accent.
+    for (int i = 0; i < KEYS; ++i) {
+      lv_obj_t *k = ui::block(band_, i == PLAY_PAUSE ? theme::ACCENT : theme::RAISED);
+      lv_obj_set_style_radius(k, LV_RADIUS_CIRCLE, 0);
+      lv_obj_t *icon = ui::label(k, Font::ICON, i == PLAY_PAUSE ? theme::ON_ACCENT : theme::INK);
+      lv_obj_set_style_text_align(icon, LV_TEXT_ALIGN_CENTER, 0);
+      lv_obj_add_flag(k, LV_OBJ_FLAG_HIDDEN);
+      ui::takes_taps(k);
+      keys_[i] = k;
+    }
+    place(false, 0);
+  }
+
+  void on_state(JsonObjectConst data) override {
+    JsonObjectConst a = data["attributes"];
+
+    // The music.
+    std::snprintf(player_, sizeof(player_), "%s", a["player"] | "");
+    const char *state = a["media_state"] | "";
+    playing_ = std::strcmp(state, "playing") == 0;
+    muted_ = a["media_muted"] | false;
+    features_ = a["media_features"] | 0u;
+    duration_ = a["media_duration"] | 0.0f;
+    position_ = a["media_position"] | 0.0f;
+    position_at_ = static_cast<uint32_t>(a["media_position_at"] | 0.0);
+    const bool music = music_shown(state, player_);
+    // The times beside the bar take the width of the longest they may write: an hour long track needs more.
+    const int times = ui::text_width(widest_time(duration_), Font::BODY);
+
+    // The weather: [its state, its temperature, its humidity, its wind] in the attribute `weather` (the page draws the
+    // first two), from the weather entity of the package.
+    JsonArrayConst weather = a["weather"];
+    std::snprintf(weather_state_, sizeof(weather_state_), "%s", weather.isNull() ? "" : (weather[0] | ""));
+    std::snprintf(weather_temperature_, sizeof(weather_temperature_), "%s", weather.isNull() ? "" : (weather[1] | ""));
+    const bool has_weather = weather_look(weather_state_).icon != 0 && weather_temperature_[0];
+
+    // The entities.
+    JsonArrayConst labels = a["labels"], values = a["values"], icons = a["icons"], tones = a["tones"];
+    const int n = labels.isNull() ? 0 : std::min<int>(labels.size(), MAX_ITEMS);
+    bool keys[KEYS];
+    keys_of(features_, true, keys);
+    if (music != music_ || n != count_ || times != metrics_.times || has_weather != weather_ ||
+        std::memcmp(keys, keys_wanted_, sizeof(keys)) != 0) {
+      std::memcpy(keys_wanted_, keys, sizeof(keys));
+      metrics_.times = times;
+      weather_ = has_weather;
+      place(music, n);
+    }
+    paint_weather();
+    // The tiles in the order of the list `tiles`, each with the own part of its line ("= mdi:sofa Salon #amber").
+    const char *names[MAX_ITEMS] = {};
+    const char *lines[MAX_ITEMS] = {};
+    for (int k = 0; k < n; ++k) names[k] = labels[k] | "";
+    for (int j = 0; j < line_count_; ++j) lines[j] = lines_[j];
+    const Arrangement order = arrange(names, n, lines, line_count_);
+    // First the font of each value (the largest that fits its cell, value_font), then the smallest of a row for every
+    // cell of that row, so the values of a row share one size.
+    const int shown = std::min(page_.shown, order.count);
+    ValueFont fonts[MAX_ITEMS] = {};
+    ValueFont row_font[3] = {ValueFont::VALUE, ValueFont::VALUE, ValueFont::VALUE};
+    for (int i = 0; i < shown; ++i) {
+      const int k = order.from[i];
+      std::snprintf(own_names_[i], sizeof(own_names_[i]), "%s",
+                    order.line[i] >= 0 ? own_part(lines_[order.line[i]]) : "");
+      const char *value = values[k] | "";
+      const int widths[3] = {ui::text_width(value, Font::VALUE), ui::text_width(value, Font::HEADLINE),
+                             ui::text_width(value, Font::TITLE)};
+      const Rect r = cell_rect(page_, i);
+      fonts[i] = value_font(r, kind_at(page_, i, metrics_), widths, !name_for(names[k], own_names_[i], names_).empty(),
+                            metrics_);
+      ValueFont &rf = row_font[row_of(page_, i)];
+      if (fonts[i] > rf) rf = fonts[i];
+    }
+    for (int i = 0; i < shown; ++i) {
+      const int k = order.from[i];
+      paint_cell(i, names[k], values[k] | "", icons[k] | "", tones[k] | "", row_font[row_of(page_, i)]);
+    }
+    if (n == 0) {
+      // No entity yet: the sensor is new, or no entity carries the label. Say what to do, under the clock.
+      ui::set_text(message_, plugin_->text(data["wait"].isNull() ? "panel_empty" : "panel_waiting"));
+    }
+
+    if (!music_) paint_cover("");
+    if (music_) {
+      const bool spotify = std::strstr(player_, "spotify") != nullptr;
+      ui::set_text(badge_icon_, ui::icon(spotify ? ICON_SPOTIFY : ICON_MUSIC));
+      ui::set_tone(badge_icon_, spotify ? Tone::GOOD : Tone::NORMAL, theme::MUTED);
+      std::string badge = spotify ? "Spotify" : plugin_->text("music");
+      if (!playing_) badge += std::string(badge.empty() ? "" : " \xC2\xB7 ") + plugin_->text("paused");
+      ui::set_text(badge_, badge);
+      const char *title = a["media_title"] | "", *artist = a["media_artist"] | "";
+      // The title, then the artist on a line of its own (the compact band, design/v5).
+      ui::set_text(title_, title[0] ? title : artist);
+      ui::set_text(artist_, title[0] ? artist : "");
+      paint_cover(cover_address(a["cover_a"] | "", a["cover_b"] | "", track_mark(title, artist)));
+      ui::set_text(lv_obj_get_child(keys_[PLAY_PAUSE], 0), ui::icon(playing_ ? ICON_PAUSE : ICON_PLAY));
+      ui::set_text(lv_obj_get_child(keys_[VOL_DOWN], 0), ui::icon(muted_ ? ICON_MUTED : ICON_VOLUME_DOWN));
+      ui::set_text(lv_obj_get_child(keys_[PREVIOUS], 0), ui::icon(ICON_PREVIOUS));
+      ui::set_text(lv_obj_get_child(keys_[NEXT], 0), ui::icon(ICON_NEXT));
+      ui::set_text(lv_obj_get_child(keys_[VOL_UP], 0), ui::icon(ICON_VOLUME_UP));
+      paint_progress(epoch_);
+    }
+  }
+
+  void on_tick(uint32_t epoch) override {
+    epoch_ = epoch;
+    if (!epoch) return;
+    // The dot: lit in the even seconds. Only its own small box is drawn again; the cards only when the minute turns.
+    const bool lit = page_.header && epoch % 2 == 0;
+    if (lit != dot_lit_) {
+      dot_lit_ = lit;
+      shown(dot_, lit);
+    }
+    if (epoch / 60 != minute_) paint_clock(epoch);
+    if (music_) paint_progress(epoch);
+  }
+
+  // The keys. Play and pause, and the mute, go through wish(): the player is not the step's entity, so the key shows
+  // its other face when Home Assistant reports it, through the sensor, in on_state. The rest go as actions.
+  void on_tap() override {
+    if (!music_ || !player_[0]) return;
+    const Key key = key_at(tessera::tap_point());
+    switch (key) {
+      case PLAY_PAUSE:
+        tessera::wish(player_, tessera::Wish::PLAYING, playing_ ? "0" : "1");
+        break;
+      case PREVIOUS:
+        tessera::action("media_player.media_previous_track", player_);
+        break;
+      case NEXT:
+        tessera::action("media_player.media_next_track", player_);
+        break;
+      case VOL_DOWN:
+      case VOL_UP:
+        // A muted player: the first tap on a volume key takes the mute off and changes nothing else.
+        if (muted_ && (features_ & VOLUME_MUTE)) tessera::wish(player_, tessera::Wish::MUTED, "0");
+        else tessera::action(key == VOL_UP ? "media_player.volume_up" : "media_player.volume_down", player_);
+        break;
+      default:
+        break;
+    }
+  }
+
+  // Volume down held for a second and a half mutes the player, or takes the mute off.
+  void on_hold() override {
+    if (music_ && player_[0] && key_at(tessera::tap_point()) == VOL_DOWN && (features_ & VOLUME_MUTE))
+      tessera::wish(player_, tessera::Wish::MUTED, muted_ ? "0" : "1");
+  }
+
+ private:
+  struct Cell {
+    lv_obj_t *box{}, *disc{}, *icon{}, *value{}, *name{};
+  };
+
+  // The board's sizes, through ui::mm() and its fonts (veille_logic.h, Metrics).
+  static Metrics metrics_of(int width, int height) {
+    Metrics m;
+    m.width = width, m.height = height;
+    m.margin = ui::mm(1), m.gap = ui::mm(3), m.small = ui::mm(2), m.one = ui::mm(1), m.key = ui::mm(10);
+    m.bar = std::max(ui::px(4), ui::mm(1));
+    m.wide_cell = ui::mm(24);
+    m.digits = ui::line_height(Font::DIGITS), m.digits_large = ui::line_height(Font::DIGITS_LARGE);
+    m.value = ui::line_height(Font::VALUE), m.headline = ui::line_height(Font::HEADLINE);
+    m.title = ui::line_height(Font::TITLE), m.body_large = ui::line_height(Font::BODY_LARGE);
+    m.body = ui::line_height(Font::BODY), m.icon = ui::line_height(Font::ICON);
+    m.icon_small = ui::line_height(Font::ICON_SMALL);
+    m.times = ui::text_width("00:00", Font::BODY);
+    m.pair = ui::text_width("88", Font::DIGITS), m.pair_large = ui::text_width("88", Font::DIGITS_LARGE);
+    m.min_cell = ui::mm(18);
+    return m;
+  }
+
+  static void put(lv_obj_t *obj, const Rect &r) {
+    lv_obj_set_pos(obj, r.x, r.y);
+    lv_obj_set_size(obj, std::max(1, r.w), std::max(1, r.h));
+  }
+  static void shown(lv_obj_t *obj, bool on) {
+    if (on) lv_obj_remove_flag(obj, LV_OBJ_FLAG_HIDDEN);
+    else lv_obj_add_flag(obj, LV_OBJ_FLAG_HIDDEN);
+  }
+  // A rectangle of the glass inside the band.
+  Rect in_band(Rect r) const { return {r.x - page_.band.x, r.y - page_.band.y, r.w, r.h}; }
+
+  // Where everything stands, with the music or without, for `n` entities: positions, sizes and fonts only.
+  void place(bool music, int n) {
+    music_ = music;
+    count_ = n;
+    page_ = layout(metrics_, n, music, keys_wanted_, weather_);
+    const Metrics &m = metrics_;
+
+    // The header: the cards, their digits' font and the hinge across the middle of the digits' line.
+    const Font digits = page_.large ? Font::DIGITS_LARGE : Font::DIGITS;
+    const int line = page_.large ? m.digits_large : m.digits;
+    const int hinge = std::max(2, ui::px(2));
+    for (int i = 0; i < 2; ++i) {
+      put(cards_[i], page_.cards[i]);
+      ui::set_font(digits_[i], digits);
+      put(digits_[i], {0, page_.card_pad, page_.cards[i].w, line});
+      put(hinges_[i], {0, page_.card_pad + (line - hinge) / 2, page_.cards[i].w, hinge});
+      shown(cards_[i], page_.header);
+    }
+    put(dot_, page_.dot);
+    dot_lit_ = false;
+    shown(dot_, false);
+    put(suffix_, page_.suffix);
+    shown(suffix_, page_.header);
+    lv_obj_set_style_text_align(date_, page_.date_align == Align::RIGHT    ? LV_TEXT_ALIGN_RIGHT
+                                       : page_.date_align == Align::LEFT ? LV_TEXT_ALIGN_LEFT
+                                                                         : LV_TEXT_ALIGN_CENTER, 0);
+    put(date_, page_.date);
+    shown(date_, page_.header);
+    put(weekday_, page_.weekday);
+    shown(weekday_, music && page_.header);
+    for (lv_obj_t *part : {weather_icon_, weather_temp_}) shown(part, page_.header && page_.weather_shown);
+    shown(weather_words_, false);  // until paint_weather knows its room
+
+    // The cells.
+    for (int i = 0; i < MAX_ITEMS; ++i) {
+      Cell &cell = cells_[i];
+      if (i >= page_.shown) {
+        lv_obj_add_flag(cell.box, LV_OBJ_FLAG_HIDDEN);
+        continue;
+      }
+      put(cell.box, cell_rect(page_, i));
+      shown(cell.disc, kind_at(page_, i, m) == CellKind::WIDE);
+      // A row of the list: square, a hairline (LINE) over it from the second on.
+      lv_obj_set_style_radius(cell.box, page_.list ? 0 : m.small, 0);
+      lv_obj_set_style_border_side(cell.box, LV_BORDER_SIDE_TOP, 0);
+      lv_obj_set_style_border_color(cell.box, ui::color(theme::LINE), 0);
+      lv_obj_set_style_border_width(cell.box, page_.list && i > 0 ? 1 : 0, 0);
+      lv_obj_remove_flag(cell.box, LV_OBJ_FLAG_HIDDEN);
+    }
+    if (n == 0) {
+      const Rect &g = page_.grid;
+      lv_obj_set_size(message_, std::max(1, g.w), std::max(1, std::min(g.h, 3 * m.body_large)));
+      lv_obj_set_pos(message_, g.x, g.y + std::max(0, (g.h - 3 * m.body_large) / 2));
+    }
+    shown(message_, n == 0 && page_.grid.h > m.body_large);
+
+    // The band.
+    shown(band_, music);
+    for (int i = 0; i < KEYS; ++i) {
+      shown(keys_[i], music && page_.key_shown[i]);
+      if (!music || !page_.key_shown[i]) continue;
+      const Rect k = in_band(page_.keys[i]);
+      put(keys_[i], k);
+      lv_obj_t *icon = lv_obj_get_child(keys_[i], 0);
+      lv_obj_set_width(icon, k.w);
+      lv_obj_set_pos(icon, 0, (k.h - m.icon) / 2);
+    }
+    minute_ = UINT32_MAX;  // the cards and the date again, with their new places
+    if (epoch_) paint_clock(epoch_);
+    if (!music) return;
+    put(band_, page_.band);
+    put(cover_, in_band(page_.cover));
+    if (cover_picture_) {
+      put(cover_picture_, {0, 0, page_.cover.w, page_.cover.h});
+      lv_obj_set_style_radius(cover_picture_, m.one * 3 / 2, 0);
+    }
+    lv_obj_set_width(cover_icon_, page_.cover.w);
+    lv_obj_set_pos(cover_icon_, 0, (page_.cover.h - m.icon) / 2);
+    put(badge_icon_, in_band(page_.badge_icon));
+    put(badge_, in_band(page_.badge));
+    put(title_, in_band(page_.title));
+    put(artist_, in_band(page_.artist));
+    put(elapsed_, in_band(page_.elapsed));
+    put(total_, in_band(page_.total));
+    put(bar_, in_band(page_.bar));
+    lv_obj_set_style_radius(bar_, page_.bar.h / 2, 0);
+    lv_obj_set_style_radius(fill_, page_.bar.h / 2, 0);
+    lv_obj_set_size(fill_, 1, page_.bar.h);
+    lv_obj_set_pos(fill_, 0, 0);
+    fill_w_ = -1;
+  }
+
+  // One entity in its cell: the icon in its tone, the value in the font of its row (`vf`), the name.
+  void paint_cell(int i, const char *label, const char *value, const char *icon, const char *tone, ValueFont vf) {
+    Cell &cell = cells_[i];
+    const Metrics &m = metrics_;
+    const Rect r = cell_rect(page_, i);
+    const CellKind kind = kind_at(page_, i, m);  // a row of the list (veille v3)
+    // The tile's own colours, written in its line ("Salon = mdi:sofa Salon #ambre/bleu ; >25 #rouge", veille_logic.h,
+    // colours_for: the rules by the entity's value and tone), else the options of the group Colours.
+    const CellColours own = colours_for(own_names_[i], value, tone);  // its rules by state included
+    const Mood mood = colours_ ? mood_of(tone) : Mood::NORMAL;
+    const Hue text_hue = own.has_text ? own.text : text_hue_;
+    const Ground ground = own.has_ground ? own.ground : ground_;
+    ui::set_fill(cell.box, Tone::NORMAL, ground_role(ground));
+    lv_obj_set_style_bg_opa(cell.box, ground_opa(ground), 0);
+    // The icon: the person's own ("mdi:sofa" in the option of its place) when Tessera's set holds it, else Home
+    // Assistant's (icon_for).
+    ui::set_text(cell.icon, ui::icon(icon_for(icon, own_names_[i])));
+    ui::set_tone(cell.icon, mood == Mood::ON ? Tone::ACCENT : (mood == Mood::ALERT ? Tone::ALERT : Tone::NORMAL),
+                 kind == CellKind::WIDE ? theme::INK : theme::MUTED);
+    // The words: white by default (the value in INK, the name in MUTED), else both in the person's colour; an alert
+    // keeps its red value.
+    const ClockColour words = role_of(text_hue);
+    const bool own_colour = text_hue != Hue::WHITE;
+    ui::set_tone(cell.value, mood == Mood::ALERT ? Tone::ALERT : words.tone, words.role);
+    ui::set_tone(cell.name, own_colour ? words.tone : Tone::NORMAL, own_colour ? words.role : theme::MUTED);
+    ui::set_text(cell.value, value);
+    // The name: Home Assistant's, the person's own or none (name_for); without one the value stands in the middle.
+    const std::string name = name_for(label, own_names_[i], names_);
+    const bool named = !name.empty();
+    const int nh = named ? m.body : 0;
+    ui::set_text(cell.name, name);
+    shown(cell.name, named);
+
+    const Font font = vf == ValueFont::VALUE ? Font::VALUE : (vf == ValueFont::HEADLINE ? Font::HEADLINE : Font::TITLE);
+    const int vh = value_height(vf, m);
+    if (kind != CellKind::WIDE && lv_obj_get_parent(cell.icon) != cell.box) lv_obj_set_parent(cell.icon, cell.box);
+    if (kind == CellKind::ROW) {
+      // A row of the list (design/v5 track D): the icon at the left, the name beside it, the value at the right.
+      const int s = m.icon_small, x0 = m.one, nx = x0 + s + m.small;
+      const int vw = std::min(ui::text_width(value, font) + 1, r.w / 2);
+      ui::set_font(cell.value, font);
+      ui::set_font(cell.name, Font::BODY_LARGE);
+      lv_obj_set_style_text_align(cell.value, LV_TEXT_ALIGN_RIGHT, 0);
+      lv_obj_set_style_text_align(cell.name, LV_TEXT_ALIGN_LEFT, 0);
+      lv_obj_set_width(cell.icon, s);
+      lv_obj_set_pos(cell.icon, x0, (r.h - s) / 2);
+      lv_obj_set_width(cell.value, vw);
+      lv_obj_set_pos(cell.value, r.w - m.one - vw, (r.h - vh) / 2);
+      lv_obj_set_width(cell.name, std::max(1, r.w - m.one - vw - m.small - nx));
+      lv_obj_set_pos(cell.name, nx, (r.h - m.body_large) / 2);
+    } else if (kind == CellKind::COMPACT) {
+      // The icon at the left, the value over the name at its right.
+      const int p = m.one * 6 / 5, s = m.icon_small, tx = p + s + m.one, tw = std::max(1, r.w - p - tx);
+      const int top = (r.h - vh - nh) / 2;
+      ui::set_font(cell.value, font);
+      lv_obj_set_style_text_align(cell.value, LV_TEXT_ALIGN_LEFT, 0);
+      lv_obj_set_style_text_align(cell.name, LV_TEXT_ALIGN_LEFT, 0);
+      lv_obj_set_width(cell.icon, s);
+      lv_obj_set_pos(cell.icon, p, (r.h - s) / 2);
+      lv_obj_set_width(cell.value, tw);
+      lv_obj_set_pos(cell.value, tx, top);
+      lv_obj_set_width(cell.name, tw);
+      lv_obj_set_pos(cell.name, tx, top + vh);
+    } else if (kind == CellKind::STACKED) {
+      // Icon, value and name stacked, in the middle of the cell.
+      const int w = std::max(1, r.w - 2 * m.one);
+      const int top = (r.h - (m.icon_small + vh + nh)) / 2;
+      ui::set_font(cell.value, font);
+      lv_obj_set_style_text_align(cell.value, LV_TEXT_ALIGN_CENTER, 0);
+      lv_obj_set_style_text_align(cell.name, LV_TEXT_ALIGN_CENTER, 0);
+      lv_obj_set_width(cell.icon, r.w);
+      lv_obj_set_pos(cell.icon, 0, top);
+      lv_obj_set_width(cell.value, w);
+      lv_obj_set_pos(cell.value, m.one, top + m.icon_small);
+      lv_obj_set_width(cell.name, w);
+      lv_obj_set_pos(cell.name, m.one, top + m.icon_small + vh);
+    } else {
+      // A wide cell: the icon on a disc at the left, the value over the name.
+      const int pad = m.small, disc = std::min(r.h - 2 * pad, m.one * 13 / 2);
+      const int tx = pad + disc + m.small, tw = std::max(1, r.w - pad - tx);
+      const int top = (r.h - vh - nh) / 2;
+      put(cell.disc, {pad, (r.h - disc) / 2, disc, disc});
+      ui::set_fill(cell.disc, mood == Mood::ON ? Tone::ACCENT : Tone::NORMAL, theme::TRACK);
+      lv_obj_set_style_bg_opa(cell.disc, mood == Mood::ON ? LV_OPA_30 : LV_OPA_COVER, 0);
+      ui::set_font(cell.value, font);
+      lv_obj_set_style_text_align(cell.value, LV_TEXT_ALIGN_LEFT, 0);
+      lv_obj_set_style_text_align(cell.name, LV_TEXT_ALIGN_LEFT, 0);
+      lv_obj_set_parent(cell.icon, cell.disc);
+      lv_obj_set_width(cell.icon, disc);
+      lv_obj_set_pos(cell.icon, 0, (disc - m.icon_small) / 2);
+      lv_obj_set_width(cell.value, tw);
+      lv_obj_set_pos(cell.value, tx, top);
+      lv_obj_set_width(cell.name, tw);
+      lv_obj_set_pos(cell.name, tx, top + vh);
+    }
+  }
+
+  // The time on the cards, the weekday and the date, in the screen's words and language: once a minute.
+  void paint_clock(uint32_t epoch) {
+    minute_ = epoch / 60;
+    // "21:47", or "9:47 PM" on 12 hours: the hours and the minutes on the cards (digits only, which both fonts of the
+    // cards hold), what follows them at the foot of the minutes' card.
+    const ClockParts parts = clock_parts(tessera::clock_text(epoch));
+    ui::set_text(digits_[0], parts.hours);
+    ui::set_text(digits_[1], parts.minutes);
+    ui::set_text(suffix_, parts.suffix);
+    const tessera::LocalTime t = tessera::local_time(epoch);
+    char key[12];
+    std::snprintf(key, sizeof(key), "day_%d", t.weekday);
+    const std::string weekday = plugin_->text(key);
+    std::snprintf(key, sizeof(key), "month_%d", t.month);
+    std::string date = tessera::fill(plugin_->text("date"), "month", plugin_->text(key));
+    date = tessera::fill(date.c_str(), "day", std::to_string(t.day));
+    // With the music the weekday over the date, at the right of the cards; without, both on one line under them
+    // ("Sunday, December 6").
+    ui::set_text(weekday_, weekday);
+    if (music_) {
+      ui::set_text(date_, date);
+    } else {
+      const std::string both = tessera::fill(plugin_->text("weekday_date"), "weekday", weekday);
+      const std::string line = tessera::fill(both.c_str(), "date", date);
+      ui::set_text(date_, line);
+      // Beside the weather, the date's label as wide as its words, at the right, so the two never lie over each other.
+      date_w_ = ui::text_width(line, Font::BODY_LARGE) + 1;
+      if (page_.weather_shown) {
+        const int w = std::min(page_.date.w, date_w_);
+        put(date_, {page_.date.x + page_.date.w - w, page_.date.y, w, page_.date.h});
+      }
+    }
+    paint_weather();
+  }
+
+  // The weather, from the left of its place: the icon in the colour of the state (a role of the theme, red the alert's
+  // tone) over the temperature with the music; without, the icon, the temperature and the short words of the state
+  // on one line, the words in the room the date leaves, cut with dots or left out when it is short.
+  void paint_weather() {
+    if (!page_.header || !page_.weather_shown) return;
+    const Metrics &m = metrics_;
+    const WeatherLook look = weather_look(weather_state_);
+    if (!look.icon) return;
+    theme::Role role = theme::INK;
+    Tone tone = Tone::NORMAL;
+    switch (look.tint) {
+      case Tint::AMBER: role = theme::MARK_AMBER; break;
+      case Tint::PURPLE: role = theme::MARK_PURPLE; break;
+      case Tint::BLUE: role = theme::ACCENT; break;
+      case Tint::GREY: role = theme::MUTED; break;
+      case Tint::RED: tone = Tone::ALERT; break;
+      case Tint::WHITE: break;
+    }
+    ui::set_text(weather_icon_, ui::icon(look.icon));
+    ui::set_tone(weather_icon_, tone, role);
+    ui::set_text(weather_temp_, weather_temperature_);
+    const Rect &z = page_.weather;
+    const int temp_w = std::min(z.w, ui::text_width(weather_temperature_, Font::HEADLINE) + 1);
+    if (page_.weather_stacked) {
+      const int top = z.y + (z.h - m.icon - m.headline) / 2;
+      put(weather_icon_, {z.x, top, m.icon, m.icon});
+      put(weather_temp_, {z.x, top + m.icon, temp_w, m.headline});
+      shown(weather_words_, false);
+      return;
+    }
+    const std::string words = plugin_->text(look.key);
+    ui::set_text(weather_words_, words);
+    const int head = m.icon + m.one + temp_w;
+    const int room = z.w - date_w_ - m.gap - head - m.small;
+    const int full = ui::text_width(words, Font::BODY_LARGE) + 1;
+    const int words_w = std::min(full, room);
+    // Whole, or cut with dots while at least a few letters stay.
+    const bool with_words =
+        !words.empty() && (words_w >= full || words_w >= ui::text_width("Abc\xE2\x80\xA6", Font::BODY_LARGE));
+    put(weather_icon_, {z.x, z.y + (z.h - m.icon) / 2, m.icon, m.icon});
+    put(weather_temp_, {z.x + m.icon + m.one, z.y + (z.h - m.headline) / 2, temp_w, m.headline});
+    put(weather_words_, {z.x + head + m.small, z.y + (z.h - m.body_large) / 2 + 1, std::max(1, words_w), m.body_large});
+    shown(weather_words_, with_words);
+  }
+
+  // The cover's place asks for its picture only when the address changed (a new track, a new token).
+  void paint_cover(const std::string &address) {
+    // A mark of the address is kept, not the address: nothing of the saver's own in the chip's memory but numbers.
+    const uint32_t mark = address.empty() ? 0 : track_mark(address.c_str(), "") | 1u;
+    if (!cover_picture_ || mark == cover_mark_) return;
+    cover_mark_ = mark;
+    ui::set_picture(cover_picture_, address, tessera::Fit::COVER);
+  }
+
+  // The bar and the two times: hidden for a stream without a length (a radio), painted only where they changed.
+  void paint_progress(uint32_t epoch) {
+    const bool known = duration_ > 0;
+    shown(bar_, known);
+    shown(elapsed_, false);  // the compact band writes both times in `total_`
+    shown(total_, known);
+    if (!known) return;
+    const uint32_t pos = position_now(position_, position_at_, epoch, playing_, duration_);
+    const int w = progress_width(pos, duration_, page_.bar.w);
+    if (w != fill_w_) {
+      fill_w_ = w;
+      lv_obj_set_width(fill_, std::max(w, 1));
+      shown(fill_, w > 0);
+    }
+    ui::set_text(total_, duration_text(pos) + " / " + duration_text(static_cast<uint32_t>(duration_)));
+  }
+
+  // The key under the finger (tap_point() is in the glass's pixels), with the bit of room around it a key takes.
+  Key key_at(tessera::Point p) const {
+    const int slack = ui::px(6);
+    for (int i = 0; i < KEYS; ++i) {
+      if (lv_obj_has_flag(keys_[i], LV_OBJ_FLAG_HIDDEN)) continue;
+      lv_area_t a;
+      lv_obj_get_coords(keys_[i], &a);
+      if (p.x >= a.x1 - slack && p.x <= a.x2 + slack && p.y >= a.y1 - slack && p.y <= a.y2 + slack)
+        return static_cast<Key>(i);
+    }
+    return NONE;
+  }
+
+  tessera::Plugin *plugin_;
+  Metrics metrics_;
+  Page page_;
+  bool names_ = true;
+  char lines_[MAX_ITEMS][65] = {};      // the lines of the option `tiles`: a text of at most 64 characters each
+  int line_count_ = 0;
+  char own_names_[MAX_ITEMS][65] = {};  // each tile's own icon, name and colours, by its place on the glass
+  bool colours_ = true, music_ = false, playing_ = false, muted_ = false;
+  Ground ground_ = Ground::CARD;
+  Hue text_hue_ = Hue::WHITE;
+  bool keys_wanted_[KEYS] = {};
+  int count_ = -1, fill_w_ = -1;
+  bool dot_lit_ = false;
+  uint32_t features_ = 0, position_at_ = 0, epoch_ = 0, minute_ = UINT32_MAX;
+  float duration_ = 0, position_ = 0;
+  char player_[128] = "";
+  lv_obj_t *cards_[2]{}, *digits_[2]{}, *hinges_[2]{}, *dot_{}, *suffix_{}, *weekday_{}, *date_{}, *message_{};
+  lv_obj_t *weather_icon_{}, *weather_temp_{}, *weather_words_{};
+  bool weather_ = false;
+  int date_w_ = 0;  // the width of the date's line without the music, for the weather's words beside it
+  char weather_state_[24] = "", weather_temperature_[24] = "";
+  Cell cells_[MAX_ITEMS];
+  uint32_t cover_mark_ = UINT32_MAX;  // never a mark: the first address always goes
+  lv_obj_t *cover_picture_{};
+  lv_obj_t *band_{}, *cover_{}, *cover_icon_{}, *badge_icon_{}, *badge_{}, *title_{}, *artist_{}, *elapsed_{}, *total_{};
+  lv_obj_t *bar_{}, *fill_{}, *keys_[KEYS]{};
+};
+
+void Veille::setup() {
+  // The id is the saver's id in the manifest, and its step must be the manifest's.
+  add_saver("page", tessera::SaverStep::OWN, [this]() { return new PageSaver(this); });
+}
+
+}  // namespace esphome::veille

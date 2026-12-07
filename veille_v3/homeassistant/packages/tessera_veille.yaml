@@ -1,0 +1,125 @@
+# Tessera Veille : le capteur que l'écran de veille « Veille : page » affiche.
+#
+# Un écran de veille de plugin ne lit qu'UNE entité (API des plugins Tessera). Ce capteur rassemble donc :
+# - les entités choisies (étiquette « Tessera veille », ou la liste de custom_templates/tessera_veille.jinja), 6 au
+#   plus, dans quatre attributs de même longueur que le plugin dessine en grille :
+#     labels : leurs noms        values : leurs valeurs (« 21,5 °C », « Ouvert », « Allumé »)
+#     icons  : leurs icônes      tones  : « on » (actif), « alert » (alerte) ou rien
+# - la météo du bandeau météo (macro veille_meteo) : weather, [état, température, humidité, vent] (« partlycloudy »,
+#   « 12 °C », « 78 % », « 15 km/h ») ;
+# - le lecteur Spotify que suit le bandeau musique (macro veille_lecteur du même fichier) : player, media_state,
+#   media_title, media_artist, media_duration, media_position, media_position_at (secondes depuis 1970),
+#   media_features et media_muted ;
+# - sa pochette : l'image image.tessera_veille_pochette (plus bas) la recopie, et cover_a et cover_b portent les deux
+#   moitiés du jeton d'accès de cette image (un attribut est coupé à 48 caractères en route vers l'écran ; le plugin
+#   reconstruit l'adresse /api/image_proxy/...). Vides sans lecteur actif ou sans pochette.
+#
+# POCHETTE : l'image télécharge la pochette auprès de Home Assistant lui-même, à l'adresse de la macro
+# veille_base_url() de custom_templates/tessera_veille.jinja : http://127.0.0.1:8123 par défaut (Home Assistant en
+# HTTP en local, derrière un proxy inverse ou Nabu Casa) ; https://127.0.0.1:8123 si Home Assistant sert lui-même le
+# HTTPS. Le jeton de l'image change
+# toutes les 5 minutes environ : l'écran retélécharge alors la même pochette.
+#
+# Installation :
+#   1. Copier ce fichier dans <config>/packages/ et custom_templates/tessera_veille.jinja dans <config>/custom_templates/.
+#   2. configuration.yaml doit charger les packages :
+#        homeassistant:
+#          packages: !include_dir_named packages
+#   3. Redémarrer Home Assistant (la première fois), ensuite « Recharger les entités de modèle » suffit.
+#   4. Créer l'étiquette « Tessera veille » et la poser sur les entités à afficher (6 au plus, plus une entité weather
+#      pour la ligne météo ; sans elle, la première entité weather de Home Assistant).
+#
+# L'état du capteur est le nombre d'entités affichées.
+template:
+  - sensor:
+      - name: "Tessera veille"
+        unique_id: tessera_veille
+        icon: mdi:monitor
+        state: >
+          {% from 'tessera_veille.jinja' import veille_ids %}
+          {{ veille_ids() | from_json | count }}
+        attributes:
+          labels: >
+            {% from 'tessera_veille.jinja' import veille_items %}
+            {{ veille_items() | from_json | map(attribute='n') | list }}
+          values: >
+            {% from 'tessera_veille.jinja' import veille_items %}
+            {{ veille_items() | from_json | map(attribute='v') | list }}
+          icons: >
+            {% from 'tessera_veille.jinja' import veille_items %}
+            {{ veille_items() | from_json | map(attribute='i') | list }}
+          tones: >
+            {% from 'tessera_veille.jinja' import veille_items %}
+            {{ veille_items() | from_json | map(attribute='t') | list }}
+          weather: >
+            {% from 'tessera_veille.jinja' import veille_meteo %}
+            {{ veille_meteo() | from_json }}
+          player: >
+            {% from 'tessera_veille.jinja' import veille_lecteur %}
+            {{ veille_lecteur() }}
+          media_state: >
+            {% from 'tessera_veille.jinja' import veille_lecteur %}
+            {% set p = veille_lecteur() %}
+            {{ states(p) if p else 'off' }}
+          media_title: >
+            {% from 'tessera_veille.jinja' import veille_lecteur %}
+            {% set p = veille_lecteur() %}
+            {{ (state_attr(p, 'media_title') or '') if p else '' }}
+          media_artist: >
+            {% from 'tessera_veille.jinja' import veille_lecteur %}
+            {% set p = veille_lecteur() %}
+            {{ (state_attr(p, 'media_artist') or '') if p else '' }}
+          media_duration: >
+            {% from 'tessera_veille.jinja' import veille_lecteur %}
+            {% set p = veille_lecteur() %}
+            {{ (state_attr(p, 'media_duration') | float(0)) if p else 0 }}
+          media_position: >
+            {% from 'tessera_veille.jinja' import veille_lecteur %}
+            {% set p = veille_lecteur() %}
+            {{ (state_attr(p, 'media_position') | float(0)) if p else 0 }}
+          media_position_at: >
+            {% from 'tessera_veille.jinja' import veille_lecteur %}
+            {% set p = veille_lecteur() %}
+            {{ (as_timestamp(state_attr(p, 'media_position_updated_at'), 0) | int) if p else 0 }}
+          media_features: >
+            {% from 'tessera_veille.jinja' import veille_lecteur %}
+            {% set p = veille_lecteur() %}
+            {{ (state_attr(p, 'supported_features') | int(0)) if p else 0 }}
+          media_muted: >
+            {% from 'tessera_veille.jinja' import veille_lecteur %}
+            {% set p = veille_lecteur() %}
+            {{ (state_attr(p, 'is_volume_muted') | bool(false)) if p else false }}
+          cover_a: >
+            {% from 'tessera_veille.jinja' import veille_jeton_pochette %}
+            {{ veille_jeton_pochette()[:32] }}
+          cover_b: >
+            {% from 'tessera_veille.jinja' import veille_jeton_pochette %}
+            {{ veille_jeton_pochette()[32:80] }}
+
+  # La pochette du lecteur, servie par Home Assistant sous /api/image_proxy/image.tessera_veille_pochette : l'adresse
+  # que l'écran a le droit de demander. Elle suit l'entity_picture du lecteur (/api/media_player_proxy/..., qui change
+  # à chaque titre). L'adresse de Home Assistant se règle dans veille_base_url() (voir POCHETTE en tête de fichier).
+  - image:
+      - name: "Tessera veille pochette"
+        unique_id: tessera_veille_pochette
+        verify_ssl: false
+        url: >
+          {% from 'tessera_veille.jinja' import veille_lecteur, veille_base_url %}
+          {% set p = veille_lecteur() %}
+          {% set pic = state_attr(p, 'entity_picture') if p else none %}
+          {{ (veille_base_url() ~ pic) if pic else '' }}
+
+# Le capteur suit les changements des entités affichées. Une étiquette posée ou retirée est prise en compte au
+# prochain changement de l'une d'elles ; pour l'appliquer tout de suite, cette automatisation le met à jour chaque
+# minute (facultatif : la supprimer si inutile).
+automation:
+  - id: tessera_veille_rafraichir
+    alias: "Tessera veille : rafraîchir la liste"
+    mode: single
+    triggers:
+      - trigger: time_pattern
+        minutes: "/1"
+    actions:
+      - action: homeassistant.update_entity
+        target:
+          entity_id: sensor.tessera_veille
