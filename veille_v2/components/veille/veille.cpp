@@ -240,11 +240,27 @@ class PageSaver : public tessera::Saver {
     for (int k = 0; k < n; ++k) names[k] = labels[k] | "";
     for (int j = 0; j < line_count_; ++j) lines[j] = lines_[j];
     const Arrangement order = arrange(names, n, lines, line_count_);
-    for (int i = 0; i < page_.shown && i < order.count; ++i) {
+    // First the font of each value (the largest that fits its cell, value_font), then the smallest of a row for every
+    // cell of that row, so the values of a row share one size.
+    const int shown = std::min(page_.shown, order.count);
+    ValueFont fonts[MAX_ITEMS] = {};
+    ValueFont row_font[3] = {ValueFont::VALUE, ValueFont::VALUE, ValueFont::VALUE};
+    for (int i = 0; i < shown; ++i) {
       const int k = order.from[i];
       std::snprintf(own_names_[i], sizeof(own_names_[i]), "%s",
                     order.line[i] >= 0 ? own_part(lines_[order.line[i]]) : "");
-      paint_cell(i, names[k], values[k] | "", icons[k] | "", tones[k] | "");
+      const char *value = values[k] | "";
+      const int widths[3] = {ui::text_width(value, Font::VALUE), ui::text_width(value, Font::HEADLINE),
+                             ui::text_width(value, Font::TITLE)};
+      const Rect r = cell_rect(page_, i);
+      fonts[i] = value_font(r, kind_of(r, metrics_), widths, !name_for(names[k], own_names_[i], names_).empty(),
+                            metrics_);
+      ValueFont &rf = row_font[row_of(page_, i)];
+      if (fonts[i] > rf) rf = fonts[i];
+    }
+    for (int i = 0; i < shown; ++i) {
+      const int k = order.from[i];
+      paint_cell(i, names[k], values[k] | "", icons[k] | "", tones[k] | "", row_font[row_of(page_, i)]);
     }
     if (n == 0) {
       // No entity yet: the sensor is new, or no entity carries the label. Say what to do, under the clock.
@@ -436,8 +452,8 @@ class PageSaver : public tessera::Saver {
     fill_w_ = -1;
   }
 
-  // One entity in its cell: the icon in its tone, the value in the largest font that fits, the name.
-  void paint_cell(int i, const char *label, const char *value, const char *icon, const char *tone) {
+  // One entity in its cell: the icon in its tone, the value in the font of its row (`vf`), the name.
+  void paint_cell(int i, const char *label, const char *value, const char *icon, const char *tone, ValueFont vf) {
     Cell &cell = cells_[i];
     const Metrics &m = metrics_;
     const Rect r = cell_rect(page_, i);
@@ -469,12 +485,14 @@ class PageSaver : public tessera::Saver {
     ui::set_text(cell.name, name);
     shown(cell.name, named);
 
+    const Font font = vf == ValueFont::VALUE ? Font::VALUE : (vf == ValueFont::HEADLINE ? Font::HEADLINE : Font::TITLE);
+    const int vh = value_height(vf, m);
     if (kind != CellKind::WIDE && lv_obj_get_parent(cell.icon) != cell.box) lv_obj_set_parent(cell.icon, cell.box);
     if (kind == CellKind::COMPACT) {
       // The icon at the left, the value over the name at its right.
       const int p = m.one * 6 / 5, s = m.icon_small, tx = p + s + m.one, tw = std::max(1, r.w - p - tx);
-      const int top = (r.h - m.title - nh) / 2;
-      ui::set_font(cell.value, Font::TITLE);
+      const int top = (r.h - vh - nh) / 2;
+      ui::set_font(cell.value, font);
       lv_obj_set_style_text_align(cell.value, LV_TEXT_ALIGN_LEFT, 0);
       lv_obj_set_style_text_align(cell.name, LV_TEXT_ALIGN_LEFT, 0);
       lv_obj_set_width(cell.icon, s);
@@ -482,14 +500,12 @@ class PageSaver : public tessera::Saver {
       lv_obj_set_width(cell.value, tw);
       lv_obj_set_pos(cell.value, tx, top);
       lv_obj_set_width(cell.name, tw);
-      lv_obj_set_pos(cell.name, tx, top + m.title);
+      lv_obj_set_pos(cell.name, tx, top + vh);
     } else if (kind == CellKind::STACKED) {
       // Icon, value and name stacked, in the middle of the cell.
       const int w = std::max(1, r.w - 2 * m.one);
-      const Font vf = ui::text_width(value, Font::HEADLINE) <= w ? Font::HEADLINE : Font::TITLE;
-      const int vh = vf == Font::HEADLINE ? m.headline : m.title;
       const int top = (r.h - (m.icon_small + vh + nh)) / 2;
-      ui::set_font(cell.value, vf);
+      ui::set_font(cell.value, font);
       lv_obj_set_style_text_align(cell.value, LV_TEXT_ALIGN_CENTER, 0);
       lv_obj_set_style_text_align(cell.name, LV_TEXT_ALIGN_CENTER, 0);
       lv_obj_set_width(cell.icon, r.w);
@@ -502,22 +518,11 @@ class PageSaver : public tessera::Saver {
       // A wide cell: the icon on a disc at the left, the value over the name.
       const int pad = m.small, disc = std::min(r.h - 2 * pad, m.one * 13 / 2);
       const int tx = pad + disc + m.small, tw = std::max(1, r.w - pad - tx);
-      // The largest of VALUE, HEADLINE and TITLE that holds the whole value, and with its name the cell's height.
-      Font vf = Font::TITLE;
-      for (Font f : {Font::VALUE, Font::HEADLINE}) {
-        if (f == Font::VALUE && r.h - 2 * pad < m.value + nh) continue;
-        if (f == Font::HEADLINE && r.h - 2 < m.headline + nh) continue;
-        if (ui::text_width(value, f) <= tw) {
-          vf = f;
-          break;
-        }
-      }
-      const int vh = vf == Font::VALUE ? m.value : (vf == Font::HEADLINE ? m.headline : m.title);
       const int top = (r.h - vh - nh) / 2;
       put(cell.disc, {pad, (r.h - disc) / 2, disc, disc});
       ui::set_fill(cell.disc, mood == Mood::ON ? Tone::ACCENT : Tone::NORMAL, theme::TRACK);
       lv_obj_set_style_bg_opa(cell.disc, mood == Mood::ON ? LV_OPA_30 : LV_OPA_COVER, 0);
-      ui::set_font(cell.value, vf);
+      ui::set_font(cell.value, font);
       lv_obj_set_style_text_align(cell.value, LV_TEXT_ALIGN_LEFT, 0);
       lv_obj_set_style_text_align(cell.name, LV_TEXT_ALIGN_LEFT, 0);
       lv_obj_set_parent(cell.icon, cell.disc);

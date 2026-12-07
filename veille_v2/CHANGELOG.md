@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.1
+- The values of narrow cells take the largest font that fits, as the wide ones do (no more small values in high
+  cells), and the cells of a row share one size of value.
+
 ## 0.3.0
 - Colours by state: at the end of a tile's line, rules `; condition #text/ground`, the first that holds winning.
   Conditions: a limit on the value (`>25`, `<18`, `>=`, `<=`), `active`, `inactive`, `alert`, or an exact text

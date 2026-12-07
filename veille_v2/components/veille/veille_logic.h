@@ -159,6 +159,45 @@ inline CellKind kind_of(const Rect &r, const Metrics &m) {
   return CellKind::COMPACT;
 }
 
+// The font of a cell's value, largest first: Font::VALUE, HEADLINE or TITLE.
+enum class ValueFont : uint8_t { VALUE, HEADLINE, TITLE };
+
+inline int value_height(ValueFont f, const Metrics &m) {
+  return f == ValueFont::VALUE ? m.value : (f == ValueFont::HEADLINE ? m.headline : m.title);
+}
+
+// The width a cell of that kind leaves its value: compact, beside the icon; stacked, the cell less a millimetre each
+// side; wide, beside the icon's disc (the saver lays them out the same way).
+inline int value_room(const Rect &r, CellKind k, const Metrics &m) {
+  if (k == CellKind::COMPACT) {
+    const int p = m.one * 6 / 5;
+    return std::max(1, r.w - p - (p + m.icon_small + m.one));
+  }
+  if (k == CellKind::STACKED) return std::max(1, r.w - 2 * m.one);
+  const int pad = m.small, disc = std::min(r.h - 2 * pad, m.one * 13 / 2);
+  return std::max(1, r.w - pad - (pad + disc + m.small));
+}
+
+// The largest font whose value (`widths`: its width in VALUE, HEADLINE and TITLE) fits the cell's width and, with its
+// name and the icon of a stacked cell, its height, whatever the kind of cell; TITLE when none does.
+inline ValueFont value_font(const Rect &r, CellKind k, const int widths[3], bool named, const Metrics &m) {
+  const int nh = named ? m.body : 0, room = value_room(r, k, m);
+  for (ValueFont f : {ValueFont::VALUE, ValueFont::HEADLINE}) {
+    const int around = k == CellKind::STACKED ? m.icon_small + 2 * m.one
+                       : (k == CellKind::WIDE && f == ValueFont::VALUE) ? 2 * m.small
+                                                                         : 2;
+    if (widths[static_cast<int>(f)] <= room && value_height(f, m) + nh + around <= r.h) return f;
+  }
+  return ValueFont::TITLE;
+}
+
+// The row of the grid cell `i` stands in.
+inline int row_of(const Page &p, int i) {
+  int row = 0;
+  while (row < p.rows - 1 && i >= p.row_count[row]) i -= p.row_count[row++];
+  return row;
+}
+
 // The whole page for `n` entities, with the music or without, and the keys the player has (`wanted`).
 // The two flip cards from `x`, `y`: each as wide as "88" and as high as a line of its digits, with `pad` around them,
 // `gap` between them; the dot in the middle of the gap, the suffix at the foot of the minutes' card.

@@ -1,5 +1,9 @@
 # Journal des modifications
 
+## 0.3.1
+- Les valeurs des tuiles étroites prennent la plus grande police qui tient, comme les larges (plus de petites valeurs
+  dans des tuiles hautes), et les tuiles d'un même rang partagent la même taille de valeur.
+
 ## 0.3.0
 - Des couleurs selon l'état : à la fin de la ligne d'une tuile, des règles `; condition #texte/fond`, la première vraie
   l'emportant. Conditions : un seuil sur la valeur (`>25`, `<18`, `>=`, `<=`), `actif`, `inactif`, `alerte`, ou un

@@ -258,6 +258,26 @@ static void test_own() {
   CHECK(icon_named("ceiling-light") == 0xF0769 && icon_named("mdi:heat-wave") == 0xF1A45 && icon_named("x") == 0);
 }
 
+static void test_value_font() {
+  // The largest font that fits the cell, whatever its kind: "20,5 °C" is 122 px wide in VALUE, 87 in HEADLINE, 66 in
+  // TITLE on the 4B.
+  const Metrics m = waveshare4b();
+  const int temp[3] = {122, 87, 66}, long_one[3] = {200, 140, 100};
+  // A compact cell of 146x93 (three a row, without music): 96 px for the value, HEADLINE fits; before, TITLE always.
+  const Rect compact = {7, 273, 146, 93};
+  CHECK(kind_of(compact, m) == CellKind::COMPACT && value_room(compact, CellKind::COMPACT, m) == 96);
+  CHECK(value_font(compact, CellKind::COMPACT, temp, true, m) == ValueFont::HEADLINE);
+  // Too long for HEADLINE: TITLE; too low for HEADLINE and its name: TITLE.
+  CHECK(value_font(compact, CellKind::COMPACT, long_one, true, m) == ValueFont::TITLE);
+  CHECK(value_font({7, 168, 150, 43}, CellKind::COMPACT, temp, true, m) == ValueFont::TITLE);
+  // A wide cell high enough: VALUE.
+  const Rect wide = {7, 371, 226, 102};
+  CHECK(value_font(wide, kind_of(wide, m), temp, true, m) == ValueFont::VALUE);
+  // The row of a cell: five cells in rows of three and two.
+  const Page five = layout(m, 5, false, ALL_KEYS, true);
+  CHECK(row_of(five, 0) == 0 && row_of(five, 2) == 0 && row_of(five, 3) == 1 && row_of(five, 4) == 1);
+}
+
 static void test_names() {
   // Home Assistant's name, the person's own instead, a dash for none, and none at all when the names are off.
   CHECK(name_for("Salon", "", true) == "Salon");
@@ -500,6 +520,7 @@ int main() {
   test_large_glass();
   test_state();
   test_names();
+  test_value_font();
   test_own();
   test_weather();
   test_clock();
