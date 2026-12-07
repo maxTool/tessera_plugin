@@ -20,7 +20,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        plugin: [veille_v1, veille_v2]
+        plugin: [veille_v1, veille_v2, veille_v3]
     name: check (${{ matrix.plugin }})
     steps:
       - uses: actions/checkout@v5
