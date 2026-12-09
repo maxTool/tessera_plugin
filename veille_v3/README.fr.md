@@ -154,6 +154,25 @@ Lave-linge = ; =Terminé #vert/vert
 - Une ligne fait 64 caractères au plus : avec plusieurs règles, raccourcir le nom de l'entité (son début suffit) ou
   utiliser son numéro. Une règle illisible est ignorée.
 
+### Masquer une tuile selon l'état
+
+Une règle peut aussi **masquer** la tuile : `condition H` (ou `masquer`), à la place des couleurs. Tant que la condition
+est vraie, la tuile quitte l'écran et les autres se répartissent sur sa place ; elle revient, avec les couleurs de sa
+ligne, dès que la condition ne l'est plus.
+
+```text
+Core = mdi:package-up Core #blanc/rouge ; inactif H
+Supervisor = mdi:package-up #blanc/rouge ; inactif H
+OS = mdi:package-up OS #blanc/rouge ; inactif H
+Agenda = ; =Aucun RDV H
+```
+
+- Les tuiles Core, Supervisor et OS n'apparaissent que lorsqu'une mise à jour est disponible, en blanc sur rouge
+  pour attirer l'œil.
+- Toutes les conditions conviennent (`inactif`, `<10`, `=Aucun RDV`…), et la première règle vraie l'emporte : une
+  règle de couleur placée avant `H` peut garder la tuile visible.
+- Si toutes les tuiles sont masquées, la zone reste vide, sans message.
+
 - **Icônes** : les 359 du jeu de Tessera, dessinées avec leur nom dans
   [la liste des icônes](https://github.com/maxTool/tessera_plugin/blob/main/docs/ICONES.md). Le préfixe `mdi:` est
   obligatoire dans ce champ ; une icône hors de la liste garde celle de l'entité.

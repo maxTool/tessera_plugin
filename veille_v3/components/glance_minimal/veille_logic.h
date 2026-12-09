@@ -655,6 +655,7 @@ struct CellColours {
   bool has_text = false, has_ground = false;
   Hue text = Hue::WHITE;
   Ground ground = Ground::CARD;
+  bool hidden = false;  // a rule "condition H" holds: the tile leaves the glass (visible_only)
 };
 // The colours of the words "ambre/bleu", "vert", "/aucun" (without the '#').
 inline CellColours colours_of(const std::string &written) {
@@ -741,11 +742,22 @@ inline CellColours colours_for(const char *own, const char *value, const char *t
     const size_t next = text.find(';', at + 1);
     const std::string rule = trim(text.substr(at + 1, next == std::string::npos ? std::string::npos : next - at - 1));
     at = next;
+    // The rule's action: colours after '#', or H (masquer, hide) as its last word, which takes the tile off the glass.
     const size_t hash = rule.rfind('#');
-    if (hash == std::string::npos) continue;
-    const std::string cond = lower(trim(rule.substr(0, hash)));
-    const CellColours give = colours_of(lower(trim(rule.substr(hash + 1))));
-    if (cond.empty() || (!give.has_text && !give.has_ground)) continue;
+    std::string cond;
+    CellColours give;
+    bool hide = false;
+    if (hash != std::string::npos) {
+      cond = lower(trim(rule.substr(0, hash)));
+      give = colours_of(lower(trim(rule.substr(hash + 1))));
+    } else {
+      const size_t space = rule.rfind(' ');
+      const std::string act = lower(space == std::string::npos ? rule : rule.substr(space + 1));
+      hide = act == "h" || act == "masquer" || act == "hide";
+      if (!hide) continue;
+      cond = lower(trim(space == std::string::npos ? std::string() : rule.substr(0, space)));
+    }
+    if (cond.empty() || (!hide && !give.has_text && !give.has_ground)) continue;
     bool holds = false;
     if (cond == "actif" || cond == "active" || cond == "on") holds = mood == Mood::ON;
     else if (cond == "inactif" || cond == "inactive" || cond == "off") holds = mood != Mood::ON;
@@ -760,6 +772,10 @@ inline CellColours colours_for(const char *own, const char *value, const char *t
       }
     }
     if (!holds) continue;
+    if (hide) {
+      result.hidden = true;
+      return result;
+    }
     if (give.has_text) {
       result.has_text = true;
       result.text = give.text;
@@ -843,6 +859,22 @@ inline Arrangement arrange(const char *const *labels, int n, const char *const *
       ++a.count;
     }
   return a;
+}
+
+// The tiles left on the glass: `order` (arrange) without those a rule hides ("Core = ; inactif H"), the others
+// keeping their order. `values`, `tones` and `lines` are the sensor's lists and the lines of `tiles`, as arrange's.
+inline Arrangement visible_only(const Arrangement &order, const char *const *values, const char *const *tones,
+                                const char *const *lines) {
+  Arrangement out;
+  for (int i = 0; i < order.count; ++i) {
+    const int k = order.from[i];
+    const char *own = order.line[i] >= 0 ? own_part(lines[order.line[i]]) : "";
+    if (colours_for(own, values[k], tones[k]).hidden) continue;
+    out.from[out.count] = k;
+    out.line[out.count] = order.line[i];
+    ++out.count;
+  }
+  return out;
 }
 
 }  // namespace esphome::glance_minimal

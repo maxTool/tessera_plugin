@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.4.2
+## 0.4.3
 - Typography of design/v6: in each row the number large and its unit small ("21,5" and "°C") on one base line, as
   the temperature of the weather; the names, the weekday, the weather's words and the band's badge in small capitals,
   slightly spaced, in grey; the date in white.
@@ -8,6 +8,11 @@
   the large time.
 - The music band: "SPOTIFY · ARTIST" on its first line, the title under it on up to two lines instead of one line cut
   with dots.
+
+## 0.4.2
+- Hide a tile by state: a rule `; condition H` in the tile's line, for example
+  `Core = mdi:package-up Core #white/red ; inactive H`: the tile shows only while an update is available, and the
+  others take its place the rest of the time. Nothing to change in Home Assistant.
 
 ## 0.4.1
 - New name and new id: **Glance Minimal** (`glance_minimal`), instead of Veille (`veille`), an id it shared with veille_v2.

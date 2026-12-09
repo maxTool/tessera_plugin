@@ -1,6 +1,6 @@
 # Journal des modifications
 
-## 0.4.2
+## 0.4.3
 - Typographie de design/v6 : dans chaque ligne, le nombre en grand et son unité en petit (« 21,5 » et « °C ») sur la
   même ligne de base, comme la température de la météo ; les noms, le jour, les mots de la météo et le badge du
   bandeau en petites capitales légèrement espacées, en gris ; la date en blanc.
@@ -8,6 +8,11 @@
   grande heure.
 - Le bandeau musique : « SPOTIFY · ARTISTE » sur sa première ligne, le titre dessous sur deux lignes au plus au lieu
   d'une ligne coupée de points.
+
+## 0.4.2
+- Masquer une tuile selon l'état : une règle `; condition H` dans la ligne de la tuile, par exemple
+  `Core = mdi:package-up Core #blanc/rouge ; inactif H` : la tuile n'apparaît que lorsqu'une mise à jour est
+  disponible, et les autres prennent sa place le reste du temps. Rien à changer dans Home Assistant.
 
 ## 0.4.1
 - Nouveau nom et nouvel identifiant : **Glance Minimal** (`glance_minimal`), au lieu de Veille (`veille`), identifiant que partageaient
