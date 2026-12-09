@@ -15,8 +15,11 @@ Une page de veille pour Tessera, **Glance Minimal**, une étape à part entière
   mots sous la grande heure, sans musique). L'entité météo qui porte l'étiquette (ou la première de Home Assistant) la donne.
 - **L'heure**, toujours au centre, **et le jour et la date** à sa droite : l'heure sur deux cartes à rabat, dans la couleur de l'option **Couleur de l'heure**
   (ambre, blanc, bleu, vert, violet ou rouge).
-- **Jusqu'à six entités Home Assistant** de tout type (capteurs, météo, lumières, portes, prises, thermostats, volets,
-  serrures, personnes...), en liste : une ligne chacune, l'icône et le nom à gauche, la valeur à droite. Une entité allumée ou ouverte colore son icône en couleur
+- **Jusqu'à neuf entités Home Assistant** de tout type (capteurs, météo, lumières, portes, prises, thermostats, volets,
+  serrures, personnes...), en liste : une ligne chacune, l'icône et le nom à gauche, la valeur à droite. L'écran en montre autant que sa
+  hauteur le permet, dans l'ordre de la liste, les lignes plus serrées quand elles sont nombreuses : sur la 4B, 7
+  pendant la musique, 8 avec la ligne météo, 9 sans ; les dernières de la liste attendent qu'une place se libère (par
+  exemple quand une règle `H` masque une tuile). Une entité allumée ou ouverte colore son icône en couleur
   d'accent ; fumée, fuite ou alarme déclenchée la passent en rouge. Leurs noms et icônes sont ceux de Home Assistant, ou
   les vôtres, avec leurs couleurs, dans l'ordre de votre choix : voir [Icônes et couleurs](#icônes-et-couleurs).
 - **Des couleurs au choix** pour l'heure, le jour et la date, le texte et le fond des tuiles, réglées pour toutes les
@@ -36,7 +39,7 @@ même page en proportion ; sur un petit écran (CYD), le bandeau musique occupe 
    (avec `homeassistant: packages: !include_dir_named packages` dans `configuration.yaml`). Redémarrer Home Assistant
    une fois.
 2. Dans Home Assistant, Paramètres, Zones, étiquettes et zones, Étiquettes : créer l'étiquette **Tessera veille** et
-   la poser sur les entités à afficher (six au plus). Pour un ordre précis, remplir plutôt la liste en tête de
+   la poser sur les entités à afficher (neuf au plus). Pour un ordre précis, remplir plutôt la liste en tête de
    `tessera_veille.jinja`.
 3. Le bandeau suit le premier `media_player` dont l'identifiant contient `spotify`. Pour un autre lecteur, remplir
    `lecteur` dans la macro `veille_lecteur()` de `tessera_veille.jinja`.
@@ -89,7 +92,7 @@ l'écran (de gauche à droite, rang par rang). **Glissez les lignes pour réordo
   tuile.
 - Les entités sans ligne suivent, dans l'ordre de Home Assistant ; une ligne qui ne désigne aucune entité est
   ignorée.
-- **La liste arrive préremplie** avec six lignes, `1 =` à `6 =` : les six entités dans l'ordre de Home Assistant,
+- **La liste arrive préremplie** avec neuf lignes, `1 =` à `9 =` : les neuf entités dans l'ordre de Home Assistant,
   sans couleur, prêtes à être déplacées. Le numéro suit l'entité quand sa ligne change
   de place. (Le plugin ne peut pas écrire les noms de vos entités dans la liste : Tessera ne lui donne pas les entités
   de l'étiquette.)

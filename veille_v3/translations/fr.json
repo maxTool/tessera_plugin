@@ -48,7 +48,7 @@
     "name": "Glance Minimal",
     "summary": "Une page de veille : l'heure, des entités Home Assistant et le titre Spotify avec ses commandes.",
     "page_name": "Glance Minimal",
-    "page_example": "L'heure, la date, jusqu'à six entités choisies dans Home Assistant, et Spotify pendant la lecture",
+    "page_example": "L'heure, la date, jusqu'à neuf entités choisies dans Home Assistant, et Spotify pendant la lecture",
     "colours": "Couleurs",
     "colours_hint": "Icône en couleur d'accent quand l'entité est allumée ou ouverte, en rouge pour une alerte.",
     "clock_colour": "Couleur de l'heure",

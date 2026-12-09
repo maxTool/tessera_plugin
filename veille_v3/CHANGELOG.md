@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.3
+- Up to nine entities instead of six. The screen shows as many as its height holds, in the order of the list, the
+  rows tighter when there are many (on the 4B: 7 while the music plays, 8 with the weather, 9 without); with the `H`
+  rules, hidden entities leave their place to the next ones. The list **Tiles, in order** takes nine lines.
+- Copy `tessera_veille.jinja` to Home Assistant again (it now sends nine entities), keeping your settings.
+
 ## 0.4.2
 - Hide a tile by state: a rule `; condition H` in the tile's line, for example
   `Core = mdi:package-up Core #white/red ; inactive H`: the tile shows only while an update is available, and the

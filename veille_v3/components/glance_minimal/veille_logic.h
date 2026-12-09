@@ -16,7 +16,7 @@
 namespace esphome::glance_minimal {
 
 // The most entities the page shows (the template sends at most this many): two rows of three.
-constexpr int MAX_ITEMS = 6;
+constexpr int MAX_ITEMS = 9;  // the most entities the list takes; it shows as many as its height holds
 
 // ---- Sizes of the board ----
 

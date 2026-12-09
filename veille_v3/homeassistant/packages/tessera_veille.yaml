@@ -26,7 +26,7 @@
 #        homeassistant:
 #          packages: !include_dir_named packages
 #   3. Redémarrer Home Assistant (la première fois), ensuite « Recharger les entités de modèle » suffit.
-#   4. Créer l'étiquette « Tessera veille » et la poser sur les entités à afficher (6 au plus, plus une entité weather
+#   4. Créer l'étiquette « Tessera veille » et la poser sur les entités à afficher (9 au plus, plus une entité weather
 #      pour la ligne météo ; sans elle, la première entité weather de Home Assistant).
 #
 # L'état du capteur est le nombre d'entités affichées.

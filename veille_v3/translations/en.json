@@ -48,7 +48,7 @@
     "name": "Glance Minimal",
     "summary": "One screensaver page: the time, Home Assistant entities and Spotify's track with keys that work in standby.",
     "page_name": "Glance Minimal",
-    "page_example": "The time, the date, up to six entities you pick in Home Assistant, and Spotify while it plays",
+    "page_example": "The time, the date, up to nine entities you pick in Home Assistant, and Spotify while it plays",
     "colours": "Colours",
     "colours_hint": "The icon in the accent colour when the entity is on or open, in red for an alert.",
     "clock_colour": "Clock colour",

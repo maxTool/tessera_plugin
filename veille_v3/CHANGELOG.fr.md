@@ -1,5 +1,12 @@
 # Journal des modifications
 
+## 0.4.3
+- Jusqu'à neuf entités au lieu de six. L'écran en montre autant que sa hauteur le permet, dans l'ordre de la liste,
+  les lignes plus serrées quand elles sont nombreuses (sur la 4B : 7 pendant la musique, 8 avec la météo, 9 sans) ;
+  avec les règles `H`, les entités masquées laissent leur place aux suivantes. La liste **Tuiles, dans l'ordre**
+  prend neuf lignes.
+- Recopier `tessera_veille.jinja` dans Home Assistant (il envoie maintenant neuf entités), en gardant vos réglages.
+
 ## 0.4.2
 - Masquer une tuile selon l'état : une règle `; condition H` dans la ligne de la tuile, par exemple
   `Core = mdi:package-up Core #blanc/rouge ; inactif H` : la tuile n'apparaît que lorsqu'une mise à jour est
