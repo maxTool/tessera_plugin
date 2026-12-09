@@ -1,6 +1,6 @@
 # Journal des modifications
 
-## 0.4.3
+## 0.4.4
 - Typographie de design/v6 : dans chaque ligne, le nombre en grand et son unité en petit (« 21,5 » et « °C ») sur la
   même ligne de base, comme la température de la météo ; les noms, le jour, les mots de la météo et le badge du
   bandeau en petites capitales légèrement espacées, en gris ; la date en blanc.
@@ -8,6 +8,14 @@
   grande heure.
 - Le bandeau musique : « SPOTIFY · ARTISTE » sur sa première ligne, le titre dessous sur deux lignes au plus au lieu
   d'une ligne coupée de points.
+
+## 0.4.3
+- Jusqu'à neuf entités au lieu de six. Les six premières de la liste s'affichent comme avant ; les entités 7 à 9
+  n'apparaissent que lorsqu'elles sont actives ou en alerte (une mise à jour disponible, une porte ouverte), à la
+  suite des six autres, autant que la hauteur le permet (sur la 4B : 7 pendant la musique, 8 avec la météo, 9 sans).
+  La liste **Tuiles, dans l'ordre** prend neuf lignes : y placer en 7 à 9 les entités qui ne doivent se montrer
+  qu'en cas de besoin.
+- Recopier `tessera_veille.jinja` dans Home Assistant (il envoie maintenant neuf entités), en gardant vos réglages.
 
 ## 0.4.2
 - Masquer une tuile selon l'état : une règle `; condition H` dans la ligne de la tuile, par exemple

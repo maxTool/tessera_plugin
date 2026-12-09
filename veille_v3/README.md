@@ -15,8 +15,11 @@ look (`design/v5`, track D): the entities as a list, without grounds, and a comp
   words under the large time, without music). The weather entity carrying the label (or the first of Home Assistant) gives it.
 - **The time**, always in the middle, **and the weekday and the date** at its right: the time on two flip cards, in the colour of the option **Clock colour**
   (amber, white, blue, green, purple or red).
-- **Up to six Home Assistant entities** of any kind (sensors, weather, lights, doors, switches, thermostats, covers,
-  locks, people...), as a list: a row each, the icon and the name at the left, the value at the right. An entity that is on or open lights its icon in the accent colour; smoke, a
+- **Up to nine Home Assistant entities** of any kind (sensors, weather, lights, doors, switches, thermostats, covers,
+  locks, people...), as a list: a row each, the icon and the name at the left, the value at the right. Entities 1 to 6 of the list always show;
+  entities 7 to 9 show only while active or in alert (an update available, a door left open...), after the six
+  others, the rows a little tighter. On the 4B the height holds 7 while the music plays, 8 with the weather's line,
+  9 without. An entity that is on or open lights its icon in the accent colour; smoke, a
   leak or a triggered alarm turns it red. Their names and icons are Home Assistant's, or your own with their colours, in the order you choose: see [Icons and colours](#icons-and-colours).
 - **Colours of your choice** for the time, the weekday and the date, the tiles' text and ground, for all tiles or
   tile by tile: see [Icons and colours](#icons-and-colours).
@@ -37,7 +40,7 @@ the names, the weekday and the weather's words in small grey capitals, slightly 
    your config and `homeassistant/packages/tessera_veille.yaml` into its `packages` folder (with
    `homeassistant: packages: !include_dir_named packages` in `configuration.yaml`). Restart Home Assistant once.
 2. In Home Assistant, Settings, Areas, labels and zones, Labels: create the label **Tessera veille** and give it to the
-   entities the page shows (six at most). For an order of your own, fill in the list at the top of
+   entities the page shows (nine at most). For an order of your own, fill in the list at the top of
    `tessera_veille.jinja` instead.
 3. The band follows the first `media_player` whose id holds `spotify`. For another player, fill in `lecteur` in the
    macro `veille_lecteur()` of `tessera_veille.jinja`.
@@ -87,7 +90,7 @@ In the group **Names, icons and colours**, the list **Tiles, in order** has one 
 - After **`=`**, everything is optional: the icon, the name shown, the colours, then rules of colour by state
   (below). A line without `=` only moves the tile.
 - The entities without a line follow, in Home Assistant's order; a line that names no entity is left out.
-- **The list comes filled in** with six lines, `1 =` to `6 =`: the six entities in Home Assistant's order, without
+- **The list comes filled in** with nine lines, `1 =` to `9 =`: the nine entities in Home Assistant's order, without
   colours, ready to be moved. The number follows its entity when its line
   moves. (The plugin cannot write your entities' names in the list: Tessera does not give it the label's entities.)
 - **To change a line**, Tessera's editor cannot edit it in place: take it off (×), type the new one in the add field,

@@ -1,4 +1,4 @@
-{#- Tessera Veille : les entités que l'écran de veille affiche (6 au plus), comment les écrire, la météo de sa ligne
+{#- Tessera Veille : les entités que l'écran de veille affiche (9 au plus), comment les écrire, la météo de sa ligne
     à part, et le lecteur Spotify que son bandeau musique suit.
     À copier dans <config>/custom_templates/ puis Outils de développement > Actions > « Recharger les modèles
     personnalisés » (homeassistant.reload_custom_templates).
@@ -29,10 +29,10 @@
   {{- (liste if liste else (label_entities('tessera_veille') | sort)) | to_json -}}
 {%- endmacro -%}
 
-{#- Les entités de la grille : les choisies, sans les entités weather, 6 au plus. -#}
+{#- Les entités de la liste : les choisies, sans les entités weather, 9 au plus. -#}
 {%- macro veille_ids() -%}
   {%- set ids = veille_choisies() | from_json | reject('match', 'weather[.]') | list -%}
-  {{- ids[:6] | to_json -}}
+  {{- ids[:9] | to_json -}}
 {%- endmacro -%}
 
 {#- La météo du bandeau météo : METEO si elle est remplie, sinon la première entité weather choisie, sinon la première

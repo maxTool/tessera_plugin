@@ -129,24 +129,29 @@ static void test_without_music_4b() {
 static void test_fewer_entities_4b() {
   // The list shares its room among its rows, at most 61 px a row: with the music and the weather, in 452x175 px.
   const Metrics m = waveshare4b();
-  const int heights[7] = {0, 61, 61, 58, 43, 35, 29};
-  for (int n = 1; n <= MAX_ITEMS; ++n) {
+  const int heights[8] = {0, 61, 61, 58, 43, 35, 29, 25};
+  for (int n = 1; n <= 7; ++n) {
     const Page q = layout(m, n, true, ALL_KEYS, true);
     CHECK(q.list && q.shown == n && q.cell_h == heights[n]);
   }
+  // As many rows as the height holds, at least a title and 2 px each: 7 with the music, 8 without (the weather's line
+  // above), 9 without music nor weather.
+  CHECK(layout(m, 9, true, ALL_KEYS, true).shown == 7);
+  CHECK(layout(m, 9, false, ALL_KEYS, true).shown == 8);
+  CHECK(layout(m, 9, false, ALL_KEYS, false).shown == 9);
   // Every row inside the grid, whatever the number, with the music or without.
   for (int n = 1; n <= MAX_ITEMS; ++n)
     for (bool music : {true, false}) {
       const Page q = layout(m, n, music, ALL_KEYS, true);
-      CHECK(q.shown == n);
-      for (int i = 0; i < n; ++i) {
+      CHECK(q.shown == std::min(n, q.grid.h / (m.title + 2)));
+      for (int i = 0; i < q.shown; ++i) {
         const Rect c = cell_rect(q, i);
         CHECK(c.x >= q.grid.x && c.x + c.w <= q.grid.x + q.grid.w && c.y + c.h <= q.grid.y + q.grid.h);
         CHECK(c.h >= m.title + 2);
       }
     }
-  // More than six: six.
-  CHECK(layout(m, 9, true, ALL_KEYS).shown == 6);
+  // More than nine: as many as nine would show.
+  CHECK(layout(m, 12, false, ALL_KEYS, false).shown == 9);
 }
 
 static void test_keys() {
@@ -553,7 +558,31 @@ static void test_hide() {
   CHECK(visible_only(arrange(labels, 4, all_h, 4), values, quiet, all_h).count == 0);
 }
 
+static void test_extra_places() {
+  // Places 1 to 6 always; 7 to 9 only while active or in alert.
+  const char *labels[] = {"A", "B", "C", "D", "E", "F", "Core", "Supervisor", "OS"};
+  const char *values[] = {"1", "2", "3", "4", "5", "6", "Mise à jour disponible", "À jour", "Mise à jour disponible"};
+  const char *calm[] = {"", "", "", "", "", "", "", "", ""};
+  const char *some[] = {"", "on", "", "", "", "", "on", "", "alert"};
+  const Arrangement all = arrange(labels, 9, nullptr, 0);
+  Arrangement v = visible_only(all, values, calm, nullptr);
+  CHECK(v.count == 6 && v.from[5] == 5);
+  v = visible_only(all, values, some, nullptr);
+  CHECK(v.count == 8 && v.from[6] == 6 && v.from[7] == 8);
+  // A rule H in the first six frees its place, which stays free: 7 to 9 still need to be active.
+  const char *lines[] = {"A = ; <2 H"};
+  v = visible_only(arrange(labels, 9, lines, 1), values, calm, lines);
+  CHECK(v.count == 5);
+  v = visible_only(arrange(labels, 9, lines, 1), values, some, lines);
+  CHECK(v.count == 7 && v.from[5] == 6 && v.from[6] == 8);
+  // Moved into the first six, an entity shows whatever its state; moved out, it waits to be active.
+  const char *first[] = {"Supervisor", "OS"};
+  v = visible_only(arrange(labels, 9, first, 2), values, calm, first);
+  CHECK(v.count == 6 && v.from[0] == 7 && v.from[1] == 8 && v.from[5] == 3);
+}
+
 int main() {
+  test_extra_places();
   test_hide();
   test_rules();
   test_arrange();

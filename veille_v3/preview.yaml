@@ -10,7 +10,7 @@ savers:
   - saver: page
     name: Spotify playing, five entities, a break in the clouds
     # The list `tiles` as the manifest fills it in (the app gives a saver its defaults; the bench only these options).
-    options: { tiles: ["1 =", "2 =", "3 =", "4 =", "5 =", "6 ="] }
+    options: { tiles: ["1 =", "2 =", "3 =", "4 =", "5 =", "6 =", "7 =", "8 =", "9 ="] }
     data:
       state: "5"
       name: Tessera veille
@@ -203,6 +203,40 @@ savers:
         weather: [cloudy, "12 °C", "70 %", ""]
         player: media_player.spotify_maxime
         media_state: idle
+  - saver: page
+    name: Nine entities, no music, the seventh shown because an update is available
+    data:
+      state: "9"
+      name: Tessera veille
+      entity: sensor.tessera_veille
+      attributes:
+        labels: [Salon, Chambre, Cuisine, Extérieur, Humidité, Porte d'entrée, Garage, Home Assistant Core, Courrier]
+        values: ["21,5 °C", "19 °C", Allumée, "8,2 °C", "54 %", Fermée, Fermé, Mise à jour disponible, "3 non lus"]
+        icons: [thermometer, thermometer, lightbulb, thermometer, water-percent, door-closed, garage, package-up, mailbox]
+        tones: ["", "", "on", "", "", "", "", "on", ""]
+        player: media_player.spotify_maxime
+        media_state: idle
+  - saver: page
+    name: Nine entities while the music plays, six shown and the active seventh
+    data:
+      state: "9"
+      name: Tessera veille
+      entity: sensor.tessera_veille
+      attributes:
+        labels: [Salon, Chambre, Cuisine, Extérieur, Humidité, Porte d'entrée, Garage, Home Assistant Core, Courrier]
+        values: ["21,5 °C", "19 °C", Allumée, "8,2 °C", "54 %", Fermée, Fermé, Mise à jour disponible, "3 non lus"]
+        icons: [thermometer, thermometer, lightbulb, thermometer, water-percent, door-closed, garage, package-up, mailbox]
+        tones: ["", "", "on", "", "", "", "", "on", ""]
+        weather: [partlycloudy, "12 °C", "78 %", "15 km/h"]
+        player: media_player.spotify_maxime
+        media_state: playing
+        media_title: Evening Drive
+        media_artist: Nova Coast
+        media_duration: 214
+        media_position: 81
+        media_position_at: 0
+        media_features: 17467
+        media_muted: false
   - saver: page
     name: Nothing labelled yet
     data: { state: "0", name: Tessera veille, entity: sensor.tessera_veille, attributes: { labels: [], values: [], icons: [], tones: [] } }
