@@ -16,7 +16,7 @@
 namespace esphome::glance_minimal {
 
 // The most entities the page shows (the template sends at most this many): two rows of three.
-constexpr int MAX_ITEMS = 9;  // the most entities the list takes; it shows as many as its height holds
+constexpr int MAX_ITEMS = 9;  // the most entities the list takes (the places 7 to 9 only while active: visible_only)
 
 // ---- Sizes of the board ----
 
@@ -805,14 +805,20 @@ inline Arrangement arrange(const char *const *labels, int n, const char *const *
   return a;
 }
 
-// The tiles left on the glass: `order` (arrange) without those a rule hides ("Core = ; inactif H"), the others
-// keeping their order. `values`, `tones` and `lines` are the sensor's lists and the lines of `tiles`, as arrange's.
+// The places 1 to BASE_ITEMS of the list always show (but for a rule H); the places after it, 7 to 9, only while
+// their entity is active or in alert (its tone "on" or "alert"): an update available, a door left open.
+constexpr int BASE_ITEMS = 6;
+
+// The tiles left on the glass: `order` (arrange) without those a rule hides ("Core = ; inactif H") nor those past
+// BASE_ITEMS that are neither active nor in alert, the others keeping their order. `values`, `tones` and `lines` are
+// the sensor's lists and the lines of `tiles`, as arrange's.
 inline Arrangement visible_only(const Arrangement &order, const char *const *values, const char *const *tones,
                                 const char *const *lines) {
   Arrangement out;
   for (int i = 0; i < order.count; ++i) {
     const int k = order.from[i];
     const char *own = order.line[i] >= 0 ? own_part(lines[order.line[i]]) : "";
+    if (i >= BASE_ITEMS && mood_of(tones[k]) == Mood::NORMAL) continue;
     if (colours_for(own, values[k], tones[k]).hidden) continue;
     out.from[out.count] = k;
     out.line[out.count] = order.line[i];

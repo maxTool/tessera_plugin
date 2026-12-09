@@ -16,10 +16,10 @@ Une page de veille pour Tessera, **Glance Minimal**, une étape à part entière
 - **L'heure**, toujours au centre, **et le jour et la date** à sa droite : l'heure sur deux cartes à rabat, dans la couleur de l'option **Couleur de l'heure**
   (ambre, blanc, bleu, vert, violet ou rouge).
 - **Jusqu'à neuf entités Home Assistant** de tout type (capteurs, météo, lumières, portes, prises, thermostats, volets,
-  serrures, personnes...), en liste : une ligne chacune, l'icône et le nom à gauche, la valeur à droite. L'écran en montre autant que sa
-  hauteur le permet, dans l'ordre de la liste, les lignes plus serrées quand elles sont nombreuses : sur la 4B, 7
-  pendant la musique, 8 avec la ligne météo, 9 sans ; les dernières de la liste attendent qu'une place se libère (par
-  exemple quand une règle `H` masque une tuile). Une entité allumée ou ouverte colore son icône en couleur
+  serrures, personnes...), en liste : une ligne chacune, l'icône et le nom à gauche, la valeur à droite. Les entités 1 à 6 de la liste
+  s'affichent toujours ; les entités 7 à 9 n'apparaissent que lorsqu'elles sont actives ou en alerte (une mise à
+  jour disponible, une porte ouverte…), à la suite des six autres, les lignes un peu plus serrées. Sur la 4B, la
+  hauteur en montre 7 pendant la musique, 8 avec la ligne météo, 9 sans. Une entité allumée ou ouverte colore son icône en couleur
   d'accent ; fumée, fuite ou alarme déclenchée la passent en rouge. Leurs noms et icônes sont ceux de Home Assistant, ou
   les vôtres, avec leurs couleurs, dans l'ordre de votre choix : voir [Icônes et couleurs](#icônes-et-couleurs).
 - **Des couleurs au choix** pour l'heure, le jour et la date, le texte et le fond des tuiles, réglées pour toutes les

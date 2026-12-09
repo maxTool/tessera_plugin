@@ -1,10 +1,11 @@
 # Journal des modifications
 
 ## 0.4.3
-- Jusqu'à neuf entités au lieu de six. L'écran en montre autant que sa hauteur le permet, dans l'ordre de la liste,
-  les lignes plus serrées quand elles sont nombreuses (sur la 4B : 7 pendant la musique, 8 avec la météo, 9 sans) ;
-  avec les règles `H`, les entités masquées laissent leur place aux suivantes. La liste **Tuiles, dans l'ordre**
-  prend neuf lignes.
+- Jusqu'à neuf entités au lieu de six. Les six premières de la liste s'affichent comme avant ; les entités 7 à 9
+  n'apparaissent que lorsqu'elles sont actives ou en alerte (une mise à jour disponible, une porte ouverte), à la
+  suite des six autres, autant que la hauteur le permet (sur la 4B : 7 pendant la musique, 8 avec la météo, 9 sans).
+  La liste **Tuiles, dans l'ordre** prend neuf lignes : y placer en 7 à 9 les entités qui ne doivent se montrer
+  qu'en cas de besoin.
 - Recopier `tessera_veille.jinja` dans Home Assistant (il envoie maintenant neuf entités), en gardant vos réglages.
 
 ## 0.4.2

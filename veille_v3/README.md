@@ -16,9 +16,10 @@ look (`design/v5`, track D): the entities as a list, without grounds, and a comp
 - **The time**, always in the middle, **and the weekday and the date** at its right: the time on two flip cards, in the colour of the option **Clock colour**
   (amber, white, blue, green, purple or red).
 - **Up to nine Home Assistant entities** of any kind (sensors, weather, lights, doors, switches, thermostats, covers,
-  locks, people...), as a list: a row each, the icon and the name at the left, the value at the right. The screen shows as many as its height
-  holds, in the order of the list, the rows tighter when there are many: on the 4B, 7 while the music plays, 8 with
-  the weather's line, 9 without; the last of the list wait for a free place (when a rule `H` hides a tile, say). An entity that is on or open lights its icon in the accent colour; smoke, a
+  locks, people...), as a list: a row each, the icon and the name at the left, the value at the right. Entities 1 to 6 of the list always show;
+  entities 7 to 9 show only while active or in alert (an update available, a door left open...), after the six
+  others, the rows a little tighter. On the 4B the height holds 7 while the music plays, 8 with the weather's line,
+  9 without. An entity that is on or open lights its icon in the accent colour; smoke, a
   leak or a triggered alarm turns it red. Their names and icons are Home Assistant's, or your own with their colours, in the order you choose: see [Icons and colours](#icons-and-colours).
 - **Colours of your choice** for the time, the weekday and the date, the tiles' text and ground, for all tiles or
   tile by tile: see [Icons and colours](#icons-and-colours).

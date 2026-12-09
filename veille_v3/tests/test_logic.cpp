@@ -533,7 +533,31 @@ static void test_hide() {
   CHECK(visible_only(arrange(labels, 4, all_h, 4), values, quiet, all_h).count == 0);
 }
 
+static void test_extra_places() {
+  // Places 1 to 6 always; 7 to 9 only while active or in alert.
+  const char *labels[] = {"A", "B", "C", "D", "E", "F", "Core", "Supervisor", "OS"};
+  const char *values[] = {"1", "2", "3", "4", "5", "6", "Mise à jour disponible", "À jour", "Mise à jour disponible"};
+  const char *calm[] = {"", "", "", "", "", "", "", "", ""};
+  const char *some[] = {"", "on", "", "", "", "", "on", "", "alert"};
+  const Arrangement all = arrange(labels, 9, nullptr, 0);
+  Arrangement v = visible_only(all, values, calm, nullptr);
+  CHECK(v.count == 6 && v.from[5] == 5);
+  v = visible_only(all, values, some, nullptr);
+  CHECK(v.count == 8 && v.from[6] == 6 && v.from[7] == 8);
+  // A rule H in the first six frees its place, which stays free: 7 to 9 still need to be active.
+  const char *lines[] = {"A = ; <2 H"};
+  v = visible_only(arrange(labels, 9, lines, 1), values, calm, lines);
+  CHECK(v.count == 5);
+  v = visible_only(arrange(labels, 9, lines, 1), values, some, lines);
+  CHECK(v.count == 7 && v.from[5] == 6 && v.from[6] == 8);
+  // Moved into the first six, an entity shows whatever its state; moved out, it waits to be active.
+  const char *first[] = {"Supervisor", "OS"};
+  v = visible_only(arrange(labels, 9, first, 2), values, calm, first);
+  CHECK(v.count == 6 && v.from[0] == 7 && v.from[1] == 8 && v.from[5] == 3);
+}
+
 int main() {
+  test_extra_places();
   test_hide();
   test_rules();
   test_arrange();

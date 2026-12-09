@@ -1,9 +1,10 @@
 # Changelog
 
 ## 0.4.3
-- Up to nine entities instead of six. The screen shows as many as its height holds, in the order of the list, the
-  rows tighter when there are many (on the 4B: 7 while the music plays, 8 with the weather, 9 without); with the `H`
-  rules, hidden entities leave their place to the next ones. The list **Tiles, in order** takes nine lines.
+- Up to nine entities instead of six. The first six of the list show as before; entities 7 to 9 show only while
+  active or in alert (an update available, a door left open), after the six others, as many as the height holds
+  (on the 4B: 7 while the music plays, 8 with the weather, 9 without). The list **Tiles, in order** takes nine
+  lines: put at 7 to 9 the entities that should show only when needed.
 - Copy `tessera_veille.jinja` to Home Assistant again (it now sends nine entities), keeping your settings.
 
 ## 0.4.2
