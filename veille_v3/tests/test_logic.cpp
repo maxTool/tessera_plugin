@@ -497,7 +497,39 @@ static void test_rules() {
   CHECK(number_of(" -3", n) && n < -2.99 && !number_of("°C", n) && !number_of("-", n) && !number_of(nullptr, n));
 }
 
+static void test_hide() {
+  // H, masquer or hide, any case: the tile leaves the glass while the rule holds; its colours stay otherwise.
+  const char *core = "mdi:package-up Core #blanc/rouge ; inactif H";
+  CellColours c = colours_for(core, "Mise à jour disponible", "on");
+  CHECK(!c.hidden && c.text == Hue::WHITE && c.ground == Ground::RED);
+  c = colours_for(core, "À jour", "");
+  CHECK(c.hidden);
+  CHECK(colours_for("; inactif h", "À jour", "").hidden);
+  CHECK(colours_for("; inactive hide", "Off", "").hidden);
+  CHECK(colours_for("; <10 masquer", "3 °C", "").hidden && !colours_for("; <10 masquer", "12 °C", "").hidden);
+  CHECK(colours_for("; =Aucun RDV H", "aucun rdv", "").hidden);
+  // The first rule that holds wins: colours before H, or H before colours.
+  CHECK(!colours_for("; >25 #rouge ; >20 H", "30 °C", "").hidden);
+  CHECK(colours_for("; >20 H ; >25 #rouge", "30 °C", "").hidden);
+  // H without a condition, or another last word, is no rule.
+  CHECK(!colours_for("; H", "x", "on").hidden && !colours_for("; inactif hop", "x", "").hidden);
+  // The tiles left on the glass keep their order.
+  const char *labels[] = {"Home Assistant Core", "Salon", "Home Assistant OS", "Porte"};
+  const char *values[] = {"À jour", "21 °C", "Mise à jour disponible", "Fermée"};
+  const char *tones[] = {"", "", "on", ""};
+  const char *lines[] = {"Core = #blanc/rouge ; inactif H", "OS = #blanc/rouge ; inactif H", "Salon", "Porte"};
+  const Arrangement all = arrange(labels, 4, lines, 4);
+  CHECK(all.count == 4 && all.from[0] == 0 && all.from[1] == 2);
+  const Arrangement shown = visible_only(all, values, tones, lines);
+  CHECK(shown.count == 3 && shown.from[0] == 2 && shown.line[0] == 1 && shown.from[1] == 1 && shown.from[2] == 3);
+  // All hidden: none left.
+  const char *quiet[] = {"", "", "", ""};
+  const char *all_h[] = {"1 = ; inactif H", "2 = ; inactif H", "3 = ; inactif H", "4 = ; inactif H"};
+  CHECK(visible_only(arrange(labels, 4, all_h, 4), values, quiet, all_h).count == 0);
+}
+
 int main() {
+  test_hide();
   test_rules();
   test_arrange();
   test_cell_colours();

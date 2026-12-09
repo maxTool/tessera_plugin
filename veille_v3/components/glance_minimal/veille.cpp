@@ -225,10 +225,27 @@ class PageSaver : public tessera::Saver {
 
     // The entities.
     JsonArrayConst labels = a["labels"], values = a["values"], icons = a["icons"], tones = a["tones"];
-    const int n = labels.isNull() ? 0 : std::min<int>(labels.size(), MAX_ITEMS);
+    const int entities = labels.isNull() ? 0 : std::min<int>(labels.size(), MAX_ITEMS);
+    // The tiles in the order of the list `tiles`, each with the own part of its line ("= mdi:sofa Salon #amber"),
+    // without those a rule hides ("; inactif H", visible_only): the page is laid out for the tiles left.
+    const char *names[MAX_ITEMS] = {};
+    const char *texts[MAX_ITEMS] = {};
+    const char *moods[MAX_ITEMS] = {};
+    const char *lines[MAX_ITEMS] = {};
+    for (int k = 0; k < entities; ++k) {
+      names[k] = labels[k] | "";
+      texts[k] = values[k] | "";
+      moods[k] = tones[k] | "";
+    }
+    for (int j = 0; j < line_count_; ++j) lines[j] = lines_[j];
+    const Arrangement order = visible_only(arrange(names, entities, lines, line_count_), texts, moods, lines);
+    const int n = order.count;
     bool keys[KEYS];
     keys_of(features_, true, keys);
-    if (music != music_ || n != count_ || times != metrics_.times || has_weather != weather_ ||
+    // Laid out again when the tiles left change in number, or the entities come or go (the message without any).
+    const bool entities_changed = (entities == 0) != (entity_count_ == 0);
+    entity_count_ = entities;
+    if (music != music_ || n != count_ || entities_changed || times != metrics_.times || has_weather != weather_ ||
         std::memcmp(keys, keys_wanted_, sizeof(keys)) != 0) {
       std::memcpy(keys_wanted_, keys, sizeof(keys));
       metrics_.times = times;
@@ -236,12 +253,6 @@ class PageSaver : public tessera::Saver {
       place(music, n);
     }
     paint_weather();
-    // The tiles in the order of the list `tiles`, each with the own part of its line ("= mdi:sofa Salon #amber").
-    const char *names[MAX_ITEMS] = {};
-    const char *lines[MAX_ITEMS] = {};
-    for (int k = 0; k < n; ++k) names[k] = labels[k] | "";
-    for (int j = 0; j < line_count_; ++j) lines[j] = lines_[j];
-    const Arrangement order = arrange(names, n, lines, line_count_);
     // First the font of each value (the largest that fits its cell, value_font), then the smallest of a row for every
     // cell of that row, so the values of a row share one size.
     const int shown = std::min(page_.shown, order.count);
@@ -264,8 +275,9 @@ class PageSaver : public tessera::Saver {
       const int k = order.from[i];
       paint_cell(i, names[k], values[k] | "", icons[k] | "", tones[k] | "", row_font[row_of(page_, i)]);
     }
-    if (n == 0) {
-      // No entity yet: the sensor is new, or no entity carries the label. Say what to do, under the clock.
+    if (entities == 0) {
+      // No entity yet: the sensor is new, or no entity carries the label. Say what to do, under the clock. (Every
+      // tile hidden by its rule is not this: the place stays empty, without a word.)
       ui::set_text(message_, plugin_->text(data["wait"].isNull() ? "panel_empty" : "panel_waiting"));
     }
 
@@ -424,7 +436,7 @@ class PageSaver : public tessera::Saver {
       lv_obj_set_size(message_, std::max(1, g.w), std::max(1, std::min(g.h, 3 * m.body_large)));
       lv_obj_set_pos(message_, g.x, g.y + std::max(0, (g.h - 3 * m.body_large) / 2));
     }
-    shown(message_, n == 0 && page_.grid.h > m.body_large);
+    shown(message_, n == 0 && entity_count_ == 0 && page_.grid.h > m.body_large);
 
     // The band.
     shown(band_, music);
@@ -689,7 +701,7 @@ class PageSaver : public tessera::Saver {
   Ground ground_ = Ground::CARD;
   Hue text_hue_ = Hue::WHITE;
   bool keys_wanted_[KEYS] = {};
-  int count_ = -1, fill_w_ = -1;
+  int count_ = -1, fill_w_ = -1, entity_count_ = 0;  // count_: the tiles laid out; entity_count_: the sensor's entities
   bool dot_lit_ = false;
   uint32_t features_ = 0, position_at_ = 0, epoch_ = 0, minute_ = UINT32_MAX;
   float duration_ = 0, position_ = 0;

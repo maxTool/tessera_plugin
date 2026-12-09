@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.2
+- Hide a tile by state: a rule `; condition H` in the tile's line, for example
+  `Core = mdi:package-up Core #white/red ; inactive H`: the tile shows only while an update is available, and the
+  others take its place the rest of the time. Nothing to change in Home Assistant.
+
 ## 0.4.1
 - New name and new id: **Glance Minimal** (`glance_minimal`), instead of Veille (`veille`), an id it shared with veille_v2.
   The two are now two plugins that a screen may have side by side. Tessera sees a new plugin: remove Veille from the

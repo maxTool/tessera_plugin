@@ -133,6 +133,24 @@ OS = mdi:package-up OS ; active #white/red
 - A line holds 64 characters at most: with several rules, shorten the entity's name (its beginning is enough) or use
   its number. A rule it cannot read is left out.
 
+### Hiding a tile by state
+
+A rule may also **hide** the tile: `condition H` (or `hide`), instead of the colours. While the condition holds, the
+tile leaves the glass and the others share its place; it comes back, with its line's colours, as soon as it no longer
+holds.
+
+```text
+Core = mdi:package-up Core #white/red ; inactive H
+Supervisor = mdi:package-up #white/red ; inactive H
+OS = mdi:package-up OS #white/red ; inactive H
+Calendar = ; =No events H
+```
+
+- The Core, Supervisor and OS tiles show only while an update is available, white on red to catch the eye.
+- Every condition works (`inactive`, `<10`, `=text`...), and the first rule that holds wins: a colour rule before
+  `H` can keep the tile on the glass.
+- When every tile is hidden, the place stays empty, without a message.
+
 - **Icons**: the 359 of Tessera's set, drawn with their names in
   [the list of icons](https://github.com/maxTool/tessera_plugin/blob/main/docs/ICONES.md) (in French). The `mdi:` prefix
   is needed in this field; an icon outside the list keeps the entity's own.

@@ -1,5 +1,10 @@
 # Journal des modifications
 
+## 0.4.2
+- Masquer une tuile selon l'état : une règle `; condition H` dans la ligne de la tuile, par exemple
+  `Core = mdi:package-up Core #blanc/rouge ; inactif H` : la tuile n'apparaît que lorsqu'une mise à jour est
+  disponible, et les autres prennent sa place le reste du temps. Rien à changer dans Home Assistant.
+
 ## 0.4.1
 - Nouveau nom et nouvel identifiant : **Glance Minimal** (`glance_minimal`), au lieu de Veille (`veille`), identifiant que partageaient
   veille_v2 et veille_v3. Ce sont désormais deux plugins qu'un écran peut avoir côte à côte. Tessera y voit un nouveau
