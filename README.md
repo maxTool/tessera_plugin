@@ -11,6 +11,7 @@ Chaque sous-dossier est un plugin autonome :
 | [`veille_v1/`](veille_v1/) | Veille (`veille`) | Version 0.1 : deux écrans de veille, **Veille : entités** (jusqu'à 8 entités de tout type, heure et date) et **Veille : Spotify** (pochette, titre, progression, touches précédent / lecture / suivant / volume) |
 | [`veille_v2/`](veille_v2/) | **Glance Screensaver** (`glance_screensaver`) | **Une seule page** : heure et date, jusqu'à 6 entités, et pendant la lecture Spotify un bandeau pochette, titre · artiste, progression et touches volume - / précédent / lecture / suivant / volume +. Design piste A « Bandeau » ([`design/v1/`](design/v1/)) pour la Waveshare ESP32-S3-Touch-LCD-4B |
 | [`veille_v3/`](veille_v3/) | **Glance Minimal** (`glance_minimal`) | La même page dans l'allure « Minimal » ([`design/v5/`](design/v5/)) : entités en liste, bandeau musique compact, texte blanc sans fond par défaut |
+| [`veille_v4/`](veille_v4/) | **Glance Enriched** (`glance_enriched`) | Glance Minimal enrichi ([`design/v8/`](design/v8/)) : une ligne peut porter une barre à curseur entre une valeur basse et une valeur haute, sur des zones de couleur choisies (température, humidité, luminosité) |
 
 ## Architecture (v2)
 
@@ -47,11 +48,12 @@ section *Set up* de son README :
 |---|---|---|
 | Glance Screensaver | `https://github.com/maxTool/tessera_plugin/tree/main/veille_v2` | [`veille_v2/README.fr.md`](veille_v2/README.fr.md) |
 | Glance Minimal | `https://github.com/maxTool/tessera_plugin/tree/main/veille_v3` | [`veille_v3/README.fr.md`](veille_v3/README.fr.md) |
+| Glance Enriched | `https://github.com/maxTool/tessera_plugin/tree/main/veille_v4` | [`veille_v4/README.fr.md`](veille_v4/README.fr.md) |
 
 Pour tester une branche avant sa fusion dans `main`, choisir **Tester une branche** et la nommer.
 
-> Glance Screensaver et Glance Minimal ont chacun leur identifiant (`glance_screensaver`, `glance_minimal`) : un écran
-> peut avoir les deux. Ils s'appelaient tous deux Veille (`veille`) jusqu'aux versions 0.3.1 et 0.4.0 ; Tessera voit
+> Glance Screensaver, Glance Minimal et Glance Enriched ont chacun leur identifiant (`glance_screensaver`,
+> `glance_minimal`, `glance_enriched`) : un écran peut les avoir côte à côte. Ils s'appelaient tous deux Veille (`veille`) jusqu'aux versions 0.3.1 et 0.4.0 ; Tessera voit
 > les nouveaux comme d'autres plugins : retirer Veille de l'écran, ajouter le nouveau et refaire les options de son
 > étape de veille. Un identifiant ne change plus ensuite : les écrans et les réglages de veille le référencent.
 

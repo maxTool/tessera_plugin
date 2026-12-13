@@ -3,7 +3,8 @@
 This repository holds screensaver plugins for Tessera, the ESP32 touch screens for Home Assistant. Each folder
 `veille_v<N>/` is one complete plugin: `veille_v1/` is Veille (id `veille`, kept as it was), `veille_v2/` is
 **Glance Screensaver** (id `glance_screensaver`, component `components/glance_screensaver/`) and `veille_v3/` is
-**Glance Minimal** (id `glance_minimal`, component `components/glance_minimal/`). They were all `veille` until
+**Glance Minimal** (id `glance_minimal`, component `components/glance_minimal/`); `veille_v4/` is **Glance Enriched**
+(id `glance_enriched`, component `components/glance_enriched/`, from 0.5.0). They were all `veille` until
 0.3.1 and 0.4.0; each id is now fixed for good. Its rules, its docs and
 its tools live in the plugins repository: clone it beside this one, then read its AGENTS.md before you change
 anything.
@@ -19,6 +20,12 @@ git clone https://github.com/MaxGramser/tessera-plugins ../tessera-plugins
   (`place_list`, `CellKind::ROW`), the compact music band, white words and no grounds by default. It grows beside
   `veille_v2/`: a change made to one is not in the other until someone carries it over. The rules below hold for both
   folders (check, tests, bench, README visuals, `icons.h` and `tools/icones.py`).
+- `veille_v4/` (0.5.0, made from veille_v3 0.4.4) is **Glance Enriched**: the list of v3, and a row may carry a bar with
+  a cursor over zones of colour (`design/v8/`, "piste à zones"), written as a scale after a `;` in the tile's line
+  (`10 bleu 18 vert 24 ambre 28 rouge 30`, or `0..1000` for one colour; `bar_of`, `paint_bar`). It grows beside
+  `veille_v3/` as v3 does beside v2, and the same rules hold for it. Its README visuals: `saver-1-*-dark.png` to
+  `veille_v4/preview/page_lecture.png`, `saver-2-*-dark.png` (the bars without music) to
+  `veille_v4/preview/page_sans_musique.png`.
 - Check a version, after every change: `python3 ../tessera-plugins/tools/check.py veille_v2` (must print
   `veille_v2: ok`).
 - Unit tests of the logic without LVGL: `veille_v2/tests/test_logic.cpp` (command in its first lines). In v2 they
