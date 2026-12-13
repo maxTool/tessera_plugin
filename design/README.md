@@ -218,3 +218,41 @@ polices restent celles de l'écran ; seules changent leur répartition et leur m
    et la date sous la grande heure.
 5. **Deux lignes** plutôt que « … » : le titre du morceau, les noms des tuiles en plusieurs mots ; l'artiste passe sur
    la ligne « SPOTIFY · artiste ».
+
+## v7 : la température, l'humidité et la luminosité en jauges (480x480)
+
+Un style moderne, inspiré d'un tableau de bord : trois cartes sombres (CARD), un anneau ouvert de 270° par grandeur
+(un point blanc au bout de l'arc), le nombre au milieu avec son unité en petit (typographie v6), l'icône dans
+l'ouverture de l'anneau, le nom en petites capitales dessous. Sous la grande heure sans musique ; en lecture sous
+l'en-tête et au-dessus du bandeau musique. Visuel seulement : rien n'engage le code.
+
+| Fichier | Contenu |
+|---|---|
+| `v7/planche_v7_palettes.png` | Les cinq palettes, sans musique. |
+| `v7/planche_v7_lecture.png` | Les cinq palettes, en lecture. |
+| `v7/planche_v7_styles.png` | L'anneau continu et l'anneau segmenté. |
+| `v7/page_<palette>_<état>.png` | Chaque page seule, en 480x480 exact. |
+| `v7/maquettes.py` | Script qui régénère la v7 (reprend `v6/`). |
+
+| Palette | Température | Humidité | Luminosité | Rail |
+|---|---|---|---|---|
+| A · Sémantique | CHART_3 (corail) | MARK_BLUE | MARK_AMBER | TRACK |
+| B · Néon | ENERGY_BATTERY_IN (rose) | ENERGY_BATTERY_OUT (cyan) | CHART_5 (violet) | TRACK |
+| C · Bleu Tessera | ACCENT | ACCENT | ACCENT | TRACK |
+| D · Seuils | MARK_AMBER / GOOD / ALERT selon la valeur, les trois jauges | | | TRACK |
+| E · Ambre (nuit) | ENERGY_SOLAR | MARK_AMBER | CHART_2, heure en MARK_AMBER | AMBER_TRACK |
+
+Compatibilité avec le code (vérifiée dans l'API des plugins et le firmware) :
+
+- **Anneau** : un `lv_arc` (LV_USE_ARC = 1 ; le plugin `air_quality` du dépôt tessera-plugins en dessine déjà), bouts
+  arrondis, rail et arc chacun d'un rôle du thème. Une seule couleur par arc : pas de dégradé le long de l'anneau
+  (pas de canvas non plus). L'effet dégradé de la capture s'obtient en changeant de rôle par seuil (palette D).
+- **Point au bout** : un petit bloc rond (`ui::block`) posé à l'angle de la valeur, repositionné quand la valeur change.
+- **Anneau segmenté** : une rangée d'arcs courts (18 par jauge, environ 60 objets) : possible, mais plus lourd que
+  le continu, qui reste le choix par défaut.
+- **Couleurs** : rôles de `theme.h` seulement (jamais un nombre). Tout ce que montrent les palettes existe.
+- **Données** : le capteur envoie déjà le texte de la valeur (« 21,5 °C », « 54 % », « 320 lx ») ; le nombre en est
+  tiré (`split_value`). Il manque l'étendue de chaque jauge (10 à 30 °C, 0 à 100 %, 0 à 1000 lx) : trois paires
+  d'options, et la luminosité demande une étendue large (ou une échelle logarithmique) selon la pièce.
+- **Écran** : aucune zone tactile, repeint seulement quand une valeur change ; les polices sont celles de l'écran
+  (VALUE ou HEADLINE pour les trois nombres, BODY pour l'unité et le nom).
