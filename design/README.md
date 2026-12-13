@@ -256,3 +256,40 @@ Compatibilité avec le code (vérifiée dans l'API des plugins et le firmware) :
   d'options, et la luminosité demande une étendue large (ou une échelle logarithmique) selon la pièce.
 - **Écran** : aucune zone tactile, repeint seulement quand une valeur change ; les polices sont celles de l'écran
   (VALUE ou HEADLINE pour les trois nombres, BODY pour l'unité et le nom).
+
+## v8 : les lignes de Glance Minimal à curseur (480x480)
+
+Suite de la v7 : on garde le design Minimal et ses lignes (icône, nom, valeur à droite, filets). La température,
+l'humidité et la luminosité y deviennent des lignes à curseur, comme une barre de progression entre une valeur basse
+et une valeur haute (le curseur à la place de la valeur dans l'étendue), dont la teinte change avec la valeur.
+
+| Fichier | Contenu |
+|---|---|
+| `v8/planche_v8_lignes.png` | Barre de progression (sans musique, en lecture), piste à zones, ligne sur deux lignes. |
+| `v8/planche_v8_couleurs.png` | Les trois grandeurs à cinq valeurs : la teinte change avec la valeur. |
+| `v8/page_<style>_<état>.png` | Chaque page seule, en 480x480 exact. |
+| `v8/maquettes.py` | Script qui régénère la v8 (reprend `v7/` et `v6/`). |
+
+- **Barre de progression** : piste TRACK, remplissage d'une teinte jusqu'au curseur (rond INK). Une ligne : icône, nom,
+  barre, valeur ; les autres entités gardent leur ligne.
+- **Piste à zones** : la piste en segments de teinte atténuée, la zone de la valeur à pleine teinte, le curseur dessus ;
+  plus proche de la capture, plus chargée.
+- **Deux lignes** : le nom et la valeur au-dessus, la barre dessous entre ses bornes (« 10 » et « 30 »), sans autre
+  entité : pour la page sans musique seulement.
+- **Seuils proposés** : température bleu < 18, vert < 24, ambre < 28, rouge au-dessus (étendue 10 à 30 °C) ; humidité
+  ambre < 30, vert < 60, ambre < 70, rouge au-dessus (0 à 100 %) ; luminosité violet < 30, bleu < 150, vert < 500,
+  ambre < 800, rouge au-dessus (0 à 1000 lx).
+
+Compatibilité avec le code (vérifiée) :
+
+- La barre et le curseur sont des blocs ronds (`ui::block`) : environ 4 objets par ligne, repeints quand la valeur change.
+- La teinte est un rôle du thème, parmi les six que le plugin connaît déjà (`Hue` : bleu = ACCENT, vert = MARK_GREEN,
+  ambre = MARK_AMBER, rouge = ton ALERT, violet = MARK_PURPLE, blanc = INK), et se règle avec les règles de la ligne de
+  tuile, déjà là : `Salon = mdi:sofa Salon ; < 18 #bleu ; < 24 #vert ; < 28 #ambre ; #rouge`. Pas de teinte cyan ni
+  orange : les six teintes seulement.
+- Les 12 options de l'étape sont toutes prises : les seuils passent donc par ces règles. Il manque seulement
+  l'étendue (« 10..30 ») : une règle de plus à lire dans la ligne, sans option nouvelle.
+- Pas de dégradé de plusieurs couleurs sur une barre (le LVGL du firmware n'en permet que deux couleurs,
+  `LV_USE_DRAW_SW_COMPLEX_GRADIENTS` = 0) : la piste à zones juxtapose des segments, dont les bouts arrondis demandent
+  un contour arrondi qui coupe (`clip_corner`), à valider au banc.
+- Le nombre se lit dans la valeur du capteur (« 26,8 °C » : `number_of`) ; aucun attribut de plus côté Home Assistant.
